@@ -190,6 +190,12 @@ fn build_wasm() -> Result<(), String> {
     const OUT_DIR: &str = "web/packages/editor/pkg";
     const WASM_FILE: &str = "target/wasm32-unknown-unknown/release/tbd_core_wasm.wasm";
 
+    // Always run from the repository root, independent of the caller's working directory
+    // (the Tauri CLI starts `beforeBuildCommand` in an unrelated directory).
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .ok_or_else(|| "Cannot determine the repository root".to_string())?;
+
     let status = Command::new("cargo")
         .args([
             "build",
@@ -199,6 +205,7 @@ fn build_wasm() -> Result<(), String> {
             "-p",
             "tbd-core-wasm",
         ])
+        .current_dir(root)
         .status()
         .map_err(|e| format!("Failed to run cargo build: {}", e))?;
     if !status.success() {
@@ -209,6 +216,7 @@ fn build_wasm() -> Result<(), String> {
 
     let status = Command::new("wasm-bindgen")
         .args(["--target", "web", "--out-dir", OUT_DIR, WASM_FILE])
+        .current_dir(root)
         .status()
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
@@ -240,5 +248,31 @@ mod tests {
         };
         assert!(err_msg.contains("tbd-model"));
         assert!(err_msg.contains("wry"));
+    }
+
+    #[test]
+    fn test_check_deps_allows_app_to_depend_on_tauri() {
+        let json = r#"{"packages": [
+            {"name": "tbd-app", "dependencies": [{"name": "tauri"}, {"name": "tbd-model"}]},
+            {"name": "tauri", "dependencies": [{"name": "wry"}]},
+            {"name": "wry", "dependencies": []},
+            {"name": "tbd-model", "dependencies": []}
+        ]}"#;
+        assert!(validate_deps(json).is_ok());
+    }
+
+    #[test]
+    fn test_check_deps_rejects_core_crate_depending_on_app_stack() {
+        let json = r#"{"packages": [
+            {"name": "tbd-editor", "dependencies": [{"name": "tbd-model"}]},
+            {"name": "tbd-model", "dependencies": [{"name": "tauri-runtime"}]},
+            {"name": "tauri-runtime", "dependencies": []}
+        ]}"#;
+        let Err(err) = validate_deps(json) else {
+            panic!("expected an error");
+        };
+        // tbd-model is itself a checked core crate and is reported first.
+        assert!(err.contains("tbd-model"));
+        assert!(err.contains("tauri-runtime"));
     }
 }

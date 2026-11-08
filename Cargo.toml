@@ -8,6 +8,7 @@ members = [
     "crates/tbd-workspace",
     "crates/tbd-platform",
     "xtask",
+    "src-tauri",
 ]
 resolver = "2"
 

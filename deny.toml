@@ -1,9 +1,10 @@
 [licenses]
-unlicensed = "deny"
-allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0", "MPL-2.0"]
-deny = []
+allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0", "MPL-2.0"]
 confidence-threshold = 0.8
 
 [advisories]
-deny = []
-ignore = []
+ignore = [
+    # proc-macro-error is unmaintained. It is a build-time proc macro pulled in only through
+    # Tauri's GTK3 bindings on Linux (glib-macros); not fixable here, revisit with a Tauri/gtk-rs update.
+    "RUSTSEC-2024-0370",
+]

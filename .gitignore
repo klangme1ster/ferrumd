@@ -21,3 +21,4 @@ web/packages/editor/pkg/
 Thumbs.db
 test-results/
 playwright-report/
+src-tauri/gen/
