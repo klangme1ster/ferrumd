@@ -1,0 +1,28 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          },
+          {
+            "meta": {
+              "lang": "",
+              "type": "indented"
+            },
+            "name": "code-block",
+            "text": "  bar"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": true,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  }
+]

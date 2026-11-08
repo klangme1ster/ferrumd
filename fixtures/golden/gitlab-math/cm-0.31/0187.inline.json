@@ -1,0 +1,84 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Foo\n<a href=\"bar\">\nbaz",
+    "tokens": [
+      {
+        "content": "Foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "Foo",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 4,
+          "start": 3
+        },
+        "range16": {
+          "end": 4,
+          "start": 3
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "attrs": {
+          "href": "bar"
+        },
+        "children": [],
+        "kind": "tag",
+        "openTag": "<a href=\"bar\">",
+        "range": {
+          "end": 18,
+          "start": 4
+        },
+        "range16": {
+          "end": 18,
+          "start": 4
+        },
+        "raw": "<a href=\"bar\">",
+        "tag": "a",
+        "type": "html_tag"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 19,
+          "start": 18
+        },
+        "range16": {
+          "end": 19,
+          "start": 18
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "baz",
+        "range": {
+          "end": 22,
+          "start": 19
+        },
+        "range16": {
+          "end": 22,
+          "start": 19
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  }
+]

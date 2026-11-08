@@ -1,0 +1,24 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo__bar__",
+    "tokens": [
+      {
+        "content": "foo__bar__",
+        "range": {
+          "end": 10,
+          "start": 0
+        },
+        "range16": {
+          "end": 10,
+          "start": 0
+        },
+        "raw": "foo__bar__",
+        "type": "text"
+      }
+    ]
+  }
+]

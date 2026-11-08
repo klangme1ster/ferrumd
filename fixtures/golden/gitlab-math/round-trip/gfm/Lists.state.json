@@ -1,0 +1,156 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# GFM Lists"
+  },
+  {
+    "name": "paragraph",
+    "text": "To start a check list, write this:"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this is not checked"
+          }
+        ],
+        "meta": {
+          "checked": false
+        },
+        "name": "task-list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this is too"
+          }
+        ],
+        "meta": {
+          "checked": false
+        },
+        "name": "task-list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "but this is checked"
+          }
+        ],
+        "meta": {
+          "checked": true
+        },
+        "name": "task-list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "task-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this is checked"
+          }
+        ],
+        "meta": {
+          "checked": true
+        },
+        "name": "task-list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this is not checked"
+          }
+        ],
+        "meta": {
+          "checked": false
+        },
+        "name": "task-list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "but this is checked"
+          }
+        ],
+        "meta": {
+          "checked": true
+        },
+        "name": "task-list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "*"
+    },
+    "name": "task-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this is not checked"
+          }
+        ],
+        "meta": {
+          "checked": false
+        },
+        "name": "task-list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this is too"
+          }
+        ],
+        "meta": {
+          "checked": false
+        },
+        "name": "task-list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "but this is checked"
+          }
+        ],
+        "meta": {
+          "checked": true
+        },
+        "name": "task-list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "+"
+    },
+    "name": "task-list"
+  }
+]

@@ -1,0 +1,46 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "﻿# BOM document",
+    "tokens": [
+      {
+        "content": "﻿# BOM document",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "﻿# BOM document",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "Starts with a UTF-8 byte order mark.",
+    "tokens": [
+      {
+        "content": "Starts with a UTF-8 byte order mark.",
+        "range": {
+          "end": 36,
+          "start": 0
+        },
+        "range16": {
+          "end": 36,
+          "start": 0
+        },
+        "raw": "Starts with a UTF-8 byte order mark.",
+        "type": "text"
+      }
+    ]
+  }
+]

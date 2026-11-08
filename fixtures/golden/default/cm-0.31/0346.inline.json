@@ -1,0 +1,39 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<https://foo.bar.`baz>`",
+    "tokens": [
+      {
+        "href": "https://foo.bar.`baz",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 22,
+          "start": 0
+        },
+        "range16": {
+          "end": 22,
+          "start": 0
+        },
+        "raw": "<https://foo.bar.`baz>",
+        "type": "auto_link"
+      },
+      {
+        "content": "`",
+        "range": {
+          "end": 23,
+          "start": 22
+        },
+        "range16": {
+          "end": 23,
+          "start": 22
+        },
+        "raw": "`",
+        "type": "text"
+      }
+    ]
+  }
+]

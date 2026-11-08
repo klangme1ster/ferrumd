@@ -1,0 +1,82 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "*foo __bar *baz bim__ bam*",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "foo ",
+            "range": {
+              "end": 5,
+              "start": 1
+            },
+            "range16": {
+              "end": 5,
+              "start": 1
+            },
+            "raw": "foo ",
+            "type": "text"
+          },
+          {
+            "backlash": "",
+            "children": [
+              {
+                "content": "bar *baz bim",
+                "range": {
+                  "end": 19,
+                  "start": 7
+                },
+                "range16": {
+                  "end": 19,
+                  "start": 7
+                },
+                "raw": "bar *baz bim",
+                "type": "text"
+              }
+            ],
+            "marker": "__",
+            "range": {
+              "end": 21,
+              "start": 5
+            },
+            "range16": {
+              "end": 21,
+              "start": 5
+            },
+            "raw": "__bar *baz bim__",
+            "type": "strong"
+          },
+          {
+            "content": " bam",
+            "range": {
+              "end": 25,
+              "start": 21
+            },
+            "range16": {
+              "end": 25,
+              "start": 21
+            },
+            "raw": " bam",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 26,
+          "start": 0
+        },
+        "range16": {
+          "end": 26,
+          "start": 0
+        },
+        "raw": "*foo __bar *baz bim__ bam*",
+        "type": "em"
+      }
+    ]
+  }
+]

@@ -1,0 +1,46 @@
+[
+  {
+    "name": "paragraph",
+    "text": "# CRLF document\r\n\r\nline one\r\nline two  \r\nline three\r\n\r"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "a\r"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "b"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "paragraph",
+    "text": "\r\n\r"
+  },
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "js",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "const x = 1;\r\n```\r\n\r\n> quote\r\n> more\r"
+  }
+]

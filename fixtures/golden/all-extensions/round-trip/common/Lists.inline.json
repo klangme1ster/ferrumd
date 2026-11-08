@@ -1,0 +1,2523 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# Lists",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "Lists",
+        "range": {
+          "end": 7,
+          "start": 2
+        },
+        "range16": {
+          "end": 7,
+          "start": 2
+        },
+        "raw": "Lists",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "an asterisk starts an unordered list",
+    "tokens": [
+      {
+        "content": "an asterisk starts an unordered list",
+        "range": {
+          "end": 36,
+          "start": 0
+        },
+        "range16": {
+          "end": 36,
+          "start": 0
+        },
+        "raw": "an asterisk starts an unordered list",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "and this is another item in the list",
+    "tokens": [
+      {
+        "content": "and this is another item in the list",
+        "range": {
+          "end": 36,
+          "start": 0
+        },
+        "range16": {
+          "end": 36,
+          "start": 0
+        },
+        "raw": "and this is another item in the list",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "and this is another item in the list",
+    "tokens": [
+      {
+        "content": "and this is another item in the list",
+        "range": {
+          "end": 36,
+          "start": 0
+        },
+        "range16": {
+          "end": 36,
+          "start": 0
+        },
+        "raw": "and this is another item in the list",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "To start an ordered list, write this:",
+    "tokens": [
+      {
+        "content": "To start an ordered list, write this:",
+        "range": {
+          "end": 37,
+          "start": 0
+        },
+        "range16": {
+          "end": 37,
+          "start": 0
+        },
+        "raw": "To start an ordered list, write this:",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this starts a list *with* numbers",
+    "tokens": [
+      {
+        "content": "this starts a list ",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "this starts a list ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "with",
+            "range": {
+              "end": 24,
+              "start": 20
+            },
+            "range16": {
+              "end": 24,
+              "start": 20
+            },
+            "raw": "with",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 25,
+          "start": 19
+        },
+        "range16": {
+          "end": 25,
+          "start": 19
+        },
+        "raw": "*with*",
+        "type": "em"
+      },
+      {
+        "content": " numbers",
+        "range": {
+          "end": 33,
+          "start": 25
+        },
+        "range16": {
+          "end": 33,
+          "start": 25
+        },
+        "raw": " numbers",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this will show as number \"2\"",
+    "tokens": [
+      {
+        "content": "this will show as number \"2\"",
+        "range": {
+          "end": 28,
+          "start": 0
+        },
+        "range16": {
+          "end": 28,
+          "start": 0
+        },
+        "raw": "this will show as number \"2\"",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this will show as number \"3.\"",
+    "tokens": [
+      {
+        "content": "this will show as number \"3.\"",
+        "range": {
+          "end": 29,
+          "start": 0
+        },
+        "range16": {
+          "end": 29,
+          "start": 0
+        },
+        "raw": "this will show as number \"3.\"",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      3,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "any number, +, -, or * will keep the list going.",
+    "tokens": [
+      {
+        "content": "any number, +, -, or * will keep the list going.",
+        "range": {
+          "end": 48,
+          "start": 0
+        },
+        "range16": {
+          "end": 48,
+          "start": 0
+        },
+        "raw": "any number, +, -, or * will keep the list going.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      3,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "just indent by 4 spaces (or tab) to make a sub-list",
+    "tokens": [
+      {
+        "content": "just indent by 4 spaces (or tab) to make a sub-list",
+        "range": {
+          "end": 51,
+          "start": 0
+        },
+        "range16": {
+          "end": 51,
+          "start": 0
+        },
+        "raw": "just indent by 4 spaces (or tab) to make a sub-list",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      3,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "keep indenting for more sub lists",
+    "tokens": [
+      {
+        "content": "keep indenting for more sub lists",
+        "range": {
+          "end": 33,
+          "start": 0
+        },
+        "range16": {
+          "end": 33,
+          "start": 0
+        },
+        "raw": "keep indenting for more sub lists",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      3,
+      1,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "here i'm back to the second level",
+    "tokens": [
+      {
+        "content": "here i'm back to the second level",
+        "range": {
+          "end": 33,
+          "start": 0
+        },
+        "range16": {
+          "end": 33,
+          "start": 0
+        },
+        "raw": "here i'm back to the second level",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      5
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      6,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this starts a list *with* numbers",
+    "tokens": [
+      {
+        "content": "this starts a list ",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "this starts a list ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "with",
+            "range": {
+              "end": 24,
+              "start": 20
+            },
+            "range16": {
+              "end": 24,
+              "start": 20
+            },
+            "raw": "with",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 25,
+          "start": 19
+        },
+        "range16": {
+          "end": 25,
+          "start": 19
+        },
+        "raw": "*with*",
+        "type": "em"
+      },
+      {
+        "content": " numbers",
+        "range": {
+          "end": 33,
+          "start": 25
+        },
+        "range16": {
+          "end": 33,
+          "start": 25
+        },
+        "raw": " numbers",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      6,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this will show as number \"2\"",
+    "tokens": [
+      {
+        "content": "this will show as number \"2\"",
+        "range": {
+          "end": 28,
+          "start": 0
+        },
+        "range16": {
+          "end": 28,
+          "start": 0
+        },
+        "raw": "this will show as number \"2\"",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      6,
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this will show as number \"3\"",
+    "tokens": [
+      {
+        "content": "this will show as number \"3\"",
+        "range": {
+          "end": 28,
+          "start": 0
+        },
+        "range16": {
+          "end": 28,
+          "start": 0
+        },
+        "raw": "this will show as number \"3\"",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      7
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      8,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      8,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      8,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      8,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "boo",
+    "tokens": [
+      {
+        "content": "boo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "boo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      9
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      10,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "a",
+    "tokens": [
+      {
+        "content": "a",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "a",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      10,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "b",
+    "tokens": [
+      {
+        "content": "b",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "b",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      10,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "c",
+    "tokens": [
+      {
+        "content": "c",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "c",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      10,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "d",
+    "tokens": [
+      {
+        "content": "d",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "d",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      10,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "e",
+    "tokens": [
+      {
+        "content": "e",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "e",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      10,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "f",
+    "tokens": [
+      {
+        "content": "f",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "f",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      10,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "g",
+    "tokens": [
+      {
+        "content": "g",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "g",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      10,
+      0,
+      1,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "h",
+    "tokens": [
+      {
+        "content": "h",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "h",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      10,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "i",
+    "tokens": [
+      {
+        "content": "i",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "i",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      11
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      12,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      12,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "",
+    "tokens": []
+  },
+  {
+    "path": [
+      12,
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      13
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      14
+    ],
+    "profile": "paragraph",
+    "text": "**TODO:** Empty comments should not be displayed as HTML in preview mode because they may be used to separate consecutive lists of the same type (CM Example 270).",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "TODO:",
+            "range": {
+              "end": 7,
+              "start": 2
+            },
+            "range16": {
+              "end": 7,
+              "start": 2
+            },
+            "raw": "TODO:",
+            "type": "text"
+          }
+        ],
+        "marker": "**",
+        "range": {
+          "end": 9,
+          "start": 0
+        },
+        "range16": {
+          "end": 9,
+          "start": 0
+        },
+        "raw": "**TODO:**",
+        "type": "strong"
+      },
+      {
+        "content": " Empty comments should not be displayed as HTML in preview mode because they may be used to separate consecutive lists of the same type (CM Example 270).",
+        "range": {
+          "end": 162,
+          "start": 9
+        },
+        "range16": {
+          "end": 162,
+          "start": 9
+        },
+        "raw": " Empty comments should not be displayed as HTML in preview mode because they may be used to separate consecutive lists of the same type (CM Example 270).",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      15,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      15,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      17,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      17,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bim",
+    "tokens": [
+      {
+        "content": "bim",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bim",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      18
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      19
+    ],
+    "profile": "paragraph",
+    "text": "-one",
+    "tokens": [
+      {
+        "content": "-one",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "-one",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      20
+    ],
+    "profile": "paragraph",
+    "text": "2.two",
+    "tokens": [
+      {
+        "content": "2.two",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "2.two",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      21
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      22,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      22,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      23,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      24,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foobar",
+    "tokens": [
+      {
+        "content": "foobar",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "foobar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      24,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "qux",
+    "tokens": [
+      {
+        "content": "qux",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "qux",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      25
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      26,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      26,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      27,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      28
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      29,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      29,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      30,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      31
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      32,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      32,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      33,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foobar",
+    "tokens": [
+      {
+        "content": "foobar",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "foobar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      33,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      34
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      35,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      35,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      36,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foobar",
+    "tokens": [
+      {
+        "content": "foobar",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "foobar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      36,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      37
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      38,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      38,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      39,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foobar",
+    "tokens": [
+      {
+        "content": "foobar",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "foobar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      39,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      40,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "qux",
+    "tokens": [
+      {
+        "content": "qux",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "qux",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      40,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "quux",
+    "tokens": [
+      {
+        "content": "quux",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "quux",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      41
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      42,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      42,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      43,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foobar",
+    "tokens": [
+      {
+        "content": "foobar",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "foobar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      43,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      44
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      45,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      45,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      46,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foobar",
+    "tokens": [
+      {
+        "content": "foobar",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "foobar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      46,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      47
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      48,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      48,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      49,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foobar",
+    "tokens": [
+      {
+        "content": "foobar",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "foobar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      49,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      50
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      51,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      51,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "",
+    "tokens": []
+  },
+  {
+    "path": [
+      51,
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      52
+    ],
+    "profile": "atx-heading",
+    "text": "## Failing Tests",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Failing Tests",
+        "range": {
+          "end": 16,
+          "start": 3
+        },
+        "range16": {
+          "end": 16,
+          "start": 3
+        },
+        "raw": "Failing Tests",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      56
+    ],
+    "profile": "paragraph",
+    "text": "Issue `-` is replaced by `- `:",
+    "tokens": [
+      {
+        "content": "Issue ",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "Issue ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "content": "-",
+        "contentRange": {
+          "end": 8,
+          "start": 7
+        },
+        "marker": "`",
+        "range": {
+          "end": 9,
+          "start": 6
+        },
+        "range16": {
+          "end": 9,
+          "start": 6
+        },
+        "raw": "`-`",
+        "type": "inline_code"
+      },
+      {
+        "content": " is replaced by ",
+        "range": {
+          "end": 25,
+          "start": 9
+        },
+        "range16": {
+          "end": 25,
+          "start": 9
+        },
+        "raw": " is replaced by ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "content": "- ",
+        "contentRange": {
+          "end": 28,
+          "start": 26
+        },
+        "marker": "`",
+        "range": {
+          "end": 29,
+          "start": 25
+        },
+        "range16": {
+          "end": 29,
+          "start": 25
+        },
+        "raw": "`- `",
+        "type": "inline_code"
+      },
+      {
+        "content": ":",
+        "range": {
+          "end": 30,
+          "start": 29
+        },
+        "range16": {
+          "end": 30,
+          "start": 29
+        },
+        "raw": ":",
+        "type": "text"
+      }
+    ]
+  }
+]

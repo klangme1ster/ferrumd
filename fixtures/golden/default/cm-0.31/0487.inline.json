@@ -1,0 +1,33 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[]()",
+    "tokens": [
+      {
+        "anchor": "",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [],
+        "href": "",
+        "hrefAndTitle": "",
+        "marker": "[",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "[]()",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  }
+]

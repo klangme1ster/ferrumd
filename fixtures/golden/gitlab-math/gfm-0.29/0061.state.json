@@ -1,0 +1,30 @@
+[
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "----"
+    },
+    "text": "`Foo"
+  },
+  {
+    "name": "paragraph",
+    "text": "`"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "---"
+    },
+    "text": "<a title=\"a lot"
+  },
+  {
+    "name": "paragraph",
+    "text": "of dashes\"/>"
+  }
+]

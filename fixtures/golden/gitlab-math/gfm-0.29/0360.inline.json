@@ -1,0 +1,40 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "*foo bar*",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "foo bar",
+            "range": {
+              "end": 8,
+              "start": 1
+            },
+            "range16": {
+              "end": 8,
+              "start": 1
+            },
+            "raw": "foo bar",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 9,
+          "start": 0
+        },
+        "range16": {
+          "end": 9,
+          "start": 0
+        },
+        "raw": "*foo bar*",
+        "type": "em"
+      }
+    ]
+  }
+]

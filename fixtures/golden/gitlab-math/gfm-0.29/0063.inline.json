@@ -1,0 +1,79 @@
+[
+  {
+    "path": [
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo\nbar\n    ===",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 4,
+          "start": 3
+        },
+        "range16": {
+          "end": 4,
+          "start": 3
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "bar",
+        "range": {
+          "end": 7,
+          "start": 4
+        },
+        "range16": {
+          "end": 7,
+          "start": 4
+        },
+        "raw": "bar",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 12,
+          "start": 7
+        },
+        "range16": {
+          "end": 12,
+          "start": 7
+        },
+        "raw": "\n    ",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "===",
+        "range": {
+          "end": 15,
+          "start": 12
+        },
+        "range16": {
+          "end": 15,
+          "start": 12
+        },
+        "raw": "===",
+        "type": "text"
+      }
+    ]
+  }
+]

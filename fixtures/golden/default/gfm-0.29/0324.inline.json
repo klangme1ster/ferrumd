@@ -1,0 +1,105 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "&nbsp &x; &#; &#x;\n&#987654321;\n&#abcdef0;\n&ThisIsNotDefined; &hi?;",
+    "tokens": [
+      {
+        "content": "&nbsp &x; &#; &#x;",
+        "range": {
+          "end": 18,
+          "start": 0
+        },
+        "range16": {
+          "end": 18,
+          "start": 0
+        },
+        "raw": "&nbsp &x; &#; &#x;",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 19,
+          "start": 18
+        },
+        "range16": {
+          "end": 19,
+          "start": 18
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "&#987654321;",
+        "range": {
+          "end": 31,
+          "start": 19
+        },
+        "range16": {
+          "end": 31,
+          "start": 19
+        },
+        "raw": "&#987654321;",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 32,
+          "start": 31
+        },
+        "range16": {
+          "end": 32,
+          "start": 31
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "&#abcdef0;",
+        "range": {
+          "end": 42,
+          "start": 32
+        },
+        "range16": {
+          "end": 42,
+          "start": 32
+        },
+        "raw": "&#abcdef0;",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 43,
+          "start": 42
+        },
+        "range16": {
+          "end": 43,
+          "start": 42
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "&ThisIsNotDefined; &hi?;",
+        "range": {
+          "end": 67,
+          "start": 43
+        },
+        "range16": {
+          "end": 67,
+          "start": 43
+        },
+        "raw": "&ThisIsNotDefined; &hi?;",
+        "type": "text"
+      }
+    ]
+  }
+]

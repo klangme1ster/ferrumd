@@ -1,0 +1,10 @@
+[
+  {
+    "name": "html-block",
+    "text": "<!-- Foo\n\nbar\n   baz -->"
+  },
+  {
+    "name": "paragraph",
+    "text": "okay"
+  }
+]

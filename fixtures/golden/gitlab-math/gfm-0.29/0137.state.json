@@ -1,0 +1,14 @@
+[
+  {
+    "name": "html-block",
+    "text": "<del>"
+  },
+  {
+    "name": "paragraph",
+    "text": "*foo*"
+  },
+  {
+    "name": "html-block",
+    "text": "</del>"
+  }
+]

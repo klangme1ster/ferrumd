@@ -1,0 +1,10 @@
+[
+  {
+    "name": "paragraph",
+    "text": "[foo]\n[bar]"
+  },
+  {
+    "name": "paragraph",
+    "text": "[bar]: /url \"title\""
+  }
+]

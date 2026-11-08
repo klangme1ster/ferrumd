@@ -1,0 +1,90 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "setext-heading",
+    "text": "`Foo",
+    "tokens": [
+      {
+        "content": "`Foo",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "`Foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "`",
+    "tokens": [
+      {
+        "content": "`",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "`",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "setext-heading",
+    "text": "<a title=\"a lot",
+    "tokens": [
+      {
+        "content": "<a title=\"a lot",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "<a title=\"a lot",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      3
+    ],
+    "profile": "paragraph",
+    "text": "of dashes\"/>",
+    "tokens": [
+      {
+        "content": "of dashes\"/>",
+        "range": {
+          "end": 12,
+          "start": 0
+        },
+        "range16": {
+          "end": 12,
+          "start": 0
+        },
+        "raw": "of dashes\"/>",
+        "type": "text"
+      }
+    ]
+  }
+]

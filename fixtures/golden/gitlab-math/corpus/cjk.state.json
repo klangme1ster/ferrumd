@@ -1,0 +1,44 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# 日本語と中文の見出し"
+  },
+  {
+    "name": "paragraph",
+    "text": "这是一个**加粗**的段落，包含「引用」和*强调*。"
+  },
+  {
+    "name": "paragraph",
+    "text": "한국어 문장도 있습니다. _기울임_ 텍스트."
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "項目一"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "项目二"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  }
+]

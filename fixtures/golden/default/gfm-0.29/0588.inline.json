@@ -1,0 +1,37 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "![foo](<url>)",
+    "tokens": [
+      {
+        "alt": "foo",
+        "attrs": {
+          "alt": "foo",
+          "src": "url",
+          "title": ""
+        },
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "marker": "![",
+        "range": {
+          "end": 13,
+          "start": 0
+        },
+        "range16": {
+          "end": 13,
+          "start": 0
+        },
+        "raw": "![foo](<url>)",
+        "src": "url",
+        "srcAndTitle": "<url>",
+        "title": "",
+        "type": "image"
+      }
+    ]
+  }
+]

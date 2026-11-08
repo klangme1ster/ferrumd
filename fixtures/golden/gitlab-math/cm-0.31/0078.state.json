@@ -1,0 +1,17 @@
+[
+  {
+    "name": "paragraph",
+    "text": "Foo bar"
+  },
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# baz"
+  },
+  {
+    "name": "paragraph",
+    "text": "Bar foo"
+  }
+]

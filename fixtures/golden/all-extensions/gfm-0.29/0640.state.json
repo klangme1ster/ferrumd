@@ -1,0 +1,6 @@
+[
+  {
+    "name": "paragraph",
+    "text": "< a><\nfoo><bar/ >\n<foo bar=baz\nbim!bop />"
+  }
+]

@@ -1,0 +1,94 @@
+[
+  {
+    "path": [
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Useful information.",
+    "tokens": [
+      {
+        "content": "Useful information.",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "Useful information.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Critical content.",
+    "tokens": [
+      {
+        "content": "Critical content.",
+        "range": {
+          "end": 17,
+          "start": 0
+        },
+        "range16": {
+          "end": 17,
+          "start": 0
+        },
+        "raw": "Critical content.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "After blank line.",
+    "tokens": [
+      {
+        "content": "After blank line.",
+        "range": {
+          "end": 17,
+          "start": 0
+        },
+        "range16": {
+          "end": 17,
+          "start": 0
+        },
+        "raw": "After blank line.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      3,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "plain quote",
+    "tokens": [
+      {
+        "content": "plain quote",
+        "range": {
+          "end": 11,
+          "start": 0
+        },
+        "range16": {
+          "end": 11,
+          "start": 0
+        },
+        "raw": "plain quote",
+        "type": "text"
+      }
+    ]
+  }
+]

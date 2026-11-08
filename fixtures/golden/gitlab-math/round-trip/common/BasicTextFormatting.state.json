@@ -1,0 +1,83 @@
+[
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Basic Text Formatting"
+  },
+  {
+    "name": "paragraph",
+    "text": "**Strong** text __Also Strong__"
+  },
+  {
+    "name": "paragraph",
+    "text": "~~strike~~ and `inline code`"
+  },
+  {
+    "name": "paragraph",
+    "text": "<u>under line</u> and 4<sup>3</sup> H<sub>2</sub>O"
+  },
+  {
+    "name": "paragraph",
+    "text": "*this is in italic*  and _so is this_"
+  },
+  {
+    "name": "paragraph",
+    "text": "**this is in bold**  and __so is this__"
+  },
+  {
+    "name": "paragraph",
+    "text": "***this is bold and italic***  and ___so is this___"
+  },
+  {
+    "name": "paragraph",
+    "text": "<b>this will be bold</b>"
+  },
+  {
+    "name": "paragraph",
+    "text": "<i>this will be bold</i>"
+  },
+  {
+    "name": "paragraph",
+    "text": "<s>this is strike through text</s>"
+  },
+  {
+    "name": "paragraph",
+    "text": "So _a_ single _word_ followed _b_y _a_nother"
+  },
+  {
+    "name": "paragraph",
+    "text": "So __a__ single __word__ followed __b__y __a__nother"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Some markdown extensions"
+  },
+  {
+    "name": "paragraph",
+    "text": "This is emoji :man:"
+  },
+  {
+    "name": "paragraph",
+    "text": "This is inline math $a \\ne b$"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Paragraph"
+  },
+  {
+    "name": "paragraph",
+    "text": "A two trailing spaces and a new line  \nmakes a line break."
+  },
+  {
+    "name": "paragraph",
+    "text": "Two new lines make a new paragraph."
+  }
+]

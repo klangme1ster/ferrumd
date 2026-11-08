@@ -1,0 +1,24 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Multiple     spaces",
+    "tokens": [
+      {
+        "content": "Multiple     spaces",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "Multiple     spaces",
+        "type": "text"
+      }
+    ]
+  }
+]

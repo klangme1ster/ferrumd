@@ -1,0 +1,53 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "~~Hi~~ Hello, world!",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "Hi",
+            "range": {
+              "end": 4,
+              "start": 2
+            },
+            "range16": {
+              "end": 4,
+              "start": 2
+            },
+            "raw": "Hi",
+            "type": "text"
+          }
+        ],
+        "marker": "~~",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "~~Hi~~",
+        "type": "del"
+      },
+      {
+        "content": " Hello, world!",
+        "range": {
+          "end": 20,
+          "start": 6
+        },
+        "range16": {
+          "end": 20,
+          "start": 6
+        },
+        "raw": " Hello, world!",
+        "type": "text"
+      }
+    ]
+  }
+]

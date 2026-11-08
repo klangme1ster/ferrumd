@@ -1,0 +1,44 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# foo"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## foo"
+  },
+  {
+    "meta": {
+      "level": 3
+    },
+    "name": "atx-heading",
+    "text": "### foo"
+  },
+  {
+    "meta": {
+      "level": 4
+    },
+    "name": "atx-heading",
+    "text": "#### foo"
+  },
+  {
+    "meta": {
+      "level": 5
+    },
+    "name": "atx-heading",
+    "text": "##### foo"
+  },
+  {
+    "meta": {
+      "level": 6
+    },
+    "name": "atx-heading",
+    "text": "###### foo"
+  }
+]

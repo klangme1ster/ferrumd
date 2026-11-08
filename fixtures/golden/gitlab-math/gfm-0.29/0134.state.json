@@ -1,0 +1,6 @@
+[
+  {
+    "name": "html-block",
+    "text": "<i class=\"foo\">\n*bar*\n</i>"
+  }
+]

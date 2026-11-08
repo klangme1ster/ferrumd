@@ -1,0 +1,56 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "bar"
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "name": "paragraph",
+                            "text": "baz"
+                          }
+                        ],
+                        "name": "list-item"
+                      }
+                    ],
+                    "meta": {
+                      "loose": false,
+                      "marker": "-"
+                    },
+                    "name": "bullet-list"
+                  }
+                ],
+                "name": "list-item"
+              }
+            ],
+            "meta": {
+              "loose": false,
+              "marker": "-"
+            },
+            "name": "bullet-list"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  }
+]

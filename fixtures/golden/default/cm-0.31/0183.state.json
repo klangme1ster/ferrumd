@@ -1,0 +1,14 @@
+[
+  {
+    "name": "html-block",
+    "text": "<!-- foo -->"
+  },
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "<!-- foo -->"
+  }
+]

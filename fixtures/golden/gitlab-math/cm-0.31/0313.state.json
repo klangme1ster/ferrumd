@@ -1,0 +1,48 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "a"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "b"
+          }
+        ],
+        "meta": {
+          "orderMarker": "2."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": true,
+      "sourceMarkers": [
+        "1.",
+        "2."
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "3. c"
+  }
+]

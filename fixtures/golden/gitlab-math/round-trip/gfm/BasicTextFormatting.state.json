@@ -1,0 +1,17 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Basic Text Formatting"
+  },
+  {
+    "name": "paragraph",
+    "text": "~~this is strike through text~~"
+  },
+  {
+    "name": "paragraph",
+    "text": "\\~\\~and this not\\~\\~"
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "name": "html-block",
+    "text": "<style>p{color:red;}</style>"
+  },
+  {
+    "name": "paragraph",
+    "text": "*foo*"
+  }
+]

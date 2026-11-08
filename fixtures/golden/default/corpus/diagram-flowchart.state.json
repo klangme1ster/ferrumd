@@ -1,0 +1,21 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# flowchart"
+  },
+  {
+    "meta": {
+      "lang": "yaml",
+      "type": "flowchart"
+    },
+    "name": "diagram",
+    "text": "st=>start: Start\ne=>end: End\nst->e"
+  },
+  {
+    "name": "paragraph",
+    "text": "after"
+  }
+]

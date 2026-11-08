@@ -1,0 +1,30 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "`foo`",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "foo",
+        "contentRange": {
+          "end": 4,
+          "start": 1
+        },
+        "marker": "`",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "`foo`",
+        "type": "inline_code"
+      }
+    ]
+  }
+]

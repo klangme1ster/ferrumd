@@ -1,0 +1,76 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "*foo [bar](/url)*",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "foo ",
+            "range": {
+              "end": 5,
+              "start": 1
+            },
+            "range16": {
+              "end": 5,
+              "start": 1
+            },
+            "raw": "foo ",
+            "type": "text"
+          },
+          {
+            "anchor": "bar",
+            "backlash": {
+              "first": "",
+              "second": ""
+            },
+            "children": [
+              {
+                "content": "bar",
+                "range": {
+                  "end": 9,
+                  "start": 6
+                },
+                "range16": {
+                  "end": 9,
+                  "start": 6
+                },
+                "raw": "bar",
+                "type": "text"
+              }
+            ],
+            "href": "/url",
+            "hrefAndTitle": "/url",
+            "marker": "[",
+            "range": {
+              "end": 16,
+              "start": 5
+            },
+            "range16": {
+              "end": 16,
+              "start": 5
+            },
+            "raw": "[bar](/url)",
+            "title": "",
+            "type": "link"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 17,
+          "start": 0
+        },
+        "range16": {
+          "end": 17,
+          "start": 0
+        },
+        "raw": "*foo [bar](/url)*",
+        "type": "em"
+      }
+    ]
+  }
+]

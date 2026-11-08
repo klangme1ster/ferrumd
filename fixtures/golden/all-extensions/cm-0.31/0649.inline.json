@@ -1,0 +1,51 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo \n baz",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 6,
+          "start": 3
+        },
+        "range16": {
+          "end": 6,
+          "start": 3
+        },
+        "raw": " \n ",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "baz",
+        "range": {
+          "end": 9,
+          "start": 6
+        },
+        "range16": {
+          "end": 9,
+          "start": 6
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  }
+]

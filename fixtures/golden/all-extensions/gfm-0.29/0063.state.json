@@ -1,0 +1,11 @@
+[
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "foo\nbar\n    ==="
+      }
+    ],
+    "name": "block-quote"
+  }
+]

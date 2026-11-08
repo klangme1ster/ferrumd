@@ -1,0 +1,16 @@
+[
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## foo ##"
+  },
+  {
+    "meta": {
+      "level": 3
+    },
+    "name": "atx-heading",
+    "text": "  ###   bar    ###"
+  }
+]

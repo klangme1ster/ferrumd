@@ -1,0 +1,161 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "one"
+          }
+        ],
+        "meta": {
+          "orderMarker": "i."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "two"
+          }
+        ],
+        "meta": {
+          "orderMarker": "ii."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "three"
+          }
+        ],
+        "meta": {
+          "orderMarker": "iii."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": false,
+      "sourceMarkers": [
+        "i.",
+        "ii.",
+        "iii."
+      ],
+      "start": 1,
+      "style": "lower-roman"
+    },
+    "name": "order-list"
+  },
+  {
+    "name": "paragraph",
+    "text": "A. alpha\nB. beta"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "lower"
+          }
+        ],
+        "meta": {
+          "orderMarker": "a)"
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "next"
+          }
+        ],
+        "meta": {
+          "orderMarker": "b)"
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ")",
+      "loose": false,
+      "sourceMarkers": [
+        "a)",
+        "b)"
+      ],
+      "start": 1,
+      "style": "lower-alpha"
+    },
+    "name": "order-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "paren"
+          }
+        ],
+        "meta": {
+          "orderMarker": "(1)"
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "next"
+          }
+        ],
+        "meta": {
+          "orderMarker": "(2)"
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": "()",
+      "loose": false,
+      "sourceMarkers": [
+        "(1)",
+        "(2)"
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "four\nV. five"
+          }
+        ],
+        "meta": {
+          "orderMarker": "IV."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": false,
+      "sourceMarkers": [
+        "IV."
+      ],
+      "start": 4,
+      "style": "upper-roman"
+    },
+    "name": "order-list"
+  }
+]

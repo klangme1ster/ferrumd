@@ -1,0 +1,47 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "a"
+          },
+          {
+            "children": [
+              {
+                "name": "paragraph",
+                "text": "b"
+              }
+            ],
+            "name": "block-quote"
+          },
+          {
+            "meta": {
+              "fenceChar": "`",
+              "lang": "",
+              "type": "fenced"
+            },
+            "name": "code-block",
+            "text": "c"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "d"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  }
+]

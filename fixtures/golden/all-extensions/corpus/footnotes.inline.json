@@ -1,0 +1,174 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Text with a note[^1] and another[^long].",
+    "tokens": [
+      {
+        "content": "Text with a note",
+        "range": {
+          "end": 16,
+          "start": 0
+        },
+        "range16": {
+          "end": 16,
+          "start": 0
+        },
+        "raw": "Text with a note",
+        "type": "text"
+      },
+      {
+        "content": "1",
+        "marker": "[^",
+        "range": {
+          "end": 20,
+          "start": 16
+        },
+        "range16": {
+          "end": 20,
+          "start": 16
+        },
+        "raw": "[^1]",
+        "type": "footnote_identifier"
+      },
+      {
+        "content": " and another",
+        "range": {
+          "end": 32,
+          "start": 20
+        },
+        "range16": {
+          "end": 32,
+          "start": 20
+        },
+        "raw": " and another",
+        "type": "text"
+      },
+      {
+        "content": "long",
+        "marker": "[^",
+        "range": {
+          "end": 39,
+          "start": 32
+        },
+        "range16": {
+          "end": 39,
+          "start": 32
+        },
+        "raw": "[^long]",
+        "type": "footnote_identifier"
+      },
+      {
+        "content": ".",
+        "range": {
+          "end": 40,
+          "start": 39
+        },
+        "range16": {
+          "end": 40,
+          "start": 39
+        },
+        "raw": ".",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "First footnote.",
+    "tokens": [
+      {
+        "content": "First footnote.",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "First footnote.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Second footnote\nwith continuation.",
+    "tokens": [
+      {
+        "content": "Second footnote",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "Second footnote",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 16,
+          "start": 15
+        },
+        "range16": {
+          "end": 16,
+          "start": 15
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "with continuation.",
+        "range": {
+          "end": 34,
+          "start": 16
+        },
+        "range16": {
+          "end": 34,
+          "start": 16
+        },
+        "raw": "with continuation.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      1
+    ],
+    "profile": "paragraph",
+    "text": "And a second paragraph.",
+    "tokens": [
+      {
+        "content": "And a second paragraph.",
+        "range": {
+          "end": 23,
+          "start": 0
+        },
+        "range16": {
+          "end": 23,
+          "start": 0
+        },
+        "raw": "And a second paragraph.",
+        "type": "text"
+      }
+    ]
+  }
+]

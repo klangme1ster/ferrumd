@@ -1,0 +1,491 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# Links",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "Links",
+        "range": {
+          "end": 7,
+          "start": 2
+        },
+        "range16": {
+          "end": 7,
+          "start": 2
+        },
+        "raw": "Links",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[title](http://127.0.0.1)",
+    "tokens": [
+      {
+        "anchor": "title",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "title",
+            "range": {
+              "end": 6,
+              "start": 1
+            },
+            "range16": {
+              "end": 6,
+              "start": 1
+            },
+            "raw": "title",
+            "type": "text"
+          }
+        ],
+        "href": "http://127.0.0.1",
+        "hrefAndTitle": "http://127.0.0.1",
+        "marker": "[",
+        "range": {
+          "end": 25,
+          "start": 0
+        },
+        "range16": {
+          "end": 25,
+          "start": 0
+        },
+        "raw": "[title](http://127.0.0.1)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "[title with spaces](https://localhost)",
+    "tokens": [
+      {
+        "anchor": "title with spaces",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "title with spaces",
+            "range": {
+              "end": 18,
+              "start": 1
+            },
+            "range16": {
+              "end": 18,
+              "start": 1
+            },
+            "raw": "title with spaces",
+            "type": "text"
+          }
+        ],
+        "href": "https://localhost",
+        "hrefAndTitle": "https://localhost",
+        "marker": "[",
+        "range": {
+          "end": 38,
+          "start": 0
+        },
+        "range16": {
+          "end": 38,
+          "start": 0
+        },
+        "raw": "[title with spaces](https://localhost)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  },
+  {
+    "path": [
+      3,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[title](http://127.0.0.1)",
+    "tokens": [
+      {
+        "anchor": "title",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "title",
+            "range": {
+              "end": 6,
+              "start": 1
+            },
+            "range16": {
+              "end": 6,
+              "start": 1
+            },
+            "raw": "title",
+            "type": "text"
+          }
+        ],
+        "href": "http://127.0.0.1",
+        "hrefAndTitle": "http://127.0.0.1",
+        "marker": "[",
+        "range": {
+          "end": 25,
+          "start": 0
+        },
+        "range16": {
+          "end": 25,
+          "start": 0
+        },
+        "raw": "[title](http://127.0.0.1)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  },
+  {
+    "path": [
+      3,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[title with spaces](https://localhost)",
+    "tokens": [
+      {
+        "anchor": "title with spaces",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "title with spaces",
+            "range": {
+              "end": 18,
+              "start": 1
+            },
+            "range16": {
+              "end": 18,
+              "start": 1
+            },
+            "raw": "title with spaces",
+            "type": "text"
+          }
+        ],
+        "href": "https://localhost",
+        "hrefAndTitle": "https://localhost",
+        "marker": "[",
+        "range": {
+          "end": 38,
+          "start": 0
+        },
+        "range16": {
+          "end": 38,
+          "start": 0
+        },
+        "raw": "[title with spaces](https://localhost)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[title](http://127.0.0.1)",
+    "tokens": [
+      {
+        "anchor": "title",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "title",
+            "range": {
+              "end": 6,
+              "start": 1
+            },
+            "range16": {
+              "end": 6,
+              "start": 1
+            },
+            "raw": "title",
+            "type": "text"
+          }
+        ],
+        "href": "http://127.0.0.1",
+        "hrefAndTitle": "http://127.0.0.1",
+        "marker": "[",
+        "range": {
+          "end": 25,
+          "start": 0
+        },
+        "range16": {
+          "end": 25,
+          "start": 0
+        },
+        "raw": "[title](http://127.0.0.1)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[title with spaces](https://localhost)",
+    "tokens": [
+      {
+        "anchor": "title with spaces",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "title with spaces",
+            "range": {
+              "end": 18,
+              "start": 1
+            },
+            "range16": {
+              "end": 18,
+              "start": 1
+            },
+            "raw": "title with spaces",
+            "type": "text"
+          }
+        ],
+        "href": "https://localhost",
+        "hrefAndTitle": "https://localhost",
+        "marker": "[",
+        "range": {
+          "end": 38,
+          "start": 0
+        },
+        "range16": {
+          "end": 38,
+          "start": 0
+        },
+        "raw": "[title with spaces](https://localhost)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  },
+  {
+    "path": [
+      5
+    ],
+    "profile": "atx-heading",
+    "text": "## Reference Links",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Reference Links",
+        "range": {
+          "end": 18,
+          "start": 3
+        },
+        "range16": {
+          "end": 18,
+          "start": 3
+        },
+        "raw": "Reference Links",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      6
+    ],
+    "profile": "paragraph",
+    "text": "You can also put the [link URL][1] below the current paragraph like [this][2].",
+    "tokens": [
+      {
+        "content": "You can also put the [link URL][1] below the current paragraph like [this][2].",
+        "range": {
+          "end": 78,
+          "start": 0
+        },
+        "range16": {
+          "end": 78,
+          "start": 0
+        },
+        "raw": "You can also put the [link URL][1] below the current paragraph like [this][2].",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      7
+    ],
+    "profile": "paragraph",
+    "text": "[1]: http://url.local",
+    "tokens": [
+      {
+        "backlash": "",
+        "href": "http://url.local",
+        "label": "1",
+        "leftBracket": "[",
+        "leftHrefMarker": "",
+        "range": {
+          "end": 21,
+          "start": 0
+        },
+        "range16": {
+          "end": 21,
+          "start": 0
+        },
+        "raw": "[1]: http://url.local",
+        "rightBracket": "]: ",
+        "rightHrefMarker": "",
+        "rightTitleSpace": "",
+        "title": "",
+        "titleMarker": "",
+        "type": "reference_definition"
+      }
+    ]
+  },
+  {
+    "path": [
+      8
+    ],
+    "profile": "paragraph",
+    "text": "[2]: http://another.url",
+    "tokens": [
+      {
+        "backlash": "",
+        "href": "http://another.url",
+        "label": "2",
+        "leftBracket": "[",
+        "leftHrefMarker": "",
+        "range": {
+          "end": 23,
+          "start": 0
+        },
+        "range16": {
+          "end": 23,
+          "start": 0
+        },
+        "raw": "[2]: http://another.url",
+        "rightBracket": "]: ",
+        "rightHrefMarker": "",
+        "rightTitleSpace": "",
+        "title": "",
+        "titleMarker": "",
+        "type": "reference_definition"
+      }
+    ]
+  },
+  {
+    "path": [
+      9
+    ],
+    "profile": "paragraph",
+    "text": "Or you can use a [shortcut][] reference, which links the text \"shortcut\" to the link named \"[shortcut]\" on the next paragraph.",
+    "tokens": [
+      {
+        "content": "Or you can use a [shortcut][] reference, which links the text \"shortcut\" to the link named \"[shortcut]\" on the next paragraph.",
+        "range": {
+          "end": 126,
+          "start": 0
+        },
+        "range16": {
+          "end": 126,
+          "start": 0
+        },
+        "raw": "Or you can use a [shortcut][] reference, which links the text \"shortcut\" to the link named \"[shortcut]\" on the next paragraph.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      10
+    ],
+    "profile": "paragraph",
+    "text": "[shortcut]: http://goes/with/the/link/name/text",
+    "tokens": [
+      {
+        "backlash": "",
+        "href": "http://goes/with/the/link/name/text",
+        "label": "shortcut",
+        "leftBracket": "[",
+        "leftHrefMarker": "",
+        "range": {
+          "end": 47,
+          "start": 0
+        },
+        "range16": {
+          "end": 47,
+          "start": 0
+        },
+        "raw": "[shortcut]: http://goes/with/the/link/name/text",
+        "rightBracket": "]: ",
+        "rightHrefMarker": "",
+        "rightTitleSpace": "",
+        "title": "",
+        "titleMarker": "",
+        "type": "reference_definition"
+      }
+    ]
+  }
+]

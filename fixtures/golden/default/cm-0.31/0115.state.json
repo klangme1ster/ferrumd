@@ -1,0 +1,39 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Heading"
+  },
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "foo"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "------"
+    },
+    "text": "Heading"
+  },
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "foo"
+  },
+  {
+    "name": "thematic-break",
+    "text": "----"
+  }
+]

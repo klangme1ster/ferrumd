@@ -1,0 +1,168 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# Code Blocks",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "Code Blocks",
+        "range": {
+          "end": 13,
+          "start": 2
+        },
+        "range16": {
+          "end": 13,
+          "start": 2
+        },
+        "raw": "Code Blocks",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "atx-heading",
+    "text": "## Indent Code Block",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Indent Code Block",
+        "range": {
+          "end": 20,
+          "start": 3
+        },
+        "range16": {
+          "end": 20,
+          "start": 3
+        },
+        "raw": "Indent Code Block",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      3
+    ],
+    "profile": "paragraph",
+    "text": "Within a paragraph, you can use backquotes to do the same thing.\n`This won't be *italic* or **bold** at all.`",
+    "tokens": [
+      {
+        "content": "Within a paragraph, you can use backquotes to do the same thing.",
+        "range": {
+          "end": 64,
+          "start": 0
+        },
+        "range16": {
+          "end": 64,
+          "start": 0
+        },
+        "raw": "Within a paragraph, you can use backquotes to do the same thing.",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 65,
+          "start": 64
+        },
+        "range16": {
+          "end": 65,
+          "start": 64
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "backlash": "",
+        "content": "This won't be *italic* or **bold** at all.",
+        "contentRange": {
+          "end": 108,
+          "start": 66
+        },
+        "marker": "`",
+        "range": {
+          "end": 109,
+          "start": 65
+        },
+        "range16": {
+          "end": 109,
+          "start": 65
+        },
+        "raw": "`This won't be *italic* or **bold** at all.`",
+        "type": "inline_code"
+      }
+    ]
+  },
+  {
+    "path": [
+      4
+    ],
+    "profile": "atx-heading",
+    "text": "## Fence Code Block",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Fence Code Block",
+        "range": {
+          "end": 19,
+          "start": 3
+        },
+        "range16": {
+          "end": 19,
+          "start": 3
+        },
+        "raw": "Fence Code Block",
+        "type": "text"
+      }
+    ]
+  }
+]

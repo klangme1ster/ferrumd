@@ -1,0 +1,108 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[a](<b)c\n[a](<b)c>\n[a](<b>c)",
+    "tokens": [
+      {
+        "content": "[a](<b)c",
+        "range": {
+          "end": 8,
+          "start": 0
+        },
+        "range16": {
+          "end": 8,
+          "start": 0
+        },
+        "raw": "[a](<b)c",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 9,
+          "start": 8
+        },
+        "range16": {
+          "end": 9,
+          "start": 8
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "[a](<b)c>",
+        "range": {
+          "end": 18,
+          "start": 9
+        },
+        "range16": {
+          "end": 18,
+          "start": 9
+        },
+        "raw": "[a](<b)c>",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 19,
+          "start": 18
+        },
+        "range16": {
+          "end": 19,
+          "start": 18
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "[a](",
+        "range": {
+          "end": 23,
+          "start": 19
+        },
+        "range16": {
+          "end": 23,
+          "start": 19
+        },
+        "raw": "[a](",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<b>",
+        "range": {
+          "end": 26,
+          "start": 23
+        },
+        "range16": {
+          "end": 26,
+          "start": 23
+        },
+        "raw": "<b>",
+        "tag": "b",
+        "type": "html_tag"
+      },
+      {
+        "content": "c)",
+        "range": {
+          "end": 28,
+          "start": 26
+        },
+        "range16": {
+          "end": 28,
+          "start": 26
+        },
+        "raw": "c)",
+        "type": "text"
+      }
+    ]
+  }
+]

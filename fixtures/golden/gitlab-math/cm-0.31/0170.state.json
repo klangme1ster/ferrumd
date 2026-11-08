@@ -1,0 +1,10 @@
+[
+  {
+    "name": "html-block",
+    "text": "<script type=\"text/javascript\">\n// JavaScript example\n\ndocument.getElementById(\"demo\").innerHTML = \"Hello JavaScript!\";\n</script>"
+  },
+  {
+    "name": "paragraph",
+    "text": "okay"
+  }
+]

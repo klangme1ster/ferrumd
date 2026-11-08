@@ -1,0 +1,10 @@
+[
+  {
+    "name": "paragraph",
+    "text": "[link [foo [bar]]][ref]"
+  },
+  {
+    "name": "paragraph",
+    "text": "[ref]: /uri"
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "\\## foo",
+    "tokens": [
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "## foo",
+        "range": {
+          "end": 7,
+          "start": 1
+        },
+        "range16": {
+          "end": 7,
+          "start": 1
+        },
+        "raw": "## foo",
+        "type": "text"
+      }
+    ]
+  }
+]

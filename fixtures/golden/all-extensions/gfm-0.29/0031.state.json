@@ -1,0 +1,29 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "Foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "thematic-break",
+            "text": "* * *"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  }
+]

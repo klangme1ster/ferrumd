@@ -1,0 +1,14 @@
+[
+  {
+    "name": "paragraph",
+    "text": "Foo\nbar"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "name": "paragraph",
+    "text": "baz"
+  }
+]

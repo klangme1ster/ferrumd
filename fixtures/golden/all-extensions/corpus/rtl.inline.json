@@ -1,0 +1,248 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# مرحبا بالعالم",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "مرحبا بالعالم",
+        "range": {
+          "end": 15,
+          "start": 2
+        },
+        "range16": {
+          "end": 15,
+          "start": 2
+        },
+        "raw": "مرحبا بالعالم",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "هذا نص **عريض** و*مائل* مع English مختلط.",
+    "tokens": [
+      {
+        "content": "هذا نص ",
+        "range": {
+          "end": 7,
+          "start": 0
+        },
+        "range16": {
+          "end": 7,
+          "start": 0
+        },
+        "raw": "هذا نص ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "عريض",
+            "range": {
+              "end": 13,
+              "start": 9
+            },
+            "range16": {
+              "end": 13,
+              "start": 9
+            },
+            "raw": "عريض",
+            "type": "text"
+          }
+        ],
+        "marker": "**",
+        "range": {
+          "end": 15,
+          "start": 7
+        },
+        "range16": {
+          "end": 15,
+          "start": 7
+        },
+        "raw": "**عريض**",
+        "type": "strong"
+      },
+      {
+        "content": " و",
+        "range": {
+          "end": 17,
+          "start": 15
+        },
+        "range16": {
+          "end": 17,
+          "start": 15
+        },
+        "raw": " و",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "مائل",
+            "range": {
+              "end": 22,
+              "start": 18
+            },
+            "range16": {
+              "end": 22,
+              "start": 18
+            },
+            "raw": "مائل",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 23,
+          "start": 17
+        },
+        "range16": {
+          "end": 23,
+          "start": 17
+        },
+        "raw": "*مائل*",
+        "type": "em"
+      },
+      {
+        "content": " مع English مختلط.",
+        "range": {
+          "end": 41,
+          "start": 23
+        },
+        "range16": {
+          "end": 41,
+          "start": 23
+        },
+        "raw": " مع English مختلط.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "שלום עולם, `קוד` וגם [קישור](http://example.com).",
+    "tokens": [
+      {
+        "content": "שלום עולם, ",
+        "range": {
+          "end": 11,
+          "start": 0
+        },
+        "range16": {
+          "end": 11,
+          "start": 0
+        },
+        "raw": "שלום עולם, ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "content": "קוד",
+        "contentRange": {
+          "end": 15,
+          "start": 12
+        },
+        "marker": "`",
+        "range": {
+          "end": 16,
+          "start": 11
+        },
+        "range16": {
+          "end": 16,
+          "start": 11
+        },
+        "raw": "`קוד`",
+        "type": "inline_code"
+      },
+      {
+        "content": " וגם ",
+        "range": {
+          "end": 21,
+          "start": 16
+        },
+        "range16": {
+          "end": 21,
+          "start": 16
+        },
+        "raw": " וגם ",
+        "type": "text"
+      },
+      {
+        "anchor": "קישור",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "קישור",
+            "range": {
+              "end": 27,
+              "start": 22
+            },
+            "range16": {
+              "end": 27,
+              "start": 22
+            },
+            "raw": "קישור",
+            "type": "text"
+          }
+        ],
+        "href": "http://example.com",
+        "hrefAndTitle": "http://example.com",
+        "marker": "[",
+        "range": {
+          "end": 48,
+          "start": 21
+        },
+        "range16": {
+          "end": 48,
+          "start": 21
+        },
+        "raw": "[קישור](http://example.com)",
+        "title": "",
+        "type": "link"
+      },
+      {
+        "content": ".",
+        "range": {
+          "end": 49,
+          "start": 48
+        },
+        "range16": {
+          "end": 49,
+          "start": 48
+        },
+        "raw": ".",
+        "type": "text"
+      }
+    ]
+  }
+]

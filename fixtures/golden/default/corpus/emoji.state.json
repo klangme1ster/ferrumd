@@ -1,0 +1,56 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Emoji 🎉"
+  },
+  {
+    "name": "paragraph",
+    "text": "Family 👨‍👩‍👧‍👦 flag 🇩🇪 skin 👍🏽 keycap 1️⃣ :smile: :+1:"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "😀"
+          },
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "b"
+          }
+        ],
+        "name": "table.row"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "🚀"
+          },
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "✅"
+          }
+        ],
+        "name": "table.row"
+      }
+    ],
+    "name": "table"
+  }
+]

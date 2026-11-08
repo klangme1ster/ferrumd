@@ -1,0 +1,43 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "f|oo"
+          }
+        ],
+        "name": "table.row"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "b `|` az"
+          }
+        ],
+        "name": "table.row"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "b **|** im"
+          }
+        ],
+        "name": "table.row"
+      }
+    ],
+    "name": "table"
+  }
+]

@@ -1,0 +1,43 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "`<https://foo.bar.`baz>`",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "<https://foo.bar.",
+        "contentRange": {
+          "end": 18,
+          "start": 1
+        },
+        "marker": "`",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "`<https://foo.bar.`",
+        "type": "inline_code"
+      },
+      {
+        "content": "baz>`",
+        "range": {
+          "end": 24,
+          "start": 19
+        },
+        "range16": {
+          "end": 24,
+          "start": 19
+        },
+        "raw": "baz>`",
+        "type": "text"
+      }
+    ]
+  }
+]

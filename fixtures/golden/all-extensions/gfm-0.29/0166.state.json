@@ -1,0 +1,14 @@
+[
+  {
+    "name": "paragraph",
+    "text": "[foo]: /url 'title"
+  },
+  {
+    "name": "paragraph",
+    "text": "with blank line'"
+  },
+  {
+    "name": "paragraph",
+    "text": "[foo]"
+  }
+]

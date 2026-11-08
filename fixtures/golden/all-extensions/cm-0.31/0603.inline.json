@@ -1,0 +1,26 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<https://example.com/\\[\\>",
+    "tokens": [
+      {
+        "href": "https://example.com/\\[\\",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 25,
+          "start": 0
+        },
+        "range16": {
+          "end": 25,
+          "start": 0
+        },
+        "raw": "<https://example.com/\\[\\>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

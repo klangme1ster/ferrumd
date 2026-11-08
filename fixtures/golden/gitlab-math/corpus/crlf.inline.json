@@ -1,0 +1,271 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "# CRLF document\r\n\r\nline one\r\nline two  \r\nline three\r\n\r",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "CRLF document\r",
+        "range": {
+          "end": 16,
+          "start": 2
+        },
+        "range16": {
+          "end": 16,
+          "start": 2
+        },
+        "raw": "CRLF document\r",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 17,
+          "start": 16
+        },
+        "range16": {
+          "end": 17,
+          "start": 16
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "\r",
+        "range": {
+          "end": 18,
+          "start": 17
+        },
+        "range16": {
+          "end": 18,
+          "start": 17
+        },
+        "raw": "\r",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 19,
+          "start": 18
+        },
+        "range16": {
+          "end": 19,
+          "start": 18
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "line one\r",
+        "range": {
+          "end": 28,
+          "start": 19
+        },
+        "range16": {
+          "end": 28,
+          "start": 19
+        },
+        "raw": "line one\r",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 29,
+          "start": 28
+        },
+        "range16": {
+          "end": 29,
+          "start": 28
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "line two  \r",
+        "range": {
+          "end": 40,
+          "start": 29
+        },
+        "range16": {
+          "end": 40,
+          "start": 29
+        },
+        "raw": "line two  \r",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 41,
+          "start": 40
+        },
+        "range16": {
+          "end": 41,
+          "start": 40
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "line three\r",
+        "range": {
+          "end": 52,
+          "start": 41
+        },
+        "range16": {
+          "end": 52,
+          "start": 41
+        },
+        "raw": "line three\r",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 53,
+          "start": 52
+        },
+        "range16": {
+          "end": 53,
+          "start": 52
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "\r",
+        "range": {
+          "end": 54,
+          "start": 53
+        },
+        "range16": {
+          "end": 54,
+          "start": 53
+        },
+        "raw": "\r",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "a\r",
+    "tokens": [
+      {
+        "content": "a\r",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "a\r",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "b",
+    "tokens": [
+      {
+        "content": "b",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "b",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "\r\n\r",
+    "tokens": [
+      {
+        "content": "\r",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "\r",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 2,
+          "start": 1
+        },
+        "range16": {
+          "end": 2,
+          "start": 1
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "\r",
+        "range": {
+          "end": 3,
+          "start": 2
+        },
+        "range16": {
+          "end": 3,
+          "start": 2
+        },
+        "raw": "\r",
+        "type": "text"
+      }
+    ]
+  }
+]

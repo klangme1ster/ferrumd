@@ -1,0 +1,45 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          },
+          {
+            "name": "paragraph",
+            "text": "notcode"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": true,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "html-block",
+    "text": "<!-- -->"
+  },
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "code"
+  }
+]

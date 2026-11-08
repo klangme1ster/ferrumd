@@ -1,0 +1,26 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<foo+special@Bar.baz-bar0.com>",
+    "tokens": [
+      {
+        "email": "foo+special@Bar.baz-bar0.com",
+        "isLink": false,
+        "marker": "<",
+        "range": {
+          "end": 30,
+          "start": 0
+        },
+        "range16": {
+          "end": 30,
+          "start": 0
+        },
+        "raw": "<foo+special@Bar.baz-bar0.com>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

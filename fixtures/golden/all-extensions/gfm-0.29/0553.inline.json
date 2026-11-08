@@ -1,0 +1,82 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[bar][foo\\!]",
+    "tokens": [
+      {
+        "content": "[bar][foo",
+        "range": {
+          "end": 9,
+          "start": 0
+        },
+        "range16": {
+          "end": 9,
+          "start": 0
+        },
+        "raw": "[bar][foo",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 10,
+          "start": 9
+        },
+        "range16": {
+          "end": 10,
+          "start": 9
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "!]",
+        "range": {
+          "end": 12,
+          "start": 10
+        },
+        "range16": {
+          "end": 12,
+          "start": 10
+        },
+        "raw": "!]",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[foo!]: /url",
+    "tokens": [
+      {
+        "backlash": "",
+        "href": "/url",
+        "label": "foo!",
+        "leftBracket": "[",
+        "leftHrefMarker": "",
+        "range": {
+          "end": 12,
+          "start": 0
+        },
+        "range16": {
+          "end": 12,
+          "start": 0
+        },
+        "raw": "[foo!]: /url",
+        "rightBracket": "]: ",
+        "rightHrefMarker": "",
+        "rightTitleSpace": "",
+        "title": "",
+        "titleMarker": "",
+        "type": "reference_definition"
+      }
+    ]
+  }
+]

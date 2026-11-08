@@ -1,0 +1,51 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<foo\\+@bar.example.com>",
+    "tokens": [
+      {
+        "content": "<foo",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "<foo",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 5,
+          "start": 4
+        },
+        "range16": {
+          "end": 5,
+          "start": 4
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "+@bar.example.com>",
+        "range": {
+          "end": 23,
+          "start": 5
+        },
+        "range16": {
+          "end": 23,
+          "start": 5
+        },
+        "raw": "+@bar.example.com>",
+        "type": "text"
+      }
+    ]
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo](/f&ouml;&ouml; \"f&ouml;&ouml;\")",
+    "tokens": [
+      {
+        "anchor": "foo",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "foo",
+            "range": {
+              "end": 4,
+              "start": 1
+            },
+            "range16": {
+              "end": 4,
+              "start": 1
+            },
+            "raw": "foo",
+            "type": "text"
+          }
+        ],
+        "href": "/föö",
+        "hrefAndTitle": "/f&ouml;&ouml; \"f&ouml;&ouml;\"",
+        "marker": "[",
+        "range": {
+          "end": 37,
+          "start": 0
+        },
+        "range16": {
+          "end": 37,
+          "start": 0
+        },
+        "raw": "[foo](/f&ouml;&ouml; \"f&ouml;&ouml;\")",
+        "title": "föö",
+        "type": "link"
+      }
+    ]
+  }
+]

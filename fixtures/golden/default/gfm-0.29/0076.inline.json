@@ -1,0 +1,119 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Foo\nbar\n\\---\nbaz",
+    "tokens": [
+      {
+        "content": "Foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "Foo",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 4,
+          "start": 3
+        },
+        "range16": {
+          "end": 4,
+          "start": 3
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "bar",
+        "range": {
+          "end": 7,
+          "start": 4
+        },
+        "range16": {
+          "end": 7,
+          "start": 4
+        },
+        "raw": "bar",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 8,
+          "start": 7
+        },
+        "range16": {
+          "end": 8,
+          "start": 7
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 9,
+          "start": 8
+        },
+        "range16": {
+          "end": 9,
+          "start": 8
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "---",
+        "range": {
+          "end": 12,
+          "start": 9
+        },
+        "range16": {
+          "end": 12,
+          "start": 9
+        },
+        "raw": "---",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 13,
+          "start": 12
+        },
+        "range16": {
+          "end": 13,
+          "start": 12
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "baz",
+        "range": {
+          "end": 16,
+          "start": 13
+        },
+        "range16": {
+          "end": 16,
+          "start": 13
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  }
+]

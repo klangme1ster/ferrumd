@@ -1,0 +1,50 @@
+[
+  {
+    "path": [
+      0,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Foo",
+    "tokens": [
+      {
+        "content": "Foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "Foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      1,
+      0
+    ],
+    "profile": "thematic-break",
+    "text": "* * *",
+    "tokens": [
+      {
+        "content": "* * *",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "* * *",
+        "type": "text"
+      }
+    ]
+  }
+]

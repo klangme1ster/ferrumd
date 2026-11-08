@@ -1,0 +1,47 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[link](</my uri>)",
+    "tokens": [
+      {
+        "anchor": "link",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "link",
+            "range": {
+              "end": 5,
+              "start": 1
+            },
+            "range16": {
+              "end": 5,
+              "start": 1
+            },
+            "raw": "link",
+            "type": "text"
+          }
+        ],
+        "href": "/my uri",
+        "hrefAndTitle": "</my uri>",
+        "marker": "[",
+        "range": {
+          "end": 17,
+          "start": 0
+        },
+        "range16": {
+          "end": 17,
+          "start": 0
+        },
+        "raw": "[link](</my uri>)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  }
+]

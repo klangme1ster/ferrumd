@@ -1,0 +1,57 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "``` aa ```\nfoo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "aa",
+        "contentRange": {
+          "end": 6,
+          "start": 4
+        },
+        "marker": "```",
+        "range": {
+          "end": 10,
+          "start": 0
+        },
+        "range16": {
+          "end": 10,
+          "start": 0
+        },
+        "raw": "``` aa ```",
+        "type": "inline_code"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 11,
+          "start": 10
+        },
+        "range16": {
+          "end": 11,
+          "start": 10
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 14,
+          "start": 11
+        },
+        "range16": {
+          "end": 14,
+          "start": 11
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  }
+]

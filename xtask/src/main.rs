@@ -1,3 +1,4 @@
+mod golden;
 mod upstream;
 
 use serde_json::Value;
@@ -7,7 +8,9 @@ use std::process::Command;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
-        eprintln!("Usage: xtask check-deps | check-wasm | upstream verify | build-wasm");
+        eprintln!(
+            "Usage: xtask check-deps | check-wasm | upstream verify | build-wasm | golden refresh|check"
+        );
         std::process::exit(1);
     }
 
@@ -25,6 +28,17 @@ fn main() {
                     eprintln!("{}", e);
                     std::process::exit(1);
                 }
+            }
+        }
+        "golden" => {
+            let result = match args.get(1).map(String::as_str) {
+                Some("refresh") => golden::refresh(),
+                Some("check") => golden::check(),
+                _ => Err("Usage: xtask golden refresh | check".to_string()),
+            };
+            if let Err(e) = result {
+                eprintln!("{}", e);
+                std::process::exit(1);
             }
         }
         "build-wasm" => {

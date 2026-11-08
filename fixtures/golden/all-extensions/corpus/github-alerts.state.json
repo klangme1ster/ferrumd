@@ -1,0 +1,47 @@
+[
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "Useful information."
+      }
+    ],
+    "meta": {
+      "type": "NOTE"
+    },
+    "name": "github-alert"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "Critical content."
+      }
+    ],
+    "meta": {
+      "type": "WARNING"
+    },
+    "name": "github-alert"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "After blank line."
+      }
+    ],
+    "meta": {
+      "type": "TIP"
+    },
+    "name": "github-alert"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "plain quote"
+      }
+    ],
+    "name": "block-quote"
+  }
+]

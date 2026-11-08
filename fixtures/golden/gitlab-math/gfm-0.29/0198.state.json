@@ -1,0 +1,45 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "foo"
+          },
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "bar"
+          }
+        ],
+        "name": "table.row"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "baz"
+          },
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "bim"
+          }
+        ],
+        "name": "table.row"
+      }
+    ],
+    "name": "table"
+  }
+]

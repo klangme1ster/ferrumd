@@ -1,0 +1,53 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "*foo _bar* baz_",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "foo _bar",
+            "range": {
+              "end": 9,
+              "start": 1
+            },
+            "range16": {
+              "end": 9,
+              "start": 1
+            },
+            "raw": "foo _bar",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 10,
+          "start": 0
+        },
+        "range16": {
+          "end": 10,
+          "start": 0
+        },
+        "raw": "*foo _bar*",
+        "type": "em"
+      },
+      {
+        "content": " baz_",
+        "range": {
+          "end": 15,
+          "start": 10
+        },
+        "range16": {
+          "end": 15,
+          "start": 10
+        },
+        "raw": " baz_",
+        "type": "text"
+      }
+    ]
+  }
+]

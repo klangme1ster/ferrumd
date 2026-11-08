@@ -1,0 +1,43 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Foo <responsive-image src=\"foo.jpg\" />",
+    "tokens": [
+      {
+        "content": "Foo ",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "Foo ",
+        "type": "text"
+      },
+      {
+        "attrs": {
+          "src": "foo.jpg"
+        },
+        "children": [],
+        "kind": "tag",
+        "openTag": "<responsive-image src=\"foo.jpg\" />",
+        "range": {
+          "end": 38,
+          "start": 4
+        },
+        "range16": {
+          "end": 38,
+          "start": 4
+        },
+        "raw": "<responsive-image src=\"foo.jpg\" />",
+        "tag": "responsive-image",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

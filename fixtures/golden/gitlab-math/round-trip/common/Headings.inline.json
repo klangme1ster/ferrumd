@@ -1,0 +1,890 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# Headings",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "Headings",
+        "range": {
+          "end": 10,
+          "start": 2
+        },
+        "range16": {
+          "end": 10,
+          "start": 2
+        },
+        "raw": "Headings",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "atx-heading",
+    "text": "## Setext heading",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Setext heading",
+        "range": {
+          "end": 17,
+          "start": 3
+        },
+        "range16": {
+          "end": 17,
+          "start": 3
+        },
+        "raw": "Setext heading",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "setext-heading",
+    "text": "This is a huge header",
+    "tokens": [
+      {
+        "content": "This is a huge header",
+        "range": {
+          "end": 21,
+          "start": 0
+        },
+        "range16": {
+          "end": 21,
+          "start": 0
+        },
+        "raw": "This is a huge header",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      3
+    ],
+    "profile": "setext-heading",
+    "text": "this is a smaller header",
+    "tokens": [
+      {
+        "content": "this is a smaller header",
+        "range": {
+          "end": 24,
+          "start": 0
+        },
+        "range16": {
+          "end": 24,
+          "start": 0
+        },
+        "raw": "this is a smaller header",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4
+    ],
+    "profile": "setext-heading",
+    "text": "header",
+    "tokens": [
+      {
+        "content": "header",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "header",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      5
+    ],
+    "profile": "setext-heading",
+    "text": "This is a huge header",
+    "tokens": [
+      {
+        "content": "This is a huge header",
+        "range": {
+          "end": 21,
+          "start": 0
+        },
+        "range16": {
+          "end": 21,
+          "start": 0
+        },
+        "raw": "This is a huge header",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      6
+    ],
+    "profile": "setext-heading",
+    "text": "this is a smaller header",
+    "tokens": [
+      {
+        "content": "this is a smaller header",
+        "range": {
+          "end": 24,
+          "start": 0
+        },
+        "range16": {
+          "end": 24,
+          "start": 0
+        },
+        "raw": "this is a smaller header",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      7
+    ],
+    "profile": "atx-heading",
+    "text": "## Atx heading",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Atx heading",
+        "range": {
+          "end": 14,
+          "start": 3
+        },
+        "range16": {
+          "end": 14,
+          "start": 3
+        },
+        "raw": "Atx heading",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      8
+    ],
+    "profile": "atx-heading",
+    "text": "## ATX Headings",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "ATX Headings",
+        "range": {
+          "end": 15,
+          "start": 3
+        },
+        "range16": {
+          "end": 15,
+          "start": 3
+        },
+        "raw": "ATX Headings",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      9
+    ],
+    "profile": "atx-heading",
+    "text": "# foo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 5,
+          "start": 2
+        },
+        "range16": {
+          "end": 5,
+          "start": 2
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      10
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      11
+    ],
+    "profile": "atx-heading",
+    "text": "## foo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 6,
+          "start": 3
+        },
+        "range16": {
+          "end": 6,
+          "start": 3
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      12
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      13
+    ],
+    "profile": "atx-heading",
+    "text": "### foo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "### ",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "### ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 7,
+          "start": 4
+        },
+        "range16": {
+          "end": 7,
+          "start": 4
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      14
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      15
+    ],
+    "profile": "atx-heading",
+    "text": "#### foo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "#### ",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "#### ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 8,
+          "start": 5
+        },
+        "range16": {
+          "end": 8,
+          "start": 5
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      16
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      17
+    ],
+    "profile": "atx-heading",
+    "text": "##### foo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "##### ",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "##### ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 9,
+          "start": 6
+        },
+        "range16": {
+          "end": 9,
+          "start": 6
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      18
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      19
+    ],
+    "profile": "atx-heading",
+    "text": "###### foo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "###### ",
+        "range": {
+          "end": 7,
+          "start": 0
+        },
+        "range16": {
+          "end": 7,
+          "start": 0
+        },
+        "raw": "###### ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 10,
+          "start": 7
+        },
+        "range16": {
+          "end": 10,
+          "start": 7
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      20
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      21
+    ],
+    "profile": "paragraph",
+    "text": "####### This isn't a heading",
+    "tokens": [
+      {
+        "content": "####### This isn't a heading",
+        "range": {
+          "end": 28,
+          "start": 0
+        },
+        "range16": {
+          "end": 28,
+          "start": 0
+        },
+        "raw": "####### This isn't a heading",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      22
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      23
+    ],
+    "profile": "paragraph",
+    "text": "#5 This isn't a heading",
+    "tokens": [
+      {
+        "content": "#5 This isn't a heading",
+        "range": {
+          "end": 23,
+          "start": 0
+        },
+        "range16": {
+          "end": 23,
+          "start": 0
+        },
+        "raw": "#5 This isn't a heading",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      24
+    ],
+    "profile": "paragraph",
+    "text": "#This isn't a heading",
+    "tokens": [
+      {
+        "content": "#This isn't a heading",
+        "range": {
+          "end": 21,
+          "start": 0
+        },
+        "range16": {
+          "end": 21,
+          "start": 0
+        },
+        "raw": "#This isn't a heading",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      25
+    ],
+    "profile": "atx-heading",
+    "text": "## Horizontal Rule",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Horizontal Rule",
+        "range": {
+          "end": 18,
+          "start": 3
+        },
+        "range16": {
+          "end": 18,
+          "start": 3
+        },
+        "raw": "Horizontal Rule",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      26
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      27
+    ],
+    "profile": "paragraph",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      28
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      29
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      30
+    ],
+    "profile": "atx-heading",
+    "text": "## Horizontal Rule",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Horizontal Rule",
+        "range": {
+          "end": 18,
+          "start": 3
+        },
+        "range16": {
+          "end": 18,
+          "start": 3
+        },
+        "raw": "Horizontal Rule",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      31
+    ],
+    "profile": "thematic-break",
+    "text": "   - - -  - --   --- --- ----",
+    "tokens": [
+      {
+        "content": "   - - -  - --   --- --- ----",
+        "range": {
+          "end": 29,
+          "start": 0
+        },
+        "range16": {
+          "end": 29,
+          "start": 0
+        },
+        "raw": "   - - -  - --   --- --- ----",
+        "type": "text"
+      }
+    ]
+  }
+]

@@ -1,0 +1,325 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# GFM Lists",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "GFM Lists",
+        "range": {
+          "end": 11,
+          "start": 2
+        },
+        "range16": {
+          "end": 11,
+          "start": 2
+        },
+        "raw": "GFM Lists",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "To start a check list, write this:",
+    "tokens": [
+      {
+        "content": "To start a check list, write this:",
+        "range": {
+          "end": 34,
+          "start": 0
+        },
+        "range16": {
+          "end": 34,
+          "start": 0
+        },
+        "raw": "To start a check list, write this:",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this is not checked",
+    "tokens": [
+      {
+        "content": "this is not checked",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "this is not checked",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this is too",
+    "tokens": [
+      {
+        "content": "this is too",
+        "range": {
+          "end": 11,
+          "start": 0
+        },
+        "range16": {
+          "end": 11,
+          "start": 0
+        },
+        "raw": "this is too",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "but this is checked",
+    "tokens": [
+      {
+        "content": "but this is checked",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "but this is checked",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      3
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this is checked",
+    "tokens": [
+      {
+        "content": "this is checked",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "this is checked",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this is not checked",
+    "tokens": [
+      {
+        "content": "this is not checked",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "this is not checked",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4,
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "but this is checked",
+    "tokens": [
+      {
+        "content": "but this is checked",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "but this is checked",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      5
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      6,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this is not checked",
+    "tokens": [
+      {
+        "content": "this is not checked",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "this is not checked",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      6,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "this is too",
+    "tokens": [
+      {
+        "content": "this is too",
+        "range": {
+          "end": 11,
+          "start": 0
+        },
+        "range16": {
+          "end": 11,
+          "start": 0
+        },
+        "raw": "this is too",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      6,
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "but this is checked",
+    "tokens": [
+      {
+        "content": "but this is checked",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "but this is checked",
+        "type": "text"
+      }
+    ]
+  }
+]

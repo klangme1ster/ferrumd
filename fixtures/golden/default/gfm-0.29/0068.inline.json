@@ -1,0 +1,50 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "thematic-break",
+    "text": "---",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "",
+        "marker": "---",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "---",
+        "type": "hr"
+      }
+    ]
+  }
+]

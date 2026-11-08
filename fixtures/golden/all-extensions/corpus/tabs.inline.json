@@ -1,0 +1,132 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# Tabs",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "Tabs",
+        "range": {
+          "end": 6,
+          "start": 2
+        },
+        "range16": {
+          "end": 6,
+          "start": 2
+        },
+        "raw": "Tabs",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "item with tab",
+    "tokens": [
+      {
+        "content": "item with tab",
+        "range": {
+          "end": 13,
+          "start": 0
+        },
+        "range16": {
+          "end": 13,
+          "start": 0
+        },
+        "raw": "item with tab",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "second",
+    "tokens": [
+      {
+        "content": "second",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "second",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      3,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "  quote with tab",
+    "tokens": [
+      {
+        "content": "  quote with tab",
+        "range": {
+          "end": 16,
+          "start": 0
+        },
+        "range16": {
+          "end": 16,
+          "start": 0
+        },
+        "raw": "  quote with tab",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4
+    ],
+    "profile": "paragraph",
+    "text": "A\tB\tC",
+    "tokens": [
+      {
+        "content": "A\tB\tC",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "A\tB\tC",
+        "type": "text"
+      }
+    ]
+  }
+]

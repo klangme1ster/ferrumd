@@ -1,0 +1,21 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "name": "paragraph",
+                "text": "foo\nbar"
+              }
+            ],
+            "name": "block-quote"
+          }
+        ],
+        "name": "block-quote"
+      }
+    ],
+    "name": "block-quote"
+  }
+]

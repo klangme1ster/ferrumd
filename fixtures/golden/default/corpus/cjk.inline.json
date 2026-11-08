@@ -1,0 +1,257 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# 日本語と中文の見出し",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "日本語と中文の見出し",
+        "range": {
+          "end": 12,
+          "start": 2
+        },
+        "range16": {
+          "end": 12,
+          "start": 2
+        },
+        "raw": "日本語と中文の見出し",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "这是一个**加粗**的段落，包含「引用」和*强调*。",
+    "tokens": [
+      {
+        "content": "这是一个",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "这是一个",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "加粗",
+            "range": {
+              "end": 8,
+              "start": 6
+            },
+            "range16": {
+              "end": 8,
+              "start": 6
+            },
+            "raw": "加粗",
+            "type": "text"
+          }
+        ],
+        "marker": "**",
+        "range": {
+          "end": 10,
+          "start": 4
+        },
+        "range16": {
+          "end": 10,
+          "start": 4
+        },
+        "raw": "**加粗**",
+        "type": "strong"
+      },
+      {
+        "content": "的段落，包含「引用」和",
+        "range": {
+          "end": 21,
+          "start": 10
+        },
+        "range16": {
+          "end": 21,
+          "start": 10
+        },
+        "raw": "的段落，包含「引用」和",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "强调",
+            "range": {
+              "end": 24,
+              "start": 22
+            },
+            "range16": {
+              "end": 24,
+              "start": 22
+            },
+            "raw": "强调",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 25,
+          "start": 21
+        },
+        "range16": {
+          "end": 25,
+          "start": 21
+        },
+        "raw": "*强调*",
+        "type": "em"
+      },
+      {
+        "content": "。",
+        "range": {
+          "end": 26,
+          "start": 25
+        },
+        "range16": {
+          "end": 26,
+          "start": 25
+        },
+        "raw": "。",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "한국어 문장도 있습니다. _기울임_ 텍스트.",
+    "tokens": [
+      {
+        "content": "한국어 문장도 있습니다. ",
+        "range": {
+          "end": 14,
+          "start": 0
+        },
+        "range16": {
+          "end": 14,
+          "start": 0
+        },
+        "raw": "한국어 문장도 있습니다. ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "기울임",
+            "range": {
+              "end": 18,
+              "start": 15
+            },
+            "range16": {
+              "end": 18,
+              "start": 15
+            },
+            "raw": "기울임",
+            "type": "text"
+          }
+        ],
+        "marker": "_",
+        "range": {
+          "end": 19,
+          "start": 14
+        },
+        "range16": {
+          "end": 19,
+          "start": 14
+        },
+        "raw": "_기울임_",
+        "type": "em"
+      },
+      {
+        "content": " 텍스트.",
+        "range": {
+          "end": 24,
+          "start": 19
+        },
+        "range16": {
+          "end": 24,
+          "start": 19
+        },
+        "raw": " 텍스트.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      3,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "項目一",
+    "tokens": [
+      {
+        "content": "項目一",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "項目一",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      3,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "项目二",
+    "tokens": [
+      {
+        "content": "项目二",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "项目二",
+        "type": "text"
+      }
+    ]
+  }
+]

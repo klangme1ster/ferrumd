@@ -1,0 +1,47 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "fenceChar": "`",
+              "lang": "",
+              "type": "fenced"
+            },
+            "name": "code-block",
+            "text": "bar"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "lang": "",
+              "type": "indented"
+            },
+            "name": "code-block",
+            "text": "baz"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  }
+]

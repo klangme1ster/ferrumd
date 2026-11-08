@@ -1,0 +1,50 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "My ![foo bar](/path/to/train.jpg  \"title\"   )",
+    "tokens": [
+      {
+        "content": "My ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "My ",
+        "type": "text"
+      },
+      {
+        "alt": "foo bar",
+        "attrs": {
+          "alt": "foo bar",
+          "src": "/path/to/train.jpg",
+          "title": "title"
+        },
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "marker": "![",
+        "range": {
+          "end": 45,
+          "start": 3
+        },
+        "range16": {
+          "end": 45,
+          "start": 3
+        },
+        "raw": "![foo bar](/path/to/train.jpg  \"title\"   )",
+        "src": "/path/to/train.jpg",
+        "srcAndTitle": "/path/to/train.jpg  \"title\"   ",
+        "title": "title",
+        "type": "image"
+      }
+    ]
+  }
+]

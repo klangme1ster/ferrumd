@@ -1,0 +1,196 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Headings"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Setext heading"
+  },
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "==="
+    },
+    "text": "This is a huge header"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "---"
+    },
+    "text": "this is a smaller header"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "---"
+    },
+    "text": "header"
+  },
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "=================="
+    },
+    "text": "This is a huge header"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "------------------"
+    },
+    "text": "this is a smaller header"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Atx heading"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## ATX Headings"
+  },
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# foo"
+  },
+  {
+    "name": "paragraph",
+    "text": "bar"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## foo"
+  },
+  {
+    "name": "paragraph",
+    "text": "bar"
+  },
+  {
+    "meta": {
+      "level": 3
+    },
+    "name": "atx-heading",
+    "text": "### foo"
+  },
+  {
+    "name": "paragraph",
+    "text": "bar"
+  },
+  {
+    "meta": {
+      "level": 4
+    },
+    "name": "atx-heading",
+    "text": "#### foo"
+  },
+  {
+    "name": "paragraph",
+    "text": "bar"
+  },
+  {
+    "meta": {
+      "level": 5
+    },
+    "name": "atx-heading",
+    "text": "##### foo"
+  },
+  {
+    "name": "paragraph",
+    "text": "bar"
+  },
+  {
+    "meta": {
+      "level": 6
+    },
+    "name": "atx-heading",
+    "text": "###### foo"
+  },
+  {
+    "name": "paragraph",
+    "text": "bar"
+  },
+  {
+    "name": "paragraph",
+    "text": "####### This isn't a heading"
+  },
+  {
+    "name": "paragraph",
+    "text": "bar"
+  },
+  {
+    "name": "paragraph",
+    "text": "#5 This isn't a heading"
+  },
+  {
+    "name": "paragraph",
+    "text": "#This isn't a heading"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Horizontal Rule"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "name": "paragraph",
+    "text": "foo"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "name": "paragraph",
+    "text": "bar"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Horizontal Rule"
+  },
+  {
+    "name": "thematic-break",
+    "text": "   - - -  - --   --- --- ----"
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "name": "paragraph",
+    "text": "﻿# BOM document"
+  },
+  {
+    "name": "paragraph",
+    "text": "Starts with a UTF-8 byte order mark."
+  }
+]

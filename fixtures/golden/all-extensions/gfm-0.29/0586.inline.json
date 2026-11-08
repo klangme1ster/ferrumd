@@ -1,0 +1,37 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "![foo](train.jpg)",
+    "tokens": [
+      {
+        "alt": "foo",
+        "attrs": {
+          "alt": "foo",
+          "src": "train.jpg",
+          "title": ""
+        },
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "marker": "![",
+        "range": {
+          "end": 17,
+          "start": 0
+        },
+        "range16": {
+          "end": 17,
+          "start": 0
+        },
+        "raw": "![foo](train.jpg)",
+        "src": "train.jpg",
+        "srcAndTitle": "train.jpg",
+        "title": "",
+        "type": "image"
+      }
+    ]
+  }
+]

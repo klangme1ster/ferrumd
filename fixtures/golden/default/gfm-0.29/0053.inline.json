@@ -1,0 +1,46 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "setext-heading",
+    "text": "Foo",
+    "tokens": [
+      {
+        "content": "Foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "Foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "setext-heading",
+    "text": "Foo",
+    "tokens": [
+      {
+        "content": "Foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "Foo",
+        "type": "text"
+      }
+    ]
+  }
+]

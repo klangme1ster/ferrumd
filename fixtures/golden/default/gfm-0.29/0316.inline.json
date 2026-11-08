@@ -1,0 +1,26 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<http://example.com?find=\\*>",
+    "tokens": [
+      {
+        "href": "http://example.com?find=\\*",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 28,
+          "start": 0
+        },
+        "range16": {
+          "end": 28,
+          "start": 0
+        },
+        "raw": "<http://example.com?find=\\*>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "`f&ouml;&ouml;`",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "f&ouml;&ouml;",
+        "contentRange": {
+          "end": 14,
+          "start": 1
+        },
+        "marker": "`",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "`f&ouml;&ouml;`",
+        "type": "inline_code"
+      }
+    ]
+  }
+]

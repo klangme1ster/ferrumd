@@ -1,0 +1,79 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "&#X22; &#XD06; &#xcab;",
+    "tokens": [
+      {
+        "content": "\"",
+        "escapeCharacter": "&#X22;",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "&#X22;",
+        "type": "html_escape"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 7,
+          "start": 6
+        },
+        "range16": {
+          "end": 7,
+          "start": 6
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "ആ",
+        "escapeCharacter": "&#XD06;",
+        "range": {
+          "end": 14,
+          "start": 7
+        },
+        "range16": {
+          "end": 14,
+          "start": 7
+        },
+        "raw": "&#XD06;",
+        "type": "html_escape"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 15,
+          "start": 14
+        },
+        "range16": {
+          "end": 15,
+          "start": 14
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "ಫ",
+        "escapeCharacter": "&#xcab;",
+        "range": {
+          "end": 22,
+          "start": 15
+        },
+        "range16": {
+          "end": 22,
+          "start": 15
+        },
+        "raw": "&#xcab;",
+        "type": "html_escape"
+      }
+    ]
+  }
+]

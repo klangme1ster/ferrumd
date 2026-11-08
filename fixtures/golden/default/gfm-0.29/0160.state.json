@@ -1,0 +1,26 @@
+[
+  {
+    "name": "html-block",
+    "text": "<table>"
+  },
+  {
+    "name": "html-block",
+    "text": "<tr>"
+  },
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "<td>\n  Hi\n</td>"
+  },
+  {
+    "name": "html-block",
+    "text": "</tr>"
+  },
+  {
+    "name": "html-block",
+    "text": "</table>"
+  }
+]

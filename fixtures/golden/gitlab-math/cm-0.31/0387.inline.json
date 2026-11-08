@@ -1,0 +1,24 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "5__6__78",
+    "tokens": [
+      {
+        "content": "5__6__78",
+        "range": {
+          "end": 8,
+          "start": 0
+        },
+        "range16": {
+          "end": 8,
+          "start": 0
+        },
+        "raw": "5__6__78",
+        "type": "text"
+      }
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "chunk1\n\nchunk2\n\n\n\nchunk3"
+  }
+]

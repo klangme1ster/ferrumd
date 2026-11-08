@@ -1,0 +1,15 @@
+[
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "Foo"
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  }
+]

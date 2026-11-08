@@ -1,0 +1,28 @@
+[
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "---"
+    },
+    "text": "foo"
+  },
+  {
+    "meta": {
+      "fenceChar": "~",
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "bar"
+  },
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# baz"
+  }
+]

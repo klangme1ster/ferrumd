@@ -1,0 +1,47 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[link](<foo(and(bar)>)",
+    "tokens": [
+      {
+        "anchor": "link",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "link",
+            "range": {
+              "end": 5,
+              "start": 1
+            },
+            "range16": {
+              "end": 5,
+              "start": 1
+            },
+            "raw": "link",
+            "type": "text"
+          }
+        ],
+        "href": "foo(and(bar)",
+        "hrefAndTitle": "<foo(and(bar)>",
+        "marker": "[",
+        "range": {
+          "end": 22,
+          "start": 0
+        },
+        "range16": {
+          "end": 22,
+          "start": 0
+        },
+        "raw": "[link](<foo(and(bar)>)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  }
+]

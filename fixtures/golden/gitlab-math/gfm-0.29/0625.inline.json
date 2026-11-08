@@ -1,0 +1,25 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "www.google.com/search?q=(business))+ok",
+    "tokens": [
+      {
+        "linkType": "www",
+        "range": {
+          "end": 38,
+          "start": 0
+        },
+        "range16": {
+          "end": 38,
+          "start": 0
+        },
+        "raw": "www.google.com/search?q=(business))+ok",
+        "type": "auto_link_extension",
+        "www": "www.google.com/search?q=(business))+ok"
+      }
+    ]
+  }
+]

@@ -1,0 +1,78 @@
+[
+  {
+    "path": [
+      0,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "A paragraph\nwith two lines.",
+    "tokens": [
+      {
+        "content": "A paragraph",
+        "range": {
+          "end": 11,
+          "start": 0
+        },
+        "range16": {
+          "end": 11,
+          "start": 0
+        },
+        "raw": "A paragraph",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 12,
+          "start": 11
+        },
+        "range16": {
+          "end": 12,
+          "start": 11
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "with two lines.",
+        "range": {
+          "end": 27,
+          "start": 12
+        },
+        "range16": {
+          "end": 27,
+          "start": 12
+        },
+        "raw": "with two lines.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      2,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "A block quote.",
+    "tokens": [
+      {
+        "content": "A block quote.",
+        "range": {
+          "end": 14,
+          "start": 0
+        },
+        "range16": {
+          "end": 14,
+          "start": 0
+        },
+        "raw": "A block quote.",
+        "type": "text"
+      }
+    ]
+  }
+]

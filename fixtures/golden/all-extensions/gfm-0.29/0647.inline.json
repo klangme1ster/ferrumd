@@ -1,0 +1,41 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo <!ELEMENT br EMPTY>",
+    "tokens": [
+      {
+        "content": "foo ",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "foo ",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "declaration",
+        "openTag": "<!ELEMENT br EMPTY>",
+        "range": {
+          "end": 23,
+          "start": 4
+        },
+        "range16": {
+          "end": 23,
+          "start": 4
+        },
+        "raw": "<!ELEMENT br EMPTY>",
+        "tag": "<!---->",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

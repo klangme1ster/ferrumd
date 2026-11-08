@@ -1,0 +1,40 @@
+[
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "*Markdown*",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "Markdown",
+            "range": {
+              "end": 9,
+              "start": 1
+            },
+            "range16": {
+              "end": 9,
+              "start": 1
+            },
+            "raw": "Markdown",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 10,
+          "start": 0
+        },
+        "range16": {
+          "end": 10,
+          "start": 0
+        },
+        "raw": "*Markdown*",
+        "type": "em"
+      }
+    ]
+  }
+]

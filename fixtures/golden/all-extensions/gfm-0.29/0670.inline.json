@@ -1,0 +1,24 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "hello $.;'there",
+    "tokens": [
+      {
+        "content": "hello $.;'there",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "hello $.;'there",
+        "type": "text"
+      }
+    ]
+  }
+]

@@ -1,0 +1,113 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": " ### foo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": " ### ",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": " ### ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 8,
+          "start": 5
+        },
+        "range16": {
+          "end": 8,
+          "start": 5
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "atx-heading",
+    "text": "  ## foo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "  ## ",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "  ## ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 8,
+          "start": 5
+        },
+        "range16": {
+          "end": 8,
+          "start": 5
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "atx-heading",
+    "text": "   # foo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "   # ",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "   # ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 8,
+          "start": 5
+        },
+        "range16": {
+          "end": 8,
+          "start": 5
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  }
+]

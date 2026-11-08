@@ -1,0 +1,115 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo *[bar [baz](/uri)](/uri)*](/uri)",
+    "tokens": [
+      {
+        "content": "[foo ",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "[foo ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "[bar ",
+            "range": {
+              "end": 11,
+              "start": 6
+            },
+            "range16": {
+              "end": 11,
+              "start": 6
+            },
+            "raw": "[bar ",
+            "type": "text"
+          },
+          {
+            "anchor": "baz",
+            "backlash": {
+              "first": "",
+              "second": ""
+            },
+            "children": [
+              {
+                "content": "baz",
+                "range": {
+                  "end": 15,
+                  "start": 12
+                },
+                "range16": {
+                  "end": 15,
+                  "start": 12
+                },
+                "raw": "baz",
+                "type": "text"
+              }
+            ],
+            "href": "/uri",
+            "hrefAndTitle": "/uri",
+            "marker": "[",
+            "range": {
+              "end": 22,
+              "start": 11
+            },
+            "range16": {
+              "end": 22,
+              "start": 11
+            },
+            "raw": "[baz](/uri)",
+            "title": "",
+            "type": "link"
+          },
+          {
+            "content": "](/uri)",
+            "range": {
+              "end": 29,
+              "start": 22
+            },
+            "range16": {
+              "end": 29,
+              "start": 22
+            },
+            "raw": "](/uri)",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 30,
+          "start": 5
+        },
+        "range16": {
+          "end": 30,
+          "start": 5
+        },
+        "raw": "*[bar [baz](/uri)](/uri)*",
+        "type": "em"
+      },
+      {
+        "content": "](/uri)",
+        "range": {
+          "end": 37,
+          "start": 30
+        },
+        "range16": {
+          "end": 37,
+          "start": 30
+        },
+        "raw": "](/uri)",
+        "type": "text"
+      }
+    ]
+  }
+]

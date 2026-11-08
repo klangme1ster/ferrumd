@@ -1,0 +1,35 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          },
+          {
+            "meta": {
+              "lang": "",
+              "type": "indented"
+            },
+            "name": "code-block",
+            "text": "bar"
+          }
+        ],
+        "meta": {
+          "orderMarker": "10."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": true,
+      "sourceMarkers": [
+        "10."
+      ],
+      "start": 10
+    },
+    "name": "order-list"
+  }
+]

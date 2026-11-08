@@ -1,0 +1,26 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<a+b+c:d>",
+    "tokens": [
+      {
+        "href": "a+b+c:d",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 9,
+          "start": 0
+        },
+        "range16": {
+          "end": 9,
+          "start": 0
+        },
+        "raw": "<a+b+c:d>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

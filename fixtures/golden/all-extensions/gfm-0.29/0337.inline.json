@@ -1,0 +1,78 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[a](url &quot;tit&quot;)",
+    "tokens": [
+      {
+        "content": "[a](url ",
+        "range": {
+          "end": 8,
+          "start": 0
+        },
+        "range16": {
+          "end": 8,
+          "start": 0
+        },
+        "raw": "[a](url ",
+        "type": "text"
+      },
+      {
+        "content": "\"",
+        "escapeCharacter": "&quot;",
+        "range": {
+          "end": 14,
+          "start": 8
+        },
+        "range16": {
+          "end": 14,
+          "start": 8
+        },
+        "raw": "&quot;",
+        "type": "html_escape"
+      },
+      {
+        "content": "tit",
+        "range": {
+          "end": 17,
+          "start": 14
+        },
+        "range16": {
+          "end": 17,
+          "start": 14
+        },
+        "raw": "tit",
+        "type": "text"
+      },
+      {
+        "content": "\"",
+        "escapeCharacter": "&quot;",
+        "range": {
+          "end": 23,
+          "start": 17
+        },
+        "range16": {
+          "end": 23,
+          "start": 17
+        },
+        "raw": "&quot;",
+        "type": "html_escape"
+      },
+      {
+        "content": ")",
+        "range": {
+          "end": 24,
+          "start": 23
+        },
+        "range16": {
+          "end": 24,
+          "start": 23
+        },
+        "raw": ")",
+        "type": "text"
+      }
+    ]
+  }
+]

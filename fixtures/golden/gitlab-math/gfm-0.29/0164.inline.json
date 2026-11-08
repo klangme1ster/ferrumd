@@ -1,0 +1,104 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[Foo bar]:\n<my url>\n'title'",
+    "tokens": [
+      {
+        "content": "[Foo bar]:",
+        "range": {
+          "end": 10,
+          "start": 0
+        },
+        "range16": {
+          "end": 10,
+          "start": 0
+        },
+        "raw": "[Foo bar]:",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 11,
+          "start": 10
+        },
+        "range16": {
+          "end": 11,
+          "start": 10
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<my url>",
+        "range": {
+          "end": 19,
+          "start": 11
+        },
+        "range16": {
+          "end": 19,
+          "start": 11
+        },
+        "raw": "<my url>",
+        "tag": "my",
+        "type": "html_tag"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 20,
+          "start": 19
+        },
+        "range16": {
+          "end": 20,
+          "start": 19
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "'title'",
+        "range": {
+          "end": 27,
+          "start": 20
+        },
+        "range16": {
+          "end": 27,
+          "start": 20
+        },
+        "raw": "'title'",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[Foo bar]",
+    "tokens": [
+      {
+        "content": "[Foo bar]",
+        "range": {
+          "end": 9,
+          "start": 0
+        },
+        "range16": {
+          "end": 9,
+          "start": 0
+        },
+        "raw": "[Foo bar]",
+        "type": "text"
+      }
+    ]
+  }
+]

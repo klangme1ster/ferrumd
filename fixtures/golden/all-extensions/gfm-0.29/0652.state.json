@@ -1,0 +1,10 @@
+[
+  {
+    "name": "paragraph",
+    "text": "<strong> <title> <style> <em>"
+  },
+  {
+    "name": "html-block",
+    "text": "<blockquote>\n  <xmp> is disallowed.  <XMP> is also disallowed.\n</blockquote>"
+  }
+]

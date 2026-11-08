@@ -1,0 +1,62 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<a><bab><c2c>",
+    "tokens": [
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<a>",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "<a>",
+        "tag": "a",
+        "type": "html_tag"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<bab>",
+        "range": {
+          "end": 8,
+          "start": 3
+        },
+        "range16": {
+          "end": 8,
+          "start": 3
+        },
+        "raw": "<bab>",
+        "tag": "bab",
+        "type": "html_tag"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<c2c>",
+        "range": {
+          "end": 13,
+          "start": 8
+        },
+        "range16": {
+          "end": 13,
+          "start": 8
+        },
+        "raw": "<c2c>",
+        "tag": "c2c",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

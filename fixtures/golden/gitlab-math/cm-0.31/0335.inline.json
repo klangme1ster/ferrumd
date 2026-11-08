@@ -1,0 +1,30 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "``\nfoo\nbar  \nbaz\n``",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "foo bar   baz",
+        "contentRange": {
+          "end": 16,
+          "start": 3
+        },
+        "marker": "``",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "``\nfoo\nbar  \nbaz\n``",
+        "type": "inline_code"
+      }
+    ]
+  }
+]

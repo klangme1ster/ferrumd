@@ -1,0 +1,17 @@
+[
+  {
+    "meta": {
+      "lang": "toml",
+      "style": "+"
+    },
+    "name": "frontmatter",
+    "text": "title = \"Hello\""
+  },
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Body"
+  }
+]

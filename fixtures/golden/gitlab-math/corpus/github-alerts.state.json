@@ -1,0 +1,42 @@
+[
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "[!NOTE]\nUseful information."
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "[!WARNING]\nCritical content."
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "[!TIP]"
+      },
+      {
+        "name": "paragraph",
+        "text": "After blank line."
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "plain quote"
+      }
+    ],
+    "name": "block-quote"
+  }
+]

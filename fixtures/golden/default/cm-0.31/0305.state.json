@@ -1,0 +1,31 @@
+[
+  {
+    "name": "paragraph",
+    "text": "The number of windows in my house is"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "The number of doors is 6."
+          }
+        ],
+        "meta": {
+          "orderMarker": "1."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": false,
+      "sourceMarkers": [
+        "1."
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  }
+]

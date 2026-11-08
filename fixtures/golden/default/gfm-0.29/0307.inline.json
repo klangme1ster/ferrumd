@@ -1,0 +1,43 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "`hi`lo`",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "hi",
+        "contentRange": {
+          "end": 3,
+          "start": 1
+        },
+        "marker": "`",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "`hi`",
+        "type": "inline_code"
+      },
+      {
+        "content": "lo`",
+        "range": {
+          "end": 7,
+          "start": 4
+        },
+        "range16": {
+          "end": 7,
+          "start": 4
+        },
+        "raw": "lo`",
+        "type": "text"
+      }
+    ]
+  }
+]

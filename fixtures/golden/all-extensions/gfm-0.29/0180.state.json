@@ -1,0 +1,14 @@
+[
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "[foo]: /url \"title\""
+  },
+  {
+    "name": "paragraph",
+    "text": "[foo]"
+  }
+]

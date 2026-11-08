@@ -1,0 +1,26 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "abc"
+          },
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "def"
+          }
+        ],
+        "name": "table.row"
+      }
+    ],
+    "name": "table"
+  }
+]

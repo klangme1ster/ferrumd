@@ -1,0 +1,33 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[](./target.md)",
+    "tokens": [
+      {
+        "anchor": "",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [],
+        "href": "./target.md",
+        "hrefAndTitle": "./target.md",
+        "marker": "[",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "[](./target.md)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  }
+]

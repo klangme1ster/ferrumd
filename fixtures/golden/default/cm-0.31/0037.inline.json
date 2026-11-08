@@ -1,0 +1,95 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "&#42;foo&#42;\n*foo*",
+    "tokens": [
+      {
+        "content": "*",
+        "escapeCharacter": "&#42;",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "&#42;",
+        "type": "html_escape"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 8,
+          "start": 5
+        },
+        "range16": {
+          "end": 8,
+          "start": 5
+        },
+        "raw": "foo",
+        "type": "text"
+      },
+      {
+        "content": "*",
+        "escapeCharacter": "&#42;",
+        "range": {
+          "end": 13,
+          "start": 8
+        },
+        "range16": {
+          "end": 13,
+          "start": 8
+        },
+        "raw": "&#42;",
+        "type": "html_escape"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 14,
+          "start": 13
+        },
+        "range16": {
+          "end": 14,
+          "start": 13
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "foo",
+            "range": {
+              "end": 18,
+              "start": 15
+            },
+            "range16": {
+              "end": 18,
+              "start": 15
+            },
+            "raw": "foo",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 19,
+          "start": 14
+        },
+        "range16": {
+          "end": 19,
+          "start": 14
+        },
+        "raw": "*foo*",
+        "type": "em"
+      }
+    ]
+  }
+]

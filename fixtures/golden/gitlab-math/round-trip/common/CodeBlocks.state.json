@@ -1,0 +1,53 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Code Blocks"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Indent Code Block"
+  },
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "This line won't *have any markdown* formatting applied.\nI can even write <b>HTML</b> and it will show up as text.\nThis is great for showing program source code, or HTML or even\nMarkdown. <b>this won't show up as HTML</b> but\nexactly <i>as you see it in this text file</i>."
+  },
+  {
+    "name": "paragraph",
+    "text": "Within a paragraph, you can use backquotes to do the same thing.\n`This won't be *italic* or **bold** at all.`"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Fence Code Block"
+  },
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "cpp",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "#include <iostream>\n\nint main(int argc, const char* argv[]) {\n  std::cout << \"C++ code block test\" << std::endl;\n  return 0;\n}"
+  },
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "This is a code block without language identifier."
+  }
+]

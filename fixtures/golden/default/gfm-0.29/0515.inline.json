@@ -1,0 +1,47 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[link](/url \"title\")",
+    "tokens": [
+      {
+        "anchor": "link",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "link",
+            "range": {
+              "end": 5,
+              "start": 1
+            },
+            "range16": {
+              "end": 5,
+              "start": 1
+            },
+            "raw": "link",
+            "type": "text"
+          }
+        ],
+        "href": "/url \"title\"",
+        "hrefAndTitle": "/url \"title\"",
+        "marker": "[",
+        "range": {
+          "end": 20,
+          "start": 0
+        },
+        "range16": {
+          "end": 20,
+          "start": 0
+        },
+        "raw": "[link](/url \"title\")",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  }
+]

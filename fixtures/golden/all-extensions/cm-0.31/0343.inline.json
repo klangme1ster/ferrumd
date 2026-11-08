@@ -1,0 +1,43 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "`<a href=\"`\">`",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "<a href=\"",
+        "contentRange": {
+          "end": 10,
+          "start": 1
+        },
+        "marker": "`",
+        "range": {
+          "end": 11,
+          "start": 0
+        },
+        "range16": {
+          "end": 11,
+          "start": 0
+        },
+        "raw": "`<a href=\"`",
+        "type": "inline_code"
+      },
+      {
+        "content": "\">`",
+        "range": {
+          "end": 14,
+          "start": 11
+        },
+        "range16": {
+          "end": 14,
+          "start": 11
+        },
+        "raw": "\">`",
+        "type": "text"
+      }
+    ]
+  }
+]

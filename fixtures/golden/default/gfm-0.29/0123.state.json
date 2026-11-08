@@ -1,0 +1,6 @@
+[
+  {
+    "name": "html-block",
+    "text": "<div id=\"foo\"\n  class=\"bar\">\n</div>"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "____ is not an empty strong emphasis",
+    "tokens": [
+      {
+        "content": "____ is not an empty strong emphasis",
+        "range": {
+          "end": 36,
+          "start": 0
+        },
+        "range16": {
+          "end": 36,
+          "start": 0
+        },
+        "raw": "____ is not an empty strong emphasis",
+        "type": "text"
+      }
+    ]
+  }
+]

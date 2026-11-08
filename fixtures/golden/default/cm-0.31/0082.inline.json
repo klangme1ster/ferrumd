@@ -1,0 +1,93 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "setext-heading",
+    "text": "  Foo *bar\nbaz*\t",
+    "tokens": [
+      {
+        "content": "  Foo ",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "  Foo ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "bar",
+            "range": {
+              "end": 10,
+              "start": 7
+            },
+            "range16": {
+              "end": 10,
+              "start": 7
+            },
+            "raw": "bar",
+            "type": "text"
+          },
+          {
+            "isAtEnd": false,
+            "lineBreak": "\n",
+            "range": {
+              "end": 11,
+              "start": 10
+            },
+            "range16": {
+              "end": 11,
+              "start": 10
+            },
+            "raw": "\n",
+            "type": "soft_line_break"
+          },
+          {
+            "content": "baz",
+            "range": {
+              "end": 14,
+              "start": 11
+            },
+            "range16": {
+              "end": 14,
+              "start": 11
+            },
+            "raw": "baz",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 15,
+          "start": 6
+        },
+        "range16": {
+          "end": 15,
+          "start": 6
+        },
+        "raw": "*bar\nbaz*",
+        "type": "em"
+      },
+      {
+        "content": "",
+        "range": {
+          "end": 16,
+          "start": 15
+        },
+        "range16": {
+          "end": 16,
+          "start": 15
+        },
+        "raw": "\t",
+        "type": "text"
+      }
+    ]
+  }
+]

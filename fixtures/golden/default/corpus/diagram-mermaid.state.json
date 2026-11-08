@@ -1,0 +1,21 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# mermaid"
+  },
+  {
+    "meta": {
+      "lang": "yaml",
+      "type": "mermaid"
+    },
+    "name": "diagram",
+    "text": "graph TD\n  A-->B"
+  },
+  {
+    "name": "paragraph",
+    "text": "after"
+  }
+]

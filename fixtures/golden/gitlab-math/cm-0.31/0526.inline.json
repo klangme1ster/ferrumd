@@ -1,0 +1,39 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo<https://example.com/?search=](uri)>",
+    "tokens": [
+      {
+        "content": "[foo",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "[foo",
+        "type": "text"
+      },
+      {
+        "href": "https://example.com/?search=](uri)",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 40,
+          "start": 4
+        },
+        "range16": {
+          "end": 40,
+          "start": 4
+        },
+        "raw": "<https://example.com/?search=](uri)>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

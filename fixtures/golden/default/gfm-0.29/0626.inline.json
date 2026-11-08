@@ -1,0 +1,61 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "www.google.com/search?q=commonmark&hl=en",
+    "tokens": [
+      {
+        "linkType": "www",
+        "range": {
+          "end": 40,
+          "start": 0
+        },
+        "range16": {
+          "end": 40,
+          "start": 0
+        },
+        "raw": "www.google.com/search?q=commonmark&hl=en",
+        "type": "auto_link_extension",
+        "www": "www.google.com/search?q=commonmark&hl=en"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "www.google.com/search?q=commonmark&hl;",
+    "tokens": [
+      {
+        "linkType": "www",
+        "range": {
+          "end": 34,
+          "start": 0
+        },
+        "range16": {
+          "end": 34,
+          "start": 0
+        },
+        "raw": "www.google.com/search?q=commonmark",
+        "type": "auto_link_extension",
+        "www": "www.google.com/search?q=commonmark"
+      },
+      {
+        "content": "&hl;",
+        "range": {
+          "end": 38,
+          "start": 34
+        },
+        "range16": {
+          "end": 38,
+          "start": 34
+        },
+        "raw": "&hl;",
+        "type": "text"
+      }
+    ]
+  }
+]

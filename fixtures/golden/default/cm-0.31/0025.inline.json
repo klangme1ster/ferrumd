@@ -1,0 +1,270 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "&nbsp; &amp; &copy; &AElig; &Dcaron;\n&frac34; &HilbertSpace; &DifferentialD;\n&ClockwiseContourIntegral; &ngE;",
+    "tokens": [
+      {
+        "content": " ",
+        "escapeCharacter": "&nbsp;",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "&nbsp;",
+        "type": "html_escape"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 7,
+          "start": 6
+        },
+        "range16": {
+          "end": 7,
+          "start": 6
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "&",
+        "escapeCharacter": "&amp;",
+        "range": {
+          "end": 12,
+          "start": 7
+        },
+        "range16": {
+          "end": 12,
+          "start": 7
+        },
+        "raw": "&amp;",
+        "type": "html_escape"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 13,
+          "start": 12
+        },
+        "range16": {
+          "end": 13,
+          "start": 12
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "©",
+        "escapeCharacter": "&copy;",
+        "range": {
+          "end": 19,
+          "start": 13
+        },
+        "range16": {
+          "end": 19,
+          "start": 13
+        },
+        "raw": "&copy;",
+        "type": "html_escape"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 20,
+          "start": 19
+        },
+        "range16": {
+          "end": 20,
+          "start": 19
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "Æ",
+        "escapeCharacter": "&AElig;",
+        "range": {
+          "end": 27,
+          "start": 20
+        },
+        "range16": {
+          "end": 27,
+          "start": 20
+        },
+        "raw": "&AElig;",
+        "type": "html_escape"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 28,
+          "start": 27
+        },
+        "range16": {
+          "end": 28,
+          "start": 27
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "Ď",
+        "escapeCharacter": "&Dcaron;",
+        "range": {
+          "end": 36,
+          "start": 28
+        },
+        "range16": {
+          "end": 36,
+          "start": 28
+        },
+        "raw": "&Dcaron;",
+        "type": "html_escape"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 37,
+          "start": 36
+        },
+        "range16": {
+          "end": 37,
+          "start": 36
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "¾",
+        "escapeCharacter": "&frac34;",
+        "range": {
+          "end": 45,
+          "start": 37
+        },
+        "range16": {
+          "end": 45,
+          "start": 37
+        },
+        "raw": "&frac34;",
+        "type": "html_escape"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 46,
+          "start": 45
+        },
+        "range16": {
+          "end": 46,
+          "start": 45
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "ℋ",
+        "escapeCharacter": "&HilbertSpace;",
+        "range": {
+          "end": 60,
+          "start": 46
+        },
+        "range16": {
+          "end": 60,
+          "start": 46
+        },
+        "raw": "&HilbertSpace;",
+        "type": "html_escape"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 61,
+          "start": 60
+        },
+        "range16": {
+          "end": 61,
+          "start": 60
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "ⅆ",
+        "escapeCharacter": "&DifferentialD;",
+        "range": {
+          "end": 76,
+          "start": 61
+        },
+        "range16": {
+          "end": 76,
+          "start": 61
+        },
+        "raw": "&DifferentialD;",
+        "type": "html_escape"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 77,
+          "start": 76
+        },
+        "range16": {
+          "end": 77,
+          "start": 76
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "∲",
+        "escapeCharacter": "&ClockwiseContourIntegral;",
+        "range": {
+          "end": 103,
+          "start": 77
+        },
+        "range16": {
+          "end": 103,
+          "start": 77
+        },
+        "raw": "&ClockwiseContourIntegral;",
+        "type": "html_escape"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 104,
+          "start": 103
+        },
+        "range16": {
+          "end": 104,
+          "start": 103
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "≧̸",
+        "escapeCharacter": "&ngE;",
+        "range": {
+          "end": 109,
+          "start": 104
+        },
+        "range16": {
+          "end": 109,
+          "start": 104
+        },
+        "raw": "&ngE;",
+        "type": "html_escape"
+      }
+    ]
+  }
+]

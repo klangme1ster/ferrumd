@@ -1,0 +1,34 @@
+[
+  {
+    "name": "paragraph",
+    "text": "Text with a note[^1] and another[^long]."
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "First footnote."
+      }
+    ],
+    "meta": {
+      "identifier": "1"
+    },
+    "name": "footnote"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "Second footnote\nwith continuation."
+      },
+      {
+        "name": "paragraph",
+        "text": "And a second paragraph."
+      }
+    ],
+    "meta": {
+      "identifier": "long"
+    },
+    "name": "footnote"
+  }
+]

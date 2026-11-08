@@ -1,0 +1,17 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# مرحبا بالعالم"
+  },
+  {
+    "name": "paragraph",
+    "text": "هذا نص **عريض** و*مائل* مع English مختلط."
+  },
+  {
+    "name": "paragraph",
+    "text": "שלום עולם, `קוד` וגם [קישור](http://example.com)."
+  }
+]

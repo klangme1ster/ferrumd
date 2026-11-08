@@ -1,0 +1,26 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<http://foo.bar.baz/test?q=hello&id=22&boolean>",
+    "tokens": [
+      {
+        "href": "http://foo.bar.baz/test?q=hello&id=22&boolean",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 47,
+          "start": 0
+        },
+        "range16": {
+          "end": 47,
+          "start": 0
+        },
+        "raw": "<http://foo.bar.baz/test?q=hello&id=22&boolean>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

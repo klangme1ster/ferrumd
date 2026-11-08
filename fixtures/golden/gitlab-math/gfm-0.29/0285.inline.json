@@ -1,0 +1,48 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "The number of windows in my house is",
+    "tokens": [
+      {
+        "content": "The number of windows in my house is",
+        "range": {
+          "end": 36,
+          "start": 0
+        },
+        "range16": {
+          "end": 36,
+          "start": 0
+        },
+        "raw": "The number of windows in my house is",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "The number of doors is 6.",
+    "tokens": [
+      {
+        "content": "The number of doors is 6.",
+        "range": {
+          "end": 25,
+          "start": 0
+        },
+        "range16": {
+          "end": 25,
+          "start": 0
+        },
+        "raw": "The number of doors is 6.",
+        "type": "text"
+      }
+    ]
+  }
+]

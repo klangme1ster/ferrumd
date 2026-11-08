@@ -1,0 +1,78 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "| abc | def |\n| --- |\n| bar |",
+    "tokens": [
+      {
+        "content": "| abc | def |",
+        "range": {
+          "end": 13,
+          "start": 0
+        },
+        "range16": {
+          "end": 13,
+          "start": 0
+        },
+        "raw": "| abc | def |",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 14,
+          "start": 13
+        },
+        "range16": {
+          "end": 14,
+          "start": 13
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "| --- |",
+        "range": {
+          "end": 21,
+          "start": 14
+        },
+        "range16": {
+          "end": 21,
+          "start": 14
+        },
+        "raw": "| --- |",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 22,
+          "start": 21
+        },
+        "range16": {
+          "end": 22,
+          "start": 21
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "| bar |",
+        "range": {
+          "end": 29,
+          "start": 22
+        },
+        "range16": {
+          "end": 29,
+          "start": 22
+        },
+        "raw": "| bar |",
+        "type": "text"
+      }
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "===="
+    },
+    "text": "  Foo *bar\nbaz*\t"
+  }
+]

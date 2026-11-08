@@ -1,0 +1,74 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# Images",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "Images",
+        "range": {
+          "end": 8,
+          "start": 2
+        },
+        "range16": {
+          "end": 8,
+          "start": 2
+        },
+        "raw": "Images",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "![alternate text](https://raw.githubusercontent.com/marktext/marktext/master/resources/icons/128x128/marktext.png)",
+    "tokens": [
+      {
+        "alt": "alternate text",
+        "attrs": {
+          "alt": "alternate text",
+          "src": "https://raw.githubusercontent.com/marktext/marktext/master/resources/icons/128x128/marktext.png",
+          "title": ""
+        },
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "marker": "![",
+        "range": {
+          "end": 114,
+          "start": 0
+        },
+        "range16": {
+          "end": 114,
+          "start": 0
+        },
+        "raw": "![alternate text](https://raw.githubusercontent.com/marktext/marktext/master/resources/icons/128x128/marktext.png)",
+        "src": "https://raw.githubusercontent.com/marktext/marktext/master/resources/icons/128x128/marktext.png",
+        "srcAndTitle": "https://raw.githubusercontent.com/marktext/marktext/master/resources/icons/128x128/marktext.png",
+        "title": "",
+        "type": "image"
+      }
+    ]
+  }
+]

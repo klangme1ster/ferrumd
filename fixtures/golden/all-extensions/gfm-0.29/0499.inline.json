@@ -1,0 +1,51 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[link](foo\nbar)",
+    "tokens": [
+      {
+        "content": "[link](foo",
+        "range": {
+          "end": 10,
+          "start": 0
+        },
+        "range16": {
+          "end": 10,
+          "start": 0
+        },
+        "raw": "[link](foo",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 11,
+          "start": 10
+        },
+        "range16": {
+          "end": 11,
+          "start": 10
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "bar)",
+        "range": {
+          "end": 15,
+          "start": 11
+        },
+        "range16": {
+          "end": 15,
+          "start": 11
+        },
+        "raw": "bar)",
+        "type": "text"
+      }
+    ]
+  }
+]

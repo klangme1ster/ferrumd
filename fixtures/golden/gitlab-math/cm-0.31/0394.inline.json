@@ -1,0 +1,138 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "**Gomphocarpus (*Gomphocarpus physocarpus*, syn.\n*Asclepias physocarpa*)**",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "Gomphocarpus (",
+            "range": {
+              "end": 16,
+              "start": 2
+            },
+            "range16": {
+              "end": 16,
+              "start": 2
+            },
+            "raw": "Gomphocarpus (",
+            "type": "text"
+          },
+          {
+            "backlash": "",
+            "children": [
+              {
+                "content": "Gomphocarpus physocarpus",
+                "range": {
+                  "end": 41,
+                  "start": 17
+                },
+                "range16": {
+                  "end": 41,
+                  "start": 17
+                },
+                "raw": "Gomphocarpus physocarpus",
+                "type": "text"
+              }
+            ],
+            "marker": "*",
+            "range": {
+              "end": 42,
+              "start": 16
+            },
+            "range16": {
+              "end": 42,
+              "start": 16
+            },
+            "raw": "*Gomphocarpus physocarpus*",
+            "type": "em"
+          },
+          {
+            "content": ", syn.",
+            "range": {
+              "end": 48,
+              "start": 42
+            },
+            "range16": {
+              "end": 48,
+              "start": 42
+            },
+            "raw": ", syn.",
+            "type": "text"
+          },
+          {
+            "isAtEnd": false,
+            "lineBreak": "\n",
+            "range": {
+              "end": 49,
+              "start": 48
+            },
+            "range16": {
+              "end": 49,
+              "start": 48
+            },
+            "raw": "\n",
+            "type": "soft_line_break"
+          },
+          {
+            "backlash": "",
+            "children": [
+              {
+                "content": "Asclepias physocarpa",
+                "range": {
+                  "end": 70,
+                  "start": 50
+                },
+                "range16": {
+                  "end": 70,
+                  "start": 50
+                },
+                "raw": "Asclepias physocarpa",
+                "type": "text"
+              }
+            ],
+            "marker": "*",
+            "range": {
+              "end": 71,
+              "start": 49
+            },
+            "range16": {
+              "end": 71,
+              "start": 49
+            },
+            "raw": "*Asclepias physocarpa*",
+            "type": "em"
+          },
+          {
+            "content": ")",
+            "range": {
+              "end": 72,
+              "start": 71
+            },
+            "range16": {
+              "end": 72,
+              "start": 71
+            },
+            "raw": ")",
+            "type": "text"
+          }
+        ],
+        "marker": "**",
+        "range": {
+          "end": 74,
+          "start": 0
+        },
+        "range16": {
+          "end": 74,
+          "start": 0
+        },
+        "raw": "**Gomphocarpus (*Gomphocarpus physocarpus*, syn.\n*Asclepias physocarpa*)**",
+        "type": "strong"
+      }
+    ]
+  }
+]

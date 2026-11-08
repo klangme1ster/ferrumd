@@ -1,0 +1,37 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "![[[foo](uri1)](uri2)](uri3)",
+    "tokens": [
+      {
+        "alt": "[[foo](uri1)](uri2)",
+        "attrs": {
+          "alt": "[foo](uri2)",
+          "src": "uri3",
+          "title": ""
+        },
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "marker": "![",
+        "range": {
+          "end": 28,
+          "start": 0
+        },
+        "range16": {
+          "end": 28,
+          "start": 0
+        },
+        "raw": "![[[foo](uri1)](uri2)](uri3)",
+        "src": "uri3",
+        "srcAndTitle": "uri3",
+        "title": "",
+        "type": "image"
+      }
+    ]
+  }
+]

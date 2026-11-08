@@ -1,0 +1,41 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo <?php echo $a; ?>",
+    "tokens": [
+      {
+        "content": "foo ",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "foo ",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "processing-instruction",
+        "openTag": "<?php echo $a; ?>",
+        "range": {
+          "end": 21,
+          "start": 4
+        },
+        "range16": {
+          "end": 21,
+          "start": 4
+        },
+        "raw": "<?php echo $a; ?>",
+        "tag": "<!---->",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

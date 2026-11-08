@@ -1,0 +1,123 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "http://commonmark.org",
+    "tokens": [
+      {
+        "linkType": "url",
+        "range": {
+          "end": 21,
+          "start": 0
+        },
+        "range16": {
+          "end": 21,
+          "start": 0
+        },
+        "raw": "http://commonmark.org",
+        "type": "auto_link_extension",
+        "url": "http://commonmark.org"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "(Visit https://encrypted.google.com/search?q=Markup+(business))",
+    "tokens": [
+      {
+        "content": "(Visit ",
+        "range": {
+          "end": 7,
+          "start": 0
+        },
+        "range16": {
+          "end": 7,
+          "start": 0
+        },
+        "raw": "(Visit ",
+        "type": "text"
+      },
+      {
+        "linkType": "url",
+        "range": {
+          "end": 62,
+          "start": 7
+        },
+        "range16": {
+          "end": 62,
+          "start": 7
+        },
+        "raw": "https://encrypted.google.com/search?q=Markup+(business)",
+        "type": "auto_link_extension",
+        "url": "https://encrypted.google.com/search?q=Markup+(business)"
+      },
+      {
+        "content": ")",
+        "range": {
+          "end": 63,
+          "start": 62
+        },
+        "range16": {
+          "end": 63,
+          "start": 62
+        },
+        "raw": ")",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "Anonymous FTP is available at ftp://foo.bar.baz.",
+    "tokens": [
+      {
+        "content": "Anonymous FTP is available at ",
+        "range": {
+          "end": 30,
+          "start": 0
+        },
+        "range16": {
+          "end": 30,
+          "start": 0
+        },
+        "raw": "Anonymous FTP is available at ",
+        "type": "text"
+      },
+      {
+        "linkType": "url",
+        "range": {
+          "end": 47,
+          "start": 30
+        },
+        "range16": {
+          "end": 47,
+          "start": 30
+        },
+        "raw": "ftp://foo.bar.baz",
+        "type": "auto_link_extension",
+        "url": "ftp://foo.bar.baz"
+      },
+      {
+        "content": ".",
+        "range": {
+          "end": 48,
+          "start": 47
+        },
+        "range16": {
+          "end": 48,
+          "start": 47
+        },
+        "raw": ".",
+        "type": "text"
+      }
+    ]
+  }
+]

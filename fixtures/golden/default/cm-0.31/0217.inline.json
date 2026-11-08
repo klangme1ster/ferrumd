@@ -1,0 +1,190 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo]: /foo-url \"foo\"",
+    "tokens": [
+      {
+        "backlash": "",
+        "href": "/foo-url",
+        "label": "foo",
+        "leftBracket": "[",
+        "leftHrefMarker": "",
+        "leftTitleSpace": " ",
+        "range": {
+          "end": 21,
+          "start": 0
+        },
+        "range16": {
+          "end": 21,
+          "start": 0
+        },
+        "raw": "[foo]: /foo-url \"foo\"",
+        "rightBracket": "]: ",
+        "rightHrefMarker": "",
+        "rightTitleSpace": "",
+        "title": "foo",
+        "titleMarker": "\"",
+        "type": "reference_definition"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[bar]: /bar-url\n  \"bar\"",
+    "tokens": [
+      {
+        "content": "[bar]: /bar-url",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "[bar]: /bar-url",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 18,
+          "start": 15
+        },
+        "range16": {
+          "end": 18,
+          "start": 15
+        },
+        "raw": "\n  ",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "\"bar\"",
+        "range": {
+          "end": 23,
+          "start": 18
+        },
+        "range16": {
+          "end": 23,
+          "start": 18
+        },
+        "raw": "\"bar\"",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "[baz]: /baz-url",
+    "tokens": [
+      {
+        "backlash": "",
+        "href": "/baz-url",
+        "label": "baz",
+        "leftBracket": "[",
+        "leftHrefMarker": "",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "[baz]: /baz-url",
+        "rightBracket": "]: ",
+        "rightHrefMarker": "",
+        "rightTitleSpace": "",
+        "title": "",
+        "titleMarker": "",
+        "type": "reference_definition"
+      }
+    ]
+  },
+  {
+    "path": [
+      3
+    ],
+    "profile": "paragraph",
+    "text": "[foo],\n[bar],\n[baz]",
+    "tokens": [
+      {
+        "content": "[foo],",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "[foo],",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 7,
+          "start": 6
+        },
+        "range16": {
+          "end": 7,
+          "start": 6
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "[bar],",
+        "range": {
+          "end": 13,
+          "start": 7
+        },
+        "range16": {
+          "end": 13,
+          "start": 7
+        },
+        "raw": "[bar],",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 14,
+          "start": 13
+        },
+        "range16": {
+          "end": 14,
+          "start": 13
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "[baz]",
+        "range": {
+          "end": 19,
+          "start": 14
+        },
+        "range16": {
+          "end": 19,
+          "start": 14
+        },
+        "raw": "[baz]",
+        "type": "text"
+      }
+    ]
+  }
+]

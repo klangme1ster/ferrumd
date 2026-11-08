@@ -1,0 +1,41 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo <bar attr=\"](baz)\">",
+    "tokens": [
+      {
+        "content": "[foo ",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "[foo ",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<bar attr=\"](baz)\">",
+        "range": {
+          "end": 24,
+          "start": 5
+        },
+        "range16": {
+          "end": 24,
+          "start": 5
+        },
+        "raw": "<bar attr=\"](baz)\">",
+        "tag": "bar",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

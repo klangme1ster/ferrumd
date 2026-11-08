@@ -1,0 +1,33 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Escapes"
+  },
+  {
+    "name": "paragraph",
+    "text": "\\# This isn't a heading"
+  },
+  {
+    "name": "paragraph",
+    "text": "\\*this isn't in italic\\*  and \\_so is this\\_"
+  },
+  {
+    "name": "paragraph",
+    "text": "\\*\\*this isn't in bold\\*\\*  and \\_\\_so is this\\_\\_"
+  },
+  {
+    "name": "paragraph",
+    "text": "\\`\\`\\`\nThis isn't a code block without language identifier.\n\\`\\`\\`"
+  },
+  {
+    "name": "paragraph",
+    "text": "\\$ You can also escape math \\$."
+  },
+  {
+    "name": "paragraph",
+    "text": "\\$\\$\nThis isn't a math block.\n\\$\\$"
+  }
+]

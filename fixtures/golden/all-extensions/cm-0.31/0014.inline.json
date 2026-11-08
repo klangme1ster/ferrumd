@@ -1,0 +1,379 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "\\*not emphasized*\n\\<br/> not a tag\n\\[not a link](/foo)\n\\`not code`\n1\\. not a list\n\\* not a list\n\\# not a heading\n\\[foo]: /url \"not a reference\"\n\\&ouml; not a character entity",
+    "tokens": [
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "*not emphasized*",
+        "range": {
+          "end": 17,
+          "start": 1
+        },
+        "range16": {
+          "end": 17,
+          "start": 1
+        },
+        "raw": "*not emphasized*",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 18,
+          "start": 17
+        },
+        "range16": {
+          "end": 18,
+          "start": 17
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 19,
+          "start": 18
+        },
+        "range16": {
+          "end": 19,
+          "start": 18
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "<br/> not a tag",
+        "range": {
+          "end": 34,
+          "start": 19
+        },
+        "range16": {
+          "end": 34,
+          "start": 19
+        },
+        "raw": "<br/> not a tag",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 35,
+          "start": 34
+        },
+        "range16": {
+          "end": 35,
+          "start": 34
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 36,
+          "start": 35
+        },
+        "range16": {
+          "end": 36,
+          "start": 35
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "[not a link](/foo)",
+        "range": {
+          "end": 54,
+          "start": 36
+        },
+        "range16": {
+          "end": 54,
+          "start": 36
+        },
+        "raw": "[not a link](/foo)",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 55,
+          "start": 54
+        },
+        "range16": {
+          "end": 55,
+          "start": 54
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 56,
+          "start": 55
+        },
+        "range16": {
+          "end": 56,
+          "start": 55
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "`not code`",
+        "range": {
+          "end": 66,
+          "start": 56
+        },
+        "range16": {
+          "end": 66,
+          "start": 56
+        },
+        "raw": "`not code`",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 67,
+          "start": 66
+        },
+        "range16": {
+          "end": 67,
+          "start": 66
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "1",
+        "range": {
+          "end": 68,
+          "start": 67
+        },
+        "range16": {
+          "end": 68,
+          "start": 67
+        },
+        "raw": "1",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 69,
+          "start": 68
+        },
+        "range16": {
+          "end": 69,
+          "start": 68
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": ". not a list",
+        "range": {
+          "end": 81,
+          "start": 69
+        },
+        "range16": {
+          "end": 81,
+          "start": 69
+        },
+        "raw": ". not a list",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 82,
+          "start": 81
+        },
+        "range16": {
+          "end": 82,
+          "start": 81
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 83,
+          "start": 82
+        },
+        "range16": {
+          "end": 83,
+          "start": 82
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "* not a list",
+        "range": {
+          "end": 95,
+          "start": 83
+        },
+        "range16": {
+          "end": 95,
+          "start": 83
+        },
+        "raw": "* not a list",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 96,
+          "start": 95
+        },
+        "range16": {
+          "end": 96,
+          "start": 95
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 97,
+          "start": 96
+        },
+        "range16": {
+          "end": 97,
+          "start": 96
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "# not a heading",
+        "range": {
+          "end": 112,
+          "start": 97
+        },
+        "range16": {
+          "end": 112,
+          "start": 97
+        },
+        "raw": "# not a heading",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 113,
+          "start": 112
+        },
+        "range16": {
+          "end": 113,
+          "start": 112
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 114,
+          "start": 113
+        },
+        "range16": {
+          "end": 114,
+          "start": 113
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "[foo]: /url \"not a reference\"",
+        "range": {
+          "end": 143,
+          "start": 114
+        },
+        "range16": {
+          "end": 143,
+          "start": 114
+        },
+        "raw": "[foo]: /url \"not a reference\"",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 144,
+          "start": 143
+        },
+        "range16": {
+          "end": 144,
+          "start": 143
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 145,
+          "start": 144
+        },
+        "range16": {
+          "end": 145,
+          "start": 144
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "&ouml; not a character entity",
+        "range": {
+          "end": 174,
+          "start": 145
+        },
+        "range16": {
+          "end": 174,
+          "start": 145
+        },
+        "raw": "&ouml; not a character entity",
+        "type": "text"
+      }
+    ]
+  }
+]

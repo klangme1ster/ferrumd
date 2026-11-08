@@ -1,0 +1,38 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "setext-heading",
+    "text": "\\> foo",
+    "tokens": [
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "> foo",
+        "range": {
+          "end": 6,
+          "start": 1
+        },
+        "range16": {
+          "end": 6,
+          "start": 1
+        },
+        "raw": "> foo",
+        "type": "text"
+      }
+    ]
+  }
+]

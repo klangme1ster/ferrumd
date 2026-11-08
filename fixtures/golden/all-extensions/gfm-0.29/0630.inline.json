@@ -1,0 +1,51 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "hello@mail+xyz.example isn't valid, but hello+xyz@mail.example is.",
+    "tokens": [
+      {
+        "content": "hello@mail+xyz.example isn't valid, but ",
+        "range": {
+          "end": 40,
+          "start": 0
+        },
+        "range16": {
+          "end": 40,
+          "start": 0
+        },
+        "raw": "hello@mail+xyz.example isn't valid, but ",
+        "type": "text"
+      },
+      {
+        "email": "hello+xyz@mail.example",
+        "linkType": "email",
+        "range": {
+          "end": 62,
+          "start": 40
+        },
+        "range16": {
+          "end": 62,
+          "start": 40
+        },
+        "raw": "hello+xyz@mail.example",
+        "type": "auto_link_extension"
+      },
+      {
+        "content": " is.",
+        "range": {
+          "end": 66,
+          "start": 62
+        },
+        "range16": {
+          "end": 66,
+          "start": 62
+        },
+        "raw": " is.",
+        "type": "text"
+      }
+    ]
+  }
+]

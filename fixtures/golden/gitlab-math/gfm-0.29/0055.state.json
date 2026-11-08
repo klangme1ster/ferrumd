@@ -1,0 +1,14 @@
+[
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "Foo\n---\n\nFoo"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  }
+]

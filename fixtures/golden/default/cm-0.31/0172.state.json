@@ -1,0 +1,10 @@
+[
+  {
+    "name": "html-block",
+    "text": "<style\n  type=\"text/css\">\nh1 {color:red;}\n\np {color:blue;}\n</style>"
+  },
+  {
+    "name": "paragraph",
+    "text": "okay"
+  }
+]

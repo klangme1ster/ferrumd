@@ -1,0 +1,39 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# foo#",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "foo#",
+        "range": {
+          "end": 6,
+          "start": 2
+        },
+        "range16": {
+          "end": 6,
+          "start": 2
+        },
+        "raw": "foo#",
+        "type": "text"
+      }
+    ]
+  }
+]

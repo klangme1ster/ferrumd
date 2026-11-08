@@ -1,0 +1,26 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<made-up-scheme://foo,bar>",
+    "tokens": [
+      {
+        "href": "made-up-scheme://foo,bar",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 26,
+          "start": 0
+        },
+        "range16": {
+          "end": 26,
+          "start": 0
+        },
+        "raw": "<made-up-scheme://foo,bar>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

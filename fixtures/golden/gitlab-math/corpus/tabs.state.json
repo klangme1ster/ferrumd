@@ -1,0 +1,57 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Tabs"
+  },
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "indented code with tab"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "item with tab"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "second"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "  quote with tab"
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "name": "paragraph",
+    "text": "A\tB\tC"
+  }
+]

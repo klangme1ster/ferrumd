@@ -1,0 +1,39 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "**a<https://foo.bar/?q=**>",
+    "tokens": [
+      {
+        "content": "**a",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "**a",
+        "type": "text"
+      },
+      {
+        "href": "https://foo.bar/?q=**",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 26,
+          "start": 3
+        },
+        "range16": {
+          "end": 26,
+          "start": 3
+        },
+        "raw": "<https://foo.bar/?q=**>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

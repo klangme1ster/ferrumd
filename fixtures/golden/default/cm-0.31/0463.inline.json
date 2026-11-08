@@ -1,0 +1,56 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "_*foo*_",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "backlash": "",
+            "children": [
+              {
+                "content": "foo",
+                "range": {
+                  "end": 5,
+                  "start": 2
+                },
+                "range16": {
+                  "end": 5,
+                  "start": 2
+                },
+                "raw": "foo",
+                "type": "text"
+              }
+            ],
+            "marker": "*",
+            "range": {
+              "end": 6,
+              "start": 1
+            },
+            "range16": {
+              "end": 6,
+              "start": 1
+            },
+            "raw": "*foo*",
+            "type": "em"
+          }
+        ],
+        "marker": "_",
+        "range": {
+          "end": 7,
+          "start": 0
+        },
+        "range16": {
+          "end": 7,
+          "start": 0
+        },
+        "raw": "_*foo*_",
+        "type": "em"
+      }
+    ]
+  }
+]

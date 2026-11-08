@@ -1,0 +1,24 @@
+[
+  {
+    "children": [
+      {
+        "meta": {
+          "lang": "",
+          "type": "indented"
+        },
+        "name": "code-block",
+        "text": "code"
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "   not code"
+      }
+    ],
+    "name": "block-quote"
+  }
+]

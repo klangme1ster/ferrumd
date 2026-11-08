@@ -1,0 +1,12 @@
+[
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "---"
+    },
+    "text": "Foo\nBar"
+  }
+]

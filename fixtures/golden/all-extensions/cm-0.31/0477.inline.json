@@ -1,0 +1,43 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "__<a href=\"__\">",
+    "tokens": [
+      {
+        "content": "__",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "__",
+        "type": "text"
+      },
+      {
+        "attrs": {
+          "href": "__"
+        },
+        "children": [],
+        "kind": "tag",
+        "openTag": "<a href=\"__\">",
+        "range": {
+          "end": 15,
+          "start": 2
+        },
+        "range16": {
+          "end": 15,
+          "start": 2
+        },
+        "raw": "<a href=\"__\">",
+        "tag": "a",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

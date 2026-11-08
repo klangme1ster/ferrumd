@@ -1,0 +1,67 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "\\\\*emphasis*",
+    "tokens": [
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "\\",
+        "range": {
+          "end": 2,
+          "start": 1
+        },
+        "range16": {
+          "end": 2,
+          "start": 1
+        },
+        "raw": "\\",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "emphasis",
+            "range": {
+              "end": 11,
+              "start": 3
+            },
+            "range16": {
+              "end": 11,
+              "start": 3
+            },
+            "raw": "emphasis",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 12,
+          "start": 2
+        },
+        "range16": {
+          "end": 12,
+          "start": 2
+        },
+        "raw": "*emphasis*",
+        "type": "em"
+      }
+    ]
+  }
+]

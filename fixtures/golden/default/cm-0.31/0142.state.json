@@ -1,0 +1,11 @@
+[
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "ruby",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "def foo(x)\n  return 3\nend"
+  }
+]

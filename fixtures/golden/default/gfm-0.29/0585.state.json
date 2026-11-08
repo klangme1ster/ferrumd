@@ -1,0 +1,10 @@
+[
+  {
+    "name": "paragraph",
+    "text": "![foo *bar*][foobar]"
+  },
+  {
+    "name": "paragraph",
+    "text": "[FOOBAR]: train.jpg \"train & tracks\""
+  }
+]

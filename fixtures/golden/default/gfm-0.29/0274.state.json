@@ -1,0 +1,45 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "bar"
+                  }
+                ],
+                "name": "list-item"
+              }
+            ],
+            "meta": {
+              "loose": false,
+              "marker": "-"
+            },
+            "name": "bullet-list"
+          }
+        ],
+        "meta": {
+          "orderMarker": "10)"
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ")",
+      "loose": false,
+      "sourceMarkers": [
+        "10)"
+      ],
+      "start": 10
+    },
+    "name": "order-list"
+  }
+]

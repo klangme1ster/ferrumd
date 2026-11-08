@@ -1,0 +1,38 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "a"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "b"
+                  }
+                ],
+                "name": "list-item"
+              }
+            ],
+            "meta": {
+              "loose": false,
+              "marker": "-"
+            },
+            "name": "bullet-list"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  }
+]

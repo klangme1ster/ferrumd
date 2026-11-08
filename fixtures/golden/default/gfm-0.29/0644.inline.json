@@ -1,0 +1,41 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo <!-- this is a --\ncomment - with hyphens -->",
+    "tokens": [
+      {
+        "content": "foo ",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "foo ",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "comment",
+        "openTag": "<!-- this is a --\ncomment - with hyphens -->",
+        "range": {
+          "end": 48,
+          "start": 4
+        },
+        "range16": {
+          "end": 48,
+          "start": 4
+        },
+        "raw": "<!-- this is a --\ncomment - with hyphens -->",
+        "tag": "<!---->",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

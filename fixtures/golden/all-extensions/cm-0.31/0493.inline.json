@@ -1,0 +1,51 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[link](<foo\\>)",
+    "tokens": [
+      {
+        "content": "[link](<foo",
+        "range": {
+          "end": 11,
+          "start": 0
+        },
+        "range16": {
+          "end": 11,
+          "start": 0
+        },
+        "raw": "[link](<foo",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 12,
+          "start": 11
+        },
+        "range16": {
+          "end": 12,
+          "start": 11
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": ">)",
+        "range": {
+          "end": 14,
+          "start": 12
+        },
+        "range16": {
+          "end": 14,
+          "start": 12
+        },
+        "raw": ">)",
+        "type": "text"
+      }
+    ]
+  }
+]

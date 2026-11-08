@@ -1,0 +1,52 @@
+[
+  {
+    "path": [
+      0,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "a",
+    "tokens": [
+      {
+        "content": "a",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "a",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "b",
+    "tokens": [
+      {
+        "content": "b",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "b",
+        "type": "text"
+      }
+    ]
+  }
+]

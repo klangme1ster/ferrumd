@@ -1,0 +1,37 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "Blockquote\ncontinued here."
+                  }
+                ],
+                "name": "block-quote"
+              }
+            ],
+            "meta": {
+              "orderMarker": "1."
+            },
+            "name": "list-item"
+          }
+        ],
+        "meta": {
+          "delimiter": ".",
+          "loose": false,
+          "sourceMarkers": [
+            "1."
+          ],
+          "start": 1
+        },
+        "name": "order-list"
+      }
+    ],
+    "name": "block-quote"
+  }
+]

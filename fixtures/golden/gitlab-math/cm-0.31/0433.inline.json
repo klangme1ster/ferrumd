@@ -1,0 +1,92 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "**foo [*bar*](/url)**",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "foo ",
+            "range": {
+              "end": 6,
+              "start": 2
+            },
+            "range16": {
+              "end": 6,
+              "start": 2
+            },
+            "raw": "foo ",
+            "type": "text"
+          },
+          {
+            "anchor": "*bar*",
+            "backlash": {
+              "first": "",
+              "second": ""
+            },
+            "children": [
+              {
+                "backlash": "",
+                "children": [
+                  {
+                    "content": "bar",
+                    "range": {
+                      "end": 11,
+                      "start": 8
+                    },
+                    "range16": {
+                      "end": 11,
+                      "start": 8
+                    },
+                    "raw": "bar",
+                    "type": "text"
+                  }
+                ],
+                "marker": "*",
+                "range": {
+                  "end": 12,
+                  "start": 7
+                },
+                "range16": {
+                  "end": 12,
+                  "start": 7
+                },
+                "raw": "*bar*",
+                "type": "em"
+              }
+            ],
+            "href": "/url",
+            "hrefAndTitle": "/url",
+            "marker": "[",
+            "range": {
+              "end": 19,
+              "start": 6
+            },
+            "range16": {
+              "end": 19,
+              "start": 6
+            },
+            "raw": "[*bar*](/url)",
+            "title": "",
+            "type": "link"
+          }
+        ],
+        "marker": "**",
+        "range": {
+          "end": 21,
+          "start": 0
+        },
+        "range16": {
+          "end": 21,
+          "start": 0
+        },
+        "raw": "**foo [*bar*](/url)**",
+        "type": "strong"
+      }
+    ]
+  }
+]

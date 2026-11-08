@@ -1,0 +1,28 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<a foo=\"bar\" bam = 'baz <em>\"</em>'\n_boolean zoop:33=zoop:33 />",
+    "tokens": [
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<a foo=\"bar\" bam = 'baz <em>\"</em>'\n_boolean zoop:33=zoop:33 />",
+        "range": {
+          "end": 63,
+          "start": 0
+        },
+        "range16": {
+          "end": 63,
+          "start": 0
+        },
+        "raw": "<a foo=\"bar\" bam = 'baz <em>\"</em>'\n_boolean zoop:33=zoop:33 />",
+        "tag": "a",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

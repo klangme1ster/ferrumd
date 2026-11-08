@@ -1,0 +1,22 @@
+[
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "first"
+      },
+      {
+        "name": "paragraph",
+        "text": "second"
+      }
+    ],
+    "meta": {
+      "style": "fenced"
+    },
+    "name": "block-quote"
+  },
+  {
+    "name": "paragraph",
+    "text": "after"
+  }
+]

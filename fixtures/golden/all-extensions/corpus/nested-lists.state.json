@@ -1,0 +1,272 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "l1"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "l2"
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "name": "paragraph",
+                            "text": "l3"
+                          },
+                          {
+                            "children": [
+                              {
+                                "children": [
+                                  {
+                                    "name": "paragraph",
+                                    "text": "l4"
+                                  },
+                                  {
+                                    "children": [
+                                      {
+                                        "children": [
+                                          {
+                                            "name": "paragraph",
+                                            "text": "l5"
+                                          },
+                                          {
+                                            "children": [
+                                              {
+                                                "children": [
+                                                  {
+                                                    "name": "paragraph",
+                                                    "text": "l6"
+                                                  },
+                                                  {
+                                                    "children": [
+                                                      {
+                                                        "children": [
+                                                          {
+                                                            "name": "paragraph",
+                                                            "text": "l7"
+                                                          },
+                                                          {
+                                                            "children": [
+                                                              {
+                                                                "children": [
+                                                                  {
+                                                                    "name": "paragraph",
+                                                                    "text": "l8"
+                                                                  }
+                                                                ],
+                                                                "name": "list-item"
+                                                              }
+                                                            ],
+                                                            "meta": {
+                                                              "loose": false,
+                                                              "marker": "-"
+                                                            },
+                                                            "name": "bullet-list"
+                                                          }
+                                                        ],
+                                                        "name": "list-item"
+                                                      }
+                                                    ],
+                                                    "meta": {
+                                                      "loose": false,
+                                                      "marker": "-"
+                                                    },
+                                                    "name": "bullet-list"
+                                                  }
+                                                ],
+                                                "name": "list-item"
+                                              }
+                                            ],
+                                            "meta": {
+                                              "loose": false,
+                                              "marker": "-"
+                                            },
+                                            "name": "bullet-list"
+                                          }
+                                        ],
+                                        "name": "list-item"
+                                      }
+                                    ],
+                                    "meta": {
+                                      "loose": false,
+                                      "marker": "-"
+                                    },
+                                    "name": "bullet-list"
+                                  }
+                                ],
+                                "name": "list-item"
+                              }
+                            ],
+                            "meta": {
+                              "loose": false,
+                              "marker": "-"
+                            },
+                            "name": "bullet-list"
+                          }
+                        ],
+                        "name": "list-item"
+                      }
+                    ],
+                    "meta": {
+                      "loose": false,
+                      "marker": "-"
+                    },
+                    "name": "bullet-list"
+                  }
+                ],
+                "name": "list-item"
+              }
+            ],
+            "meta": {
+              "loose": false,
+              "marker": "-"
+            },
+            "name": "bullet-list"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "one"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "two"
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "name": "paragraph",
+                            "text": "three"
+                          },
+                          {
+                            "children": [
+                              {
+                                "children": [
+                                  {
+                                    "name": "paragraph",
+                                    "text": "bullet"
+                                  },
+                                  {
+                                    "children": [
+                                      {
+                                        "children": [
+                                          {
+                                            "name": "paragraph",
+                                            "text": "task"
+                                          }
+                                        ],
+                                        "meta": {
+                                          "checked": false
+                                        },
+                                        "name": "task-list-item"
+                                      },
+                                      {
+                                        "children": [
+                                          {
+                                            "name": "paragraph",
+                                            "text": "done"
+                                          }
+                                        ],
+                                        "meta": {
+                                          "checked": true
+                                        },
+                                        "name": "task-list-item"
+                                      }
+                                    ],
+                                    "meta": {
+                                      "loose": false,
+                                      "marker": "-"
+                                    },
+                                    "name": "task-list"
+                                  }
+                                ],
+                                "name": "list-item"
+                              }
+                            ],
+                            "meta": {
+                              "loose": false,
+                              "marker": "-"
+                            },
+                            "name": "bullet-list"
+                          }
+                        ],
+                        "meta": {
+                          "orderMarker": "1."
+                        },
+                        "name": "list-item"
+                      }
+                    ],
+                    "meta": {
+                      "delimiter": ".",
+                      "loose": false,
+                      "sourceMarkers": [
+                        "1."
+                      ],
+                      "start": 1
+                    },
+                    "name": "order-list"
+                  }
+                ],
+                "meta": {
+                  "orderMarker": "1."
+                },
+                "name": "list-item"
+              }
+            ],
+            "meta": {
+              "delimiter": ".",
+              "loose": false,
+              "sourceMarkers": [
+                "1."
+              ],
+              "start": 1
+            },
+            "name": "order-list"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": false,
+      "sourceMarkers": [
+        "1."
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  }
+]

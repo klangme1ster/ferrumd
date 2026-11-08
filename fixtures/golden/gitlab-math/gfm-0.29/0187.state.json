@@ -1,0 +1,15 @@
+[
+  {
+    "name": "paragraph",
+    "text": "[foo]"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "[foo]: /url"
+      }
+    ],
+    "name": "block-quote"
+  }
+]

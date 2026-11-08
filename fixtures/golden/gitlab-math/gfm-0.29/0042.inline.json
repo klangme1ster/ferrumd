@@ -1,0 +1,102 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# foo ##################################",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 5,
+          "start": 2
+        },
+        "range16": {
+          "end": 5,
+          "start": 2
+        },
+        "raw": "foo",
+        "type": "text"
+      },
+      {
+        "marker": " ##################################",
+        "range": {
+          "end": 40,
+          "start": 5
+        },
+        "range16": {
+          "end": 40,
+          "start": 5
+        },
+        "raw": " ##################################",
+        "type": "tail_header"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "atx-heading",
+    "text": "##### foo ##",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "##### ",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "##### ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 9,
+          "start": 6
+        },
+        "range16": {
+          "end": 9,
+          "start": 6
+        },
+        "raw": "foo",
+        "type": "text"
+      },
+      {
+        "marker": " ##",
+        "range": {
+          "end": 12,
+          "start": 9
+        },
+        "range16": {
+          "end": 12,
+          "start": 9
+        },
+        "raw": " ##",
+        "type": "tail_header"
+      }
+    ]
+  }
+]

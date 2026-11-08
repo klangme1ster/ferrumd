@@ -1,0 +1,54 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[link](<foo\nbar>)",
+    "tokens": [
+      {
+        "content": "[link](",
+        "range": {
+          "end": 7,
+          "start": 0
+        },
+        "range16": {
+          "end": 7,
+          "start": 0
+        },
+        "raw": "[link](",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<foo\nbar>",
+        "range": {
+          "end": 16,
+          "start": 7
+        },
+        "range16": {
+          "end": 16,
+          "start": 7
+        },
+        "raw": "<foo\nbar>",
+        "tag": "foo",
+        "type": "html_tag"
+      },
+      {
+        "content": ")",
+        "range": {
+          "end": 17,
+          "start": 16
+        },
+        "range16": {
+          "end": 17,
+          "start": 16
+        },
+        "raw": ")",
+        "type": "text"
+      }
+    ]
+  }
+]

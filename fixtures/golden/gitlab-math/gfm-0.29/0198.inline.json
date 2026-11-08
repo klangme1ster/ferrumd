@@ -1,0 +1,98 @@
+[
+  {
+    "path": [
+      0,
+      0,
+      0
+    ],
+    "profile": "table-cell",
+    "text": "foo",
+    "tokens": [
+      {
+        "content": "foo",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1
+    ],
+    "profile": "table-cell",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      1,
+      0
+    ],
+    "profile": "table-cell",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      1,
+      1
+    ],
+    "profile": "table-cell",
+    "text": "bim",
+    "tokens": [
+      {
+        "content": "bim",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bim",
+        "type": "text"
+      }
+    ]
+  }
+]

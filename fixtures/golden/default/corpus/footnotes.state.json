@@ -1,0 +1,18 @@
+[
+  {
+    "name": "paragraph",
+    "text": "Text with a note[^1] and another[^long]."
+  },
+  {
+    "name": "paragraph",
+    "text": "[^1]: First footnote.\n[^long]: Second footnote\n    with continuation."
+  },
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "And a second paragraph."
+  }
+]

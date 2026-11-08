@@ -1,0 +1,194 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "### foo \\###",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "### ",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "### ",
+        "type": "header"
+      },
+      {
+        "content": "foo ",
+        "range": {
+          "end": 8,
+          "start": 4
+        },
+        "range16": {
+          "end": 8,
+          "start": 4
+        },
+        "raw": "foo ",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 9,
+          "start": 8
+        },
+        "range16": {
+          "end": 9,
+          "start": 8
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "###",
+        "range": {
+          "end": 12,
+          "start": 9
+        },
+        "range16": {
+          "end": 12,
+          "start": 9
+        },
+        "raw": "###",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "atx-heading",
+    "text": "## foo #\\##",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "foo #",
+        "range": {
+          "end": 8,
+          "start": 3
+        },
+        "range16": {
+          "end": 8,
+          "start": 3
+        },
+        "raw": "foo #",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 9,
+          "start": 8
+        },
+        "range16": {
+          "end": 9,
+          "start": 8
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "##",
+        "range": {
+          "end": 11,
+          "start": 9
+        },
+        "range16": {
+          "end": 11,
+          "start": 9
+        },
+        "raw": "##",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "atx-heading",
+    "text": "# foo \\#",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "foo ",
+        "range": {
+          "end": 6,
+          "start": 2
+        },
+        "range16": {
+          "end": 6,
+          "start": 2
+        },
+        "raw": "foo ",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 7,
+          "start": 6
+        },
+        "range16": {
+          "end": 7,
+          "start": 6
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "#",
+        "range": {
+          "end": 8,
+          "start": 7
+        },
+        "range16": {
+          "end": 8,
+          "start": 7
+        },
+        "raw": "#",
+        "type": "text"
+      }
+    ]
+  }
+]

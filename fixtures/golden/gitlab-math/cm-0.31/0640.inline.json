@@ -1,0 +1,30 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "`code  \nspan`",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": "code   span",
+        "contentRange": {
+          "end": 12,
+          "start": 1
+        },
+        "marker": "`",
+        "range": {
+          "end": 13,
+          "start": 0
+        },
+        "range16": {
+          "end": 13,
+          "start": 0
+        },
+        "raw": "`code  \nspan`",
+        "type": "inline_code"
+      }
+    ]
+  }
+]

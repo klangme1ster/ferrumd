@@ -1,0 +1,24 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[link] bar](/uri)",
+    "tokens": [
+      {
+        "content": "[link] bar](/uri)",
+        "range": {
+          "end": 17,
+          "start": 0
+        },
+        "range16": {
+          "end": 17,
+          "start": 0
+        },
+        "raw": "[link] bar](/uri)",
+        "type": "text"
+      }
+    ]
+  }
+]

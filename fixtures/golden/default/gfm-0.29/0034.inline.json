@@ -1,0 +1,46 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "#5 bolt",
+    "tokens": [
+      {
+        "content": "#5 bolt",
+        "range": {
+          "end": 7,
+          "start": 0
+        },
+        "range16": {
+          "end": 7,
+          "start": 0
+        },
+        "raw": "#5 bolt",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "#hashtag",
+    "tokens": [
+      {
+        "content": "#hashtag",
+        "range": {
+          "end": 8,
+          "start": 0
+        },
+        "range16": {
+          "end": 8,
+          "start": 0
+        },
+        "raw": "#hashtag",
+        "type": "text"
+      }
+    ]
+  }
+]

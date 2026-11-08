@@ -1,0 +1,46 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "![[foo]]",
+    "tokens": [
+      {
+        "content": "![[foo]]",
+        "range": {
+          "end": 8,
+          "start": 0
+        },
+        "range16": {
+          "end": 8,
+          "start": 0
+        },
+        "raw": "![[foo]]",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[[foo]]: /url \"title\"",
+    "tokens": [
+      {
+        "content": "[[foo]]: /url \"title\"",
+        "range": {
+          "end": 21,
+          "start": 0
+        },
+        "range16": {
+          "end": 21,
+          "start": 0
+        },
+        "raw": "[[foo]]: /url \"title\"",
+        "type": "text"
+      }
+    ]
+  }
+]

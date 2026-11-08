@@ -1,0 +1,14 @@
+[
+  {
+    "name": "paragraph",
+    "text": "[link](#fragment)"
+  },
+  {
+    "name": "paragraph",
+    "text": "[link](https://example.com#fragment)"
+  },
+  {
+    "name": "paragraph",
+    "text": "[link](https://example.com?foo=3#frag)"
+  }
+]

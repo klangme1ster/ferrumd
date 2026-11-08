@@ -1,0 +1,43 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "a"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "fenceChar": "`",
+              "lang": "",
+              "type": "fenced"
+            },
+            "name": "code-block",
+            "text": "b\n\n"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "c"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  }
+]

@@ -1,0 +1,90 @@
+[
+  {
+    "path": [
+      0,
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# Foo",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "Foo",
+        "range": {
+          "end": 5,
+          "start": 2
+        },
+        "range16": {
+          "end": 5,
+          "start": 2
+        },
+        "raw": "Foo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      1
+    ],
+    "profile": "paragraph",
+    "text": "bar\nbaz",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 4,
+          "start": 3
+        },
+        "range16": {
+          "end": 4,
+          "start": 3
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "baz",
+        "range": {
+          "end": 7,
+          "start": 4
+        },
+        "range16": {
+          "end": 7,
+          "start": 4
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  }
+]

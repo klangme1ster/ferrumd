@@ -1,0 +1,68 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "bar"
+                  }
+                ],
+                "meta": {
+                  "checked": false
+                },
+                "name": "task-list-item"
+              },
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "baz"
+                  }
+                ],
+                "meta": {
+                  "checked": true
+                },
+                "name": "task-list-item"
+              }
+            ],
+            "meta": {
+              "loose": false,
+              "marker": "-"
+            },
+            "name": "task-list"
+          }
+        ],
+        "meta": {
+          "checked": true
+        },
+        "name": "task-list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bim"
+          }
+        ],
+        "meta": {
+          "checked": false
+        },
+        "name": "task-list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "task-list"
+  }
+]

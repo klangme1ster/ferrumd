@@ -1,0 +1,45 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "center"
+            },
+            "name": "table.cell",
+            "text": "abc"
+          },
+          {
+            "meta": {
+              "align": "right"
+            },
+            "name": "table.cell",
+            "text": "defghi"
+          }
+        ],
+        "name": "table.row"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "center"
+            },
+            "name": "table.cell",
+            "text": "bar"
+          },
+          {
+            "meta": {
+              "align": "right"
+            },
+            "name": "table.cell",
+            "text": "baz"
+          }
+        ],
+        "name": "table.row"
+      }
+    ],
+    "name": "table"
+  }
+]

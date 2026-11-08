@@ -1,0 +1,56 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[not a `link](/foo`)",
+    "tokens": [
+      {
+        "content": "[not a ",
+        "range": {
+          "end": 7,
+          "start": 0
+        },
+        "range16": {
+          "end": 7,
+          "start": 0
+        },
+        "raw": "[not a ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "content": "link](/foo",
+        "contentRange": {
+          "end": 18,
+          "start": 8
+        },
+        "marker": "`",
+        "range": {
+          "end": 19,
+          "start": 7
+        },
+        "range16": {
+          "end": 19,
+          "start": 7
+        },
+        "raw": "`link](/foo`",
+        "type": "inline_code"
+      },
+      {
+        "content": ")",
+        "range": {
+          "end": 20,
+          "start": 19
+        },
+        "range16": {
+          "end": 20,
+          "start": 19
+        },
+        "raw": ")",
+        "type": "text"
+      }
+    ]
+  }
+]

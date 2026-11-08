@@ -1,0 +1,37 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "![foo ![bar](/url)](/url2)",
+    "tokens": [
+      {
+        "alt": "foo ![bar](/url)",
+        "attrs": {
+          "alt": "foo bar",
+          "src": "/url2",
+          "title": ""
+        },
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "marker": "![",
+        "range": {
+          "end": 26,
+          "start": 0
+        },
+        "range16": {
+          "end": 26,
+          "start": 0
+        },
+        "raw": "![foo ![bar](/url)](/url2)",
+        "src": "/url2",
+        "srcAndTitle": "/url2",
+        "title": "",
+        "type": "image"
+      }
+    ]
+  }
+]

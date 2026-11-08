@@ -1,0 +1,38 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "www.commonmark.org/he<lp",
+    "tokens": [
+      {
+        "linkType": "www",
+        "range": {
+          "end": 21,
+          "start": 0
+        },
+        "range16": {
+          "end": 21,
+          "start": 0
+        },
+        "raw": "www.commonmark.org/he",
+        "type": "auto_link_extension",
+        "www": "www.commonmark.org/he"
+      },
+      {
+        "content": "<lp",
+        "range": {
+          "end": 24,
+          "start": 21
+        },
+        "range16": {
+          "end": 24,
+          "start": 21
+        },
+        "raw": "<lp",
+        "type": "text"
+      }
+    ]
+  }
+]

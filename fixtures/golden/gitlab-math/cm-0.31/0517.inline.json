@@ -1,0 +1,60 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[![moon](moon.jpg)](/uri)",
+    "tokens": [
+      {
+        "anchor": "![moon](moon.jpg)",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "alt": "moon",
+            "attrs": {
+              "alt": "moon",
+              "src": "moon.jpg",
+              "title": ""
+            },
+            "backlash": {
+              "first": "",
+              "second": ""
+            },
+            "marker": "![",
+            "range": {
+              "end": 18,
+              "start": 1
+            },
+            "range16": {
+              "end": 18,
+              "start": 1
+            },
+            "raw": "![moon](moon.jpg)",
+            "src": "moon.jpg",
+            "srcAndTitle": "moon.jpg",
+            "title": "",
+            "type": "image"
+          }
+        ],
+        "href": "/uri",
+        "hrefAndTitle": "/uri",
+        "marker": "[",
+        "range": {
+          "end": 25,
+          "start": 0
+        },
+        "range16": {
+          "end": 25,
+          "start": 0
+        },
+        "raw": "[![moon](moon.jpg)](/uri)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  }
+]

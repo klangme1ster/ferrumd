@@ -1,0 +1,10 @@
+[
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "1.  A paragraph\n    with two lines.\n\n        indented code\n\n    > A block quote."
+  }
+]

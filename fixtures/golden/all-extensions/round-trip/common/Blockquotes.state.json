@@ -1,0 +1,171 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Blockquotes"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "Use it if you're quoting a person, a song or whatever."
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "name": "paragraph",
+    "text": "foo"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "Lorem Ipsum is simply dummy text of the printing and typesetting industry.\nLorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.\nIt has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged."
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "name": "paragraph",
+                "text": "bar"
+              }
+            ],
+            "name": "block-quote"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "name": "paragraph",
+                "text": "Lorem Ipsum is simply dummy text 1"
+              }
+            ],
+            "meta": {
+              "orderMarker": "1."
+            },
+            "name": "list-item"
+          },
+          {
+            "children": [
+              {
+                "name": "paragraph",
+                "text": "Lorem Ipsum is simply dummy text 2"
+              }
+            ],
+            "meta": {
+              "orderMarker": "2."
+            },
+            "name": "list-item"
+          },
+          {
+            "children": [
+              {
+                "name": "paragraph",
+                "text": "Lorem Ipsum is simply dummy text 3"
+              }
+            ],
+            "meta": {
+              "orderMarker": "3."
+            },
+            "name": "list-item"
+          }
+        ],
+        "meta": {
+          "delimiter": ".",
+          "loose": false,
+          "sourceMarkers": [
+            "1.",
+            "2.",
+            "3."
+          ],
+          "start": 1
+        },
+        "name": "order-list"
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "Use it if you're quoting a person, a song or whatever."
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "You can use *italic* or lists inside them also."
+      }
+    ],
+    "name": "block-quote"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Failing Tests"
+  },
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "> You can use *italic* or lists inside them also.\nAnd just like with other paragraphs,\nall of these lines are still\npart of the blockquote, even without the > character in front.\n\nTo end the blockquote, just put a blank line before the following\nparagraph."
+  },
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "* foo\n\n  > This is a blockquote\n  > inside a list item.\n\n* bar"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "one"
+          },
+          {
+            "name": "paragraph",
+            "text": "two"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": true,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  }
+]

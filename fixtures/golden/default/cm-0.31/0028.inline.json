@@ -1,0 +1,105 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "&nbsp &x; &#; &#x;\n&#87654321;\n&#abcdef0;\n&ThisIsNotDefined; &hi?;",
+    "tokens": [
+      {
+        "content": "&nbsp &x; &#; &#x;",
+        "range": {
+          "end": 18,
+          "start": 0
+        },
+        "range16": {
+          "end": 18,
+          "start": 0
+        },
+        "raw": "&nbsp &x; &#; &#x;",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 19,
+          "start": 18
+        },
+        "range16": {
+          "end": 19,
+          "start": 18
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "&#87654321;",
+        "range": {
+          "end": 30,
+          "start": 19
+        },
+        "range16": {
+          "end": 30,
+          "start": 19
+        },
+        "raw": "&#87654321;",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 31,
+          "start": 30
+        },
+        "range16": {
+          "end": 31,
+          "start": 30
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "&#abcdef0;",
+        "range": {
+          "end": 41,
+          "start": 31
+        },
+        "range16": {
+          "end": 41,
+          "start": 31
+        },
+        "raw": "&#abcdef0;",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 42,
+          "start": 41
+        },
+        "range16": {
+          "end": 42,
+          "start": 41
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "&ThisIsNotDefined; &hi?;",
+        "range": {
+          "end": 66,
+          "start": 42
+        },
+        "range16": {
+          "end": 66,
+          "start": 42
+        },
+        "raw": "&ThisIsNotDefined; &hi?;",
+        "type": "text"
+      }
+    ]
+  }
+]

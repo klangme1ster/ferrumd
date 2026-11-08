@@ -1,0 +1,100 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Text with a note[^1] and another[^long].",
+    "tokens": [
+      {
+        "content": "Text with a note[^1] and another[^long].",
+        "range": {
+          "end": 40,
+          "start": 0
+        },
+        "range16": {
+          "end": 40,
+          "start": 0
+        },
+        "raw": "Text with a note[^1] and another[^long].",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[^1]: First footnote.\n[^long]: Second footnote\n    with continuation.",
+    "tokens": [
+      {
+        "content": "[^1]: First footnote.",
+        "range": {
+          "end": 21,
+          "start": 0
+        },
+        "range16": {
+          "end": 21,
+          "start": 0
+        },
+        "raw": "[^1]: First footnote.",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 22,
+          "start": 21
+        },
+        "range16": {
+          "end": 22,
+          "start": 21
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "[^long]: Second footnote",
+        "range": {
+          "end": 46,
+          "start": 22
+        },
+        "range16": {
+          "end": 46,
+          "start": 22
+        },
+        "raw": "[^long]: Second footnote",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 51,
+          "start": 46
+        },
+        "range16": {
+          "end": 51,
+          "start": 46
+        },
+        "raw": "\n    ",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "with continuation.",
+        "range": {
+          "end": 69,
+          "start": 51
+        },
+        "range16": {
+          "end": 69,
+          "start": 51
+        },
+        "raw": "with continuation.",
+        "type": "text"
+      }
+    ]
+  }
+]

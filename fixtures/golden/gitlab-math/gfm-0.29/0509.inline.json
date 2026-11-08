@@ -1,0 +1,137 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[link](#fragment)",
+    "tokens": [
+      {
+        "anchor": "link",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "link",
+            "range": {
+              "end": 5,
+              "start": 1
+            },
+            "range16": {
+              "end": 5,
+              "start": 1
+            },
+            "raw": "link",
+            "type": "text"
+          }
+        ],
+        "href": "#fragment",
+        "hrefAndTitle": "#fragment",
+        "marker": "[",
+        "range": {
+          "end": 17,
+          "start": 0
+        },
+        "range16": {
+          "end": 17,
+          "start": 0
+        },
+        "raw": "[link](#fragment)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[link](http://example.com#fragment)",
+    "tokens": [
+      {
+        "anchor": "link",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "link",
+            "range": {
+              "end": 5,
+              "start": 1
+            },
+            "range16": {
+              "end": 5,
+              "start": 1
+            },
+            "raw": "link",
+            "type": "text"
+          }
+        ],
+        "href": "http://example.com#fragment",
+        "hrefAndTitle": "http://example.com#fragment",
+        "marker": "[",
+        "range": {
+          "end": 35,
+          "start": 0
+        },
+        "range16": {
+          "end": 35,
+          "start": 0
+        },
+        "raw": "[link](http://example.com#fragment)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "[link](http://example.com?foo=3#frag)",
+    "tokens": [
+      {
+        "anchor": "link",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "link",
+            "range": {
+              "end": 5,
+              "start": 1
+            },
+            "range16": {
+              "end": 5,
+              "start": 1
+            },
+            "raw": "link",
+            "type": "text"
+          }
+        ],
+        "href": "http://example.com?foo=3#frag",
+        "hrefAndTitle": "http://example.com?foo=3#frag",
+        "marker": "[",
+        "range": {
+          "end": 37,
+          "start": 0
+        },
+        "range16": {
+          "end": 37,
+          "start": 0
+        },
+        "raw": "[link](http://example.com?foo=3#frag)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  }
+]

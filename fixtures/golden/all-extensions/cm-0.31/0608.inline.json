@@ -1,0 +1,51 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "< https://foo.bar >",
+    "tokens": [
+      {
+        "content": "< ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "< ",
+        "type": "text"
+      },
+      {
+        "linkType": "url",
+        "range": {
+          "end": 17,
+          "start": 2
+        },
+        "range16": {
+          "end": 17,
+          "start": 2
+        },
+        "raw": "https://foo.bar",
+        "type": "auto_link_extension",
+        "url": "https://foo.bar"
+      },
+      {
+        "content": " >",
+        "range": {
+          "end": 19,
+          "start": 17
+        },
+        "range16": {
+          "end": 19,
+          "start": 17
+        },
+        "raw": " >",
+        "type": "text"
+      }
+    ]
+  }
+]

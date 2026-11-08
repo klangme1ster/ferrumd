@@ -1,0 +1,68 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo]: /url 'title",
+    "tokens": [
+      {
+        "content": "[foo]: /url 'title",
+        "range": {
+          "end": 18,
+          "start": 0
+        },
+        "range16": {
+          "end": 18,
+          "start": 0
+        },
+        "raw": "[foo]: /url 'title",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "with blank line'",
+    "tokens": [
+      {
+        "content": "with blank line'",
+        "range": {
+          "end": 16,
+          "start": 0
+        },
+        "range16": {
+          "end": 16,
+          "start": 0
+        },
+        "raw": "with blank line'",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "[foo]",
+    "tokens": [
+      {
+        "content": "[foo]",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "[foo]",
+        "type": "text"
+      }
+    ]
+  }
+]

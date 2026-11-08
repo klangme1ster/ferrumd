@@ -1,0 +1,146 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "www.google.com/search?q=Markup+(business)",
+    "tokens": [
+      {
+        "linkType": "www",
+        "range": {
+          "end": 41,
+          "start": 0
+        },
+        "range16": {
+          "end": 41,
+          "start": 0
+        },
+        "raw": "www.google.com/search?q=Markup+(business)",
+        "type": "auto_link_extension",
+        "www": "www.google.com/search?q=Markup+(business)"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "www.google.com/search?q=Markup+(business)))",
+    "tokens": [
+      {
+        "linkType": "www",
+        "range": {
+          "end": 41,
+          "start": 0
+        },
+        "range16": {
+          "end": 41,
+          "start": 0
+        },
+        "raw": "www.google.com/search?q=Markup+(business)",
+        "type": "auto_link_extension",
+        "www": "www.google.com/search?q=Markup+(business)"
+      },
+      {
+        "content": "))",
+        "range": {
+          "end": 43,
+          "start": 41
+        },
+        "range16": {
+          "end": 43,
+          "start": 41
+        },
+        "raw": "))",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "(www.google.com/search?q=Markup+(business))",
+    "tokens": [
+      {
+        "content": "(",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "(",
+        "type": "text"
+      },
+      {
+        "linkType": "www",
+        "range": {
+          "end": 42,
+          "start": 1
+        },
+        "range16": {
+          "end": 42,
+          "start": 1
+        },
+        "raw": "www.google.com/search?q=Markup+(business)",
+        "type": "auto_link_extension",
+        "www": "www.google.com/search?q=Markup+(business)"
+      },
+      {
+        "content": ")",
+        "range": {
+          "end": 43,
+          "start": 42
+        },
+        "range16": {
+          "end": 43,
+          "start": 42
+        },
+        "raw": ")",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      3
+    ],
+    "profile": "paragraph",
+    "text": "(www.google.com/search?q=Markup+(business)",
+    "tokens": [
+      {
+        "content": "(",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "(",
+        "type": "text"
+      },
+      {
+        "linkType": "www",
+        "range": {
+          "end": 42,
+          "start": 1
+        },
+        "range16": {
+          "end": 42,
+          "start": 1
+        },
+        "raw": "www.google.com/search?q=Markup+(business)",
+        "type": "auto_link_extension",
+        "www": "www.google.com/search?q=Markup+(business)"
+      }
+    ]
+  }
+]

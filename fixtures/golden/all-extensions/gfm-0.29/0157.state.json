@@ -1,0 +1,14 @@
+[
+  {
+    "name": "html-block",
+    "text": "<div>"
+  },
+  {
+    "name": "paragraph",
+    "text": "*Emphasized* text."
+  },
+  {
+    "name": "html-block",
+    "text": "</div>"
+  }
+]

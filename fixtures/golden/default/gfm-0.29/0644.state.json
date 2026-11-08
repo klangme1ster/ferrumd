@@ -1,0 +1,6 @@
+[
+  {
+    "name": "paragraph",
+    "text": "foo <!-- this is a --\ncomment - with hyphens -->"
+  }
+]

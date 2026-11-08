@@ -1,0 +1,154 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo]: /url '\ntitle\nline1\nline2\n'",
+    "tokens": [
+      {
+        "content": "[foo]: /url '",
+        "range": {
+          "end": 13,
+          "start": 0
+        },
+        "range16": {
+          "end": 13,
+          "start": 0
+        },
+        "raw": "[foo]: /url '",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 14,
+          "start": 13
+        },
+        "range16": {
+          "end": 14,
+          "start": 13
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "title",
+        "range": {
+          "end": 19,
+          "start": 14
+        },
+        "range16": {
+          "end": 19,
+          "start": 14
+        },
+        "raw": "title",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 20,
+          "start": 19
+        },
+        "range16": {
+          "end": 20,
+          "start": 19
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "line1",
+        "range": {
+          "end": 25,
+          "start": 20
+        },
+        "range16": {
+          "end": 25,
+          "start": 20
+        },
+        "raw": "line1",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 26,
+          "start": 25
+        },
+        "range16": {
+          "end": 26,
+          "start": 25
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "line2",
+        "range": {
+          "end": 31,
+          "start": 26
+        },
+        "range16": {
+          "end": 31,
+          "start": 26
+        },
+        "raw": "line2",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 32,
+          "start": 31
+        },
+        "range16": {
+          "end": 32,
+          "start": 31
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "'",
+        "range": {
+          "end": 33,
+          "start": 32
+        },
+        "range16": {
+          "end": 33,
+          "start": 32
+        },
+        "raw": "'",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[foo]",
+    "tokens": [
+      {
+        "content": "[foo]",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "[foo]",
+        "type": "text"
+      }
+    ]
+  }
+]

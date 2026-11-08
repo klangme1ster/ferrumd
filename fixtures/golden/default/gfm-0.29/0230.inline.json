@@ -1,0 +1,25 @@
+[
+  {
+    "path": [
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "   not code",
+    "tokens": [
+      {
+        "content": "   not code",
+        "range": {
+          "end": 11,
+          "start": 0
+        },
+        "range16": {
+          "end": 11,
+          "start": 0
+        },
+        "raw": "   not code",
+        "type": "text"
+      }
+    ]
+  }
+]

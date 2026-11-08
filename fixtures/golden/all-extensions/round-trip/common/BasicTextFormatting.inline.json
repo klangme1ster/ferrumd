@@ -1,0 +1,1165 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "## Basic Text Formatting",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Basic Text Formatting",
+        "range": {
+          "end": 24,
+          "start": 3
+        },
+        "range16": {
+          "end": 24,
+          "start": 3
+        },
+        "raw": "Basic Text Formatting",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "**Strong** text __Also Strong__",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "Strong",
+            "range": {
+              "end": 8,
+              "start": 2
+            },
+            "range16": {
+              "end": 8,
+              "start": 2
+            },
+            "raw": "Strong",
+            "type": "text"
+          }
+        ],
+        "marker": "**",
+        "range": {
+          "end": 10,
+          "start": 0
+        },
+        "range16": {
+          "end": 10,
+          "start": 0
+        },
+        "raw": "**Strong**",
+        "type": "strong"
+      },
+      {
+        "content": " text ",
+        "range": {
+          "end": 16,
+          "start": 10
+        },
+        "range16": {
+          "end": 16,
+          "start": 10
+        },
+        "raw": " text ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "Also Strong",
+            "range": {
+              "end": 29,
+              "start": 18
+            },
+            "range16": {
+              "end": 29,
+              "start": 18
+            },
+            "raw": "Also Strong",
+            "type": "text"
+          }
+        ],
+        "marker": "__",
+        "range": {
+          "end": 31,
+          "start": 16
+        },
+        "range16": {
+          "end": 31,
+          "start": 16
+        },
+        "raw": "__Also Strong__",
+        "type": "strong"
+      }
+    ]
+  },
+  {
+    "path": [
+      2
+    ],
+    "profile": "paragraph",
+    "text": "~~strike~~ and `inline code`",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "strike",
+            "range": {
+              "end": 8,
+              "start": 2
+            },
+            "range16": {
+              "end": 8,
+              "start": 2
+            },
+            "raw": "strike",
+            "type": "text"
+          }
+        ],
+        "marker": "~~",
+        "range": {
+          "end": 10,
+          "start": 0
+        },
+        "range16": {
+          "end": 10,
+          "start": 0
+        },
+        "raw": "~~strike~~",
+        "type": "del"
+      },
+      {
+        "content": " and ",
+        "range": {
+          "end": 15,
+          "start": 10
+        },
+        "range16": {
+          "end": 15,
+          "start": 10
+        },
+        "raw": " and ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "content": "inline code",
+        "contentRange": {
+          "end": 27,
+          "start": 16
+        },
+        "marker": "`",
+        "range": {
+          "end": 28,
+          "start": 15
+        },
+        "range16": {
+          "end": 28,
+          "start": 15
+        },
+        "raw": "`inline code`",
+        "type": "inline_code"
+      }
+    ]
+  },
+  {
+    "path": [
+      3
+    ],
+    "profile": "paragraph",
+    "text": "<u>under line</u> and 4<sup>3</sup> H<sub>2</sub>O",
+    "tokens": [
+      {
+        "attrs": {},
+        "children": [
+          {
+            "content": "under line",
+            "range": {
+              "end": 13,
+              "start": 3
+            },
+            "range16": {
+              "end": 13,
+              "start": 3
+            },
+            "raw": "under line",
+            "type": "text"
+          }
+        ],
+        "closeTag": "</u>",
+        "content": "under line",
+        "kind": "tag",
+        "openTag": "<u>",
+        "range": {
+          "end": 17,
+          "start": 0
+        },
+        "range16": {
+          "end": 17,
+          "start": 0
+        },
+        "raw": "<u>under line</u>",
+        "tag": "u",
+        "type": "html_tag"
+      },
+      {
+        "content": " and 4",
+        "range": {
+          "end": 23,
+          "start": 17
+        },
+        "range16": {
+          "end": 23,
+          "start": 17
+        },
+        "raw": " and 4",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [
+          {
+            "content": "3",
+            "range": {
+              "end": 29,
+              "start": 28
+            },
+            "range16": {
+              "end": 29,
+              "start": 28
+            },
+            "raw": "3",
+            "type": "text"
+          }
+        ],
+        "closeTag": "</sup>",
+        "content": "3",
+        "kind": "tag",
+        "openTag": "<sup>",
+        "range": {
+          "end": 35,
+          "start": 23
+        },
+        "range16": {
+          "end": 35,
+          "start": 23
+        },
+        "raw": "<sup>3</sup>",
+        "tag": "sup",
+        "type": "html_tag"
+      },
+      {
+        "content": " H",
+        "range": {
+          "end": 37,
+          "start": 35
+        },
+        "range16": {
+          "end": 37,
+          "start": 35
+        },
+        "raw": " H",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [
+          {
+            "content": "2",
+            "range": {
+              "end": 43,
+              "start": 42
+            },
+            "range16": {
+              "end": 43,
+              "start": 42
+            },
+            "raw": "2",
+            "type": "text"
+          }
+        ],
+        "closeTag": "</sub>",
+        "content": "2",
+        "kind": "tag",
+        "openTag": "<sub>",
+        "range": {
+          "end": 49,
+          "start": 37
+        },
+        "range16": {
+          "end": 49,
+          "start": 37
+        },
+        "raw": "<sub>2</sub>",
+        "tag": "sub",
+        "type": "html_tag"
+      },
+      {
+        "content": "O",
+        "range": {
+          "end": 50,
+          "start": 49
+        },
+        "range16": {
+          "end": 50,
+          "start": 49
+        },
+        "raw": "O",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4
+    ],
+    "profile": "paragraph",
+    "text": "*this is in italic*  and _so is this_",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "this is in italic",
+            "range": {
+              "end": 18,
+              "start": 1
+            },
+            "range16": {
+              "end": 18,
+              "start": 1
+            },
+            "raw": "this is in italic",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "*this is in italic*",
+        "type": "em"
+      },
+      {
+        "content": "  and ",
+        "range": {
+          "end": 25,
+          "start": 19
+        },
+        "range16": {
+          "end": 25,
+          "start": 19
+        },
+        "raw": "  and ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "so is this",
+            "range": {
+              "end": 36,
+              "start": 26
+            },
+            "range16": {
+              "end": 36,
+              "start": 26
+            },
+            "raw": "so is this",
+            "type": "text"
+          }
+        ],
+        "marker": "_",
+        "range": {
+          "end": 37,
+          "start": 25
+        },
+        "range16": {
+          "end": 37,
+          "start": 25
+        },
+        "raw": "_so is this_",
+        "type": "em"
+      }
+    ]
+  },
+  {
+    "path": [
+      5
+    ],
+    "profile": "paragraph",
+    "text": "**this is in bold**  and __so is this__",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "this is in bold",
+            "range": {
+              "end": 17,
+              "start": 2
+            },
+            "range16": {
+              "end": 17,
+              "start": 2
+            },
+            "raw": "this is in bold",
+            "type": "text"
+          }
+        ],
+        "marker": "**",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "**this is in bold**",
+        "type": "strong"
+      },
+      {
+        "content": "  and ",
+        "range": {
+          "end": 25,
+          "start": 19
+        },
+        "range16": {
+          "end": 25,
+          "start": 19
+        },
+        "raw": "  and ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "so is this",
+            "range": {
+              "end": 37,
+              "start": 27
+            },
+            "range16": {
+              "end": 37,
+              "start": 27
+            },
+            "raw": "so is this",
+            "type": "text"
+          }
+        ],
+        "marker": "__",
+        "range": {
+          "end": 39,
+          "start": 25
+        },
+        "range16": {
+          "end": 39,
+          "start": 25
+        },
+        "raw": "__so is this__",
+        "type": "strong"
+      }
+    ]
+  },
+  {
+    "path": [
+      6
+    ],
+    "profile": "paragraph",
+    "text": "***this is bold and italic***  and ___so is this___",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "backlash": "",
+            "children": [
+              {
+                "content": "this is bold and italic",
+                "range": {
+                  "end": 26,
+                  "start": 3
+                },
+                "range16": {
+                  "end": 26,
+                  "start": 3
+                },
+                "raw": "this is bold and italic",
+                "type": "text"
+              }
+            ],
+            "marker": "**",
+            "range": {
+              "end": 28,
+              "start": 1
+            },
+            "range16": {
+              "end": 28,
+              "start": 1
+            },
+            "raw": "**this is bold and italic**",
+            "type": "strong"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 29,
+          "start": 0
+        },
+        "range16": {
+          "end": 29,
+          "start": 0
+        },
+        "raw": "***this is bold and italic***",
+        "type": "em"
+      },
+      {
+        "content": "  and ",
+        "range": {
+          "end": 35,
+          "start": 29
+        },
+        "range16": {
+          "end": 35,
+          "start": 29
+        },
+        "raw": "  and ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "backlash": "",
+            "children": [
+              {
+                "content": "so is this",
+                "range": {
+                  "end": 48,
+                  "start": 38
+                },
+                "range16": {
+                  "end": 48,
+                  "start": 38
+                },
+                "raw": "so is this",
+                "type": "text"
+              }
+            ],
+            "marker": "__",
+            "range": {
+              "end": 50,
+              "start": 36
+            },
+            "range16": {
+              "end": 50,
+              "start": 36
+            },
+            "raw": "__so is this__",
+            "type": "strong"
+          }
+        ],
+        "marker": "_",
+        "range": {
+          "end": 51,
+          "start": 35
+        },
+        "range16": {
+          "end": 51,
+          "start": 35
+        },
+        "raw": "___so is this___",
+        "type": "em"
+      }
+    ]
+  },
+  {
+    "path": [
+      7
+    ],
+    "profile": "paragraph",
+    "text": "<b>this will be bold</b>",
+    "tokens": [
+      {
+        "attrs": {},
+        "children": [
+          {
+            "content": "this will be bold",
+            "range": {
+              "end": 20,
+              "start": 3
+            },
+            "range16": {
+              "end": 20,
+              "start": 3
+            },
+            "raw": "this will be bold",
+            "type": "text"
+          }
+        ],
+        "closeTag": "</b>",
+        "content": "this will be bold",
+        "kind": "tag",
+        "openTag": "<b>",
+        "range": {
+          "end": 24,
+          "start": 0
+        },
+        "range16": {
+          "end": 24,
+          "start": 0
+        },
+        "raw": "<b>this will be bold</b>",
+        "tag": "b",
+        "type": "html_tag"
+      }
+    ]
+  },
+  {
+    "path": [
+      8
+    ],
+    "profile": "paragraph",
+    "text": "<i>this will be bold</i>",
+    "tokens": [
+      {
+        "attrs": {},
+        "children": [
+          {
+            "content": "this will be bold",
+            "range": {
+              "end": 20,
+              "start": 3
+            },
+            "range16": {
+              "end": 20,
+              "start": 3
+            },
+            "raw": "this will be bold",
+            "type": "text"
+          }
+        ],
+        "closeTag": "</i>",
+        "content": "this will be bold",
+        "kind": "tag",
+        "openTag": "<i>",
+        "range": {
+          "end": 24,
+          "start": 0
+        },
+        "range16": {
+          "end": 24,
+          "start": 0
+        },
+        "raw": "<i>this will be bold</i>",
+        "tag": "i",
+        "type": "html_tag"
+      }
+    ]
+  },
+  {
+    "path": [
+      9
+    ],
+    "profile": "paragraph",
+    "text": "<s>this is strike through text</s>",
+    "tokens": [
+      {
+        "attrs": {},
+        "children": [
+          {
+            "content": "this is strike through text",
+            "range": {
+              "end": 30,
+              "start": 3
+            },
+            "range16": {
+              "end": 30,
+              "start": 3
+            },
+            "raw": "this is strike through text",
+            "type": "text"
+          }
+        ],
+        "closeTag": "</s>",
+        "content": "this is strike through text",
+        "kind": "tag",
+        "openTag": "<s>",
+        "range": {
+          "end": 34,
+          "start": 0
+        },
+        "range16": {
+          "end": 34,
+          "start": 0
+        },
+        "raw": "<s>this is strike through text</s>",
+        "tag": "s",
+        "type": "html_tag"
+      }
+    ]
+  },
+  {
+    "path": [
+      10
+    ],
+    "profile": "paragraph",
+    "text": "So _a_ single _word_ followed _b_y _a_nother",
+    "tokens": [
+      {
+        "content": "So ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "So ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "a",
+            "range": {
+              "end": 5,
+              "start": 4
+            },
+            "range16": {
+              "end": 5,
+              "start": 4
+            },
+            "raw": "a",
+            "type": "text"
+          }
+        ],
+        "marker": "_",
+        "range": {
+          "end": 6,
+          "start": 3
+        },
+        "range16": {
+          "end": 6,
+          "start": 3
+        },
+        "raw": "_a_",
+        "type": "em"
+      },
+      {
+        "content": " single ",
+        "range": {
+          "end": 14,
+          "start": 6
+        },
+        "range16": {
+          "end": 14,
+          "start": 6
+        },
+        "raw": " single ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "word",
+            "range": {
+              "end": 19,
+              "start": 15
+            },
+            "range16": {
+              "end": 19,
+              "start": 15
+            },
+            "raw": "word",
+            "type": "text"
+          }
+        ],
+        "marker": "_",
+        "range": {
+          "end": 20,
+          "start": 14
+        },
+        "range16": {
+          "end": 20,
+          "start": 14
+        },
+        "raw": "_word_",
+        "type": "em"
+      },
+      {
+        "content": " followed _b_y _a_nother",
+        "range": {
+          "end": 44,
+          "start": 20
+        },
+        "range16": {
+          "end": 44,
+          "start": 20
+        },
+        "raw": " followed _b_y _a_nother",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      11
+    ],
+    "profile": "paragraph",
+    "text": "So __a__ single __word__ followed __b__y __a__nother",
+    "tokens": [
+      {
+        "content": "So ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "So ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "a",
+            "range": {
+              "end": 6,
+              "start": 5
+            },
+            "range16": {
+              "end": 6,
+              "start": 5
+            },
+            "raw": "a",
+            "type": "text"
+          }
+        ],
+        "marker": "__",
+        "range": {
+          "end": 8,
+          "start": 3
+        },
+        "range16": {
+          "end": 8,
+          "start": 3
+        },
+        "raw": "__a__",
+        "type": "strong"
+      },
+      {
+        "content": " single ",
+        "range": {
+          "end": 16,
+          "start": 8
+        },
+        "range16": {
+          "end": 16,
+          "start": 8
+        },
+        "raw": " single ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "word",
+            "range": {
+              "end": 22,
+              "start": 18
+            },
+            "range16": {
+              "end": 22,
+              "start": 18
+            },
+            "raw": "word",
+            "type": "text"
+          }
+        ],
+        "marker": "__",
+        "range": {
+          "end": 24,
+          "start": 16
+        },
+        "range16": {
+          "end": 24,
+          "start": 16
+        },
+        "raw": "__word__",
+        "type": "strong"
+      },
+      {
+        "content": " followed __b__y __a__nother",
+        "range": {
+          "end": 52,
+          "start": 24
+        },
+        "range16": {
+          "end": 52,
+          "start": 24
+        },
+        "raw": " followed __b__y __a__nother",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      12
+    ],
+    "profile": "atx-heading",
+    "text": "## Some markdown extensions",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Some markdown extensions",
+        "range": {
+          "end": 27,
+          "start": 3
+        },
+        "range16": {
+          "end": 27,
+          "start": 3
+        },
+        "raw": "Some markdown extensions",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      13
+    ],
+    "profile": "paragraph",
+    "text": "This is emoji :man:",
+    "tokens": [
+      {
+        "content": "This is emoji ",
+        "range": {
+          "end": 14,
+          "start": 0
+        },
+        "range16": {
+          "end": 14,
+          "start": 0
+        },
+        "raw": "This is emoji ",
+        "type": "text"
+      },
+      {
+        "content": "man",
+        "marker": ":",
+        "range": {
+          "end": 19,
+          "start": 14
+        },
+        "range16": {
+          "end": 19,
+          "start": 14
+        },
+        "raw": ":man:",
+        "type": "emoji"
+      }
+    ]
+  },
+  {
+    "path": [
+      14
+    ],
+    "profile": "paragraph",
+    "text": "This is inline math $a \\ne b$",
+    "tokens": [
+      {
+        "content": "This is inline math ",
+        "range": {
+          "end": 20,
+          "start": 0
+        },
+        "range16": {
+          "end": 20,
+          "start": 0
+        },
+        "raw": "This is inline math ",
+        "type": "text"
+      },
+      {
+        "content": "a \\ne b",
+        "marker": "$",
+        "range": {
+          "end": 29,
+          "start": 20
+        },
+        "range16": {
+          "end": 29,
+          "start": 20
+        },
+        "raw": "$a \\ne b$",
+        "type": "inline_math"
+      }
+    ]
+  },
+  {
+    "path": [
+      15
+    ],
+    "profile": "atx-heading",
+    "text": "## Paragraph",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "## ",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "## ",
+        "type": "header"
+      },
+      {
+        "content": "Paragraph",
+        "range": {
+          "end": 12,
+          "start": 3
+        },
+        "range16": {
+          "end": 12,
+          "start": 3
+        },
+        "raw": "Paragraph",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      16
+    ],
+    "profile": "paragraph",
+    "text": "A two trailing spaces and a new line  \nmakes a line break.",
+    "tokens": [
+      {
+        "content": "A two trailing spaces and a new line",
+        "range": {
+          "end": 36,
+          "start": 0
+        },
+        "range16": {
+          "end": 36,
+          "start": 0
+        },
+        "raw": "A two trailing spaces and a new line",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "leadingSpaces": "",
+        "lineBreak": "\n",
+        "marker": "  ",
+        "range": {
+          "end": 39,
+          "start": 36
+        },
+        "range16": {
+          "end": 39,
+          "start": 36
+        },
+        "raw": "  \n",
+        "type": "hard_line_break"
+      },
+      {
+        "content": "makes a line break.",
+        "range": {
+          "end": 58,
+          "start": 39
+        },
+        "range16": {
+          "end": 58,
+          "start": 39
+        },
+        "raw": "makes a line break.",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      17
+    ],
+    "profile": "paragraph",
+    "text": "Two new lines make a new paragraph.",
+    "tokens": [
+      {
+        "content": "Two new lines make a new paragraph.",
+        "range": {
+          "end": 35,
+          "start": 0
+        },
+        "range16": {
+          "end": 35,
+          "start": 0
+        },
+        "raw": "Two new lines make a new paragraph.",
+        "type": "text"
+      }
+    ]
+  }
+]

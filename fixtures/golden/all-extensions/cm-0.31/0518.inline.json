@@ -1,0 +1,73 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo [bar](/uri)](/uri)",
+    "tokens": [
+      {
+        "content": "[foo ",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "[foo ",
+        "type": "text"
+      },
+      {
+        "anchor": "bar",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "bar",
+            "range": {
+              "end": 9,
+              "start": 6
+            },
+            "range16": {
+              "end": 9,
+              "start": 6
+            },
+            "raw": "bar",
+            "type": "text"
+          }
+        ],
+        "href": "/uri",
+        "hrefAndTitle": "/uri",
+        "marker": "[",
+        "range": {
+          "end": 16,
+          "start": 5
+        },
+        "range16": {
+          "end": 16,
+          "start": 5
+        },
+        "raw": "[bar](/uri)",
+        "title": "",
+        "type": "link"
+      },
+      {
+        "content": "](/uri)",
+        "range": {
+          "end": 23,
+          "start": 16
+        },
+        "range16": {
+          "end": 23,
+          "start": 16
+        },
+        "raw": "](/uri)",
+        "type": "text"
+      }
+    ]
+  }
+]

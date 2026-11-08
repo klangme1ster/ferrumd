@@ -1,0 +1,22 @@
+[
+  {
+    "name": "paragraph",
+    "text": "i. one\nii. two\niii. three"
+  },
+  {
+    "name": "paragraph",
+    "text": "A. alpha\nB. beta"
+  },
+  {
+    "name": "paragraph",
+    "text": "a) lower\nb) next"
+  },
+  {
+    "name": "paragraph",
+    "text": "(1) paren\n(2) next"
+  },
+  {
+    "name": "paragraph",
+    "text": "IV. four\nV. five"
+  }
+]

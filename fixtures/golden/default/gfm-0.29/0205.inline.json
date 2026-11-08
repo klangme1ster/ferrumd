@@ -1,0 +1,50 @@
+[
+  {
+    "path": [
+      0,
+      0,
+      0
+    ],
+    "profile": "table-cell",
+    "text": "abc",
+    "tokens": [
+      {
+        "content": "abc",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "abc",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1
+    ],
+    "profile": "table-cell",
+    "text": "def",
+    "tokens": [
+      {
+        "content": "def",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "def",
+        "type": "text"
+      }
+    ]
+  }
+]

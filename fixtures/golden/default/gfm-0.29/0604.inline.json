@@ -1,0 +1,26 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<irc://foo.bar:2233/baz>",
+    "tokens": [
+      {
+        "href": "irc://foo.bar:2233/baz",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 24,
+          "start": 0
+        },
+        "range16": {
+          "end": 24,
+          "start": 0
+        },
+        "raw": "<irc://foo.bar:2233/baz>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

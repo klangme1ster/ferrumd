@@ -1,0 +1,32 @@
+[
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "---"
+    },
+    "text": "   Foo"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "-----"
+    },
+    "text": "  Foo"
+  },
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "  ==="
+    },
+    "text": "  Foo"
+  }
+]

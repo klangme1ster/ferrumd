@@ -1,0 +1,56 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo]",
+    "tokens": [
+      {
+        "content": "[foo]",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "[foo]",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[foo]: /f&ouml;&ouml; \"f&ouml;&ouml;\"",
+    "tokens": [
+      {
+        "backlash": "",
+        "href": "/f&ouml;&ouml;",
+        "label": "foo",
+        "leftBracket": "[",
+        "leftHrefMarker": "",
+        "leftTitleSpace": " ",
+        "range": {
+          "end": 37,
+          "start": 0
+        },
+        "range16": {
+          "end": 37,
+          "start": 0
+        },
+        "raw": "[foo]: /f&ouml;&ouml; \"f&ouml;&ouml;\"",
+        "rightBracket": "]: ",
+        "rightHrefMarker": "",
+        "rightTitleSpace": "",
+        "title": "f&ouml;&ouml;",
+        "titleMarker": "\"",
+        "type": "reference_definition"
+      }
+    ]
+  }
+]

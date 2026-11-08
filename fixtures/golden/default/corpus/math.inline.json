@@ -1,0 +1,312 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Inline $a^2+b^2=c^2$ and gfm $`x_1`$ and single \\(y\\) and double \\\\(z\\\\).",
+    "tokens": [
+      {
+        "content": "Inline ",
+        "range": {
+          "end": 7,
+          "start": 0
+        },
+        "range16": {
+          "end": 7,
+          "start": 0
+        },
+        "raw": "Inline ",
+        "type": "text"
+      },
+      {
+        "content": "a^2+b^2=c^2",
+        "marker": "$",
+        "range": {
+          "end": 20,
+          "start": 7
+        },
+        "range16": {
+          "end": 20,
+          "start": 7
+        },
+        "raw": "$a^2+b^2=c^2$",
+        "type": "inline_math"
+      },
+      {
+        "content": " and gfm ",
+        "range": {
+          "end": 29,
+          "start": 20
+        },
+        "range16": {
+          "end": 29,
+          "start": 20
+        },
+        "raw": " and gfm ",
+        "type": "text"
+      },
+      {
+        "content": "`x_1`",
+        "marker": "$",
+        "range": {
+          "end": 36,
+          "start": 29
+        },
+        "range16": {
+          "end": 36,
+          "start": 29
+        },
+        "raw": "$`x_1`$",
+        "type": "inline_math"
+      },
+      {
+        "content": " and single ",
+        "range": {
+          "end": 48,
+          "start": 36
+        },
+        "range16": {
+          "end": 48,
+          "start": 36
+        },
+        "raw": " and single ",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 49,
+          "start": 48
+        },
+        "range16": {
+          "end": 49,
+          "start": 48
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "(y",
+        "range": {
+          "end": 51,
+          "start": 49
+        },
+        "range16": {
+          "end": 51,
+          "start": 49
+        },
+        "raw": "(y",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 52,
+          "start": 51
+        },
+        "range16": {
+          "end": 52,
+          "start": 51
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": ") and double ",
+        "range": {
+          "end": 65,
+          "start": 52
+        },
+        "range16": {
+          "end": 65,
+          "start": 52
+        },
+        "raw": ") and double ",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 66,
+          "start": 65
+        },
+        "range16": {
+          "end": 66,
+          "start": 65
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "\\(z",
+        "range": {
+          "end": 69,
+          "start": 66
+        },
+        "range16": {
+          "end": 69,
+          "start": 66
+        },
+        "raw": "\\(z",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 70,
+          "start": 69
+        },
+        "range16": {
+          "end": 70,
+          "start": 69
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "\\).",
+        "range": {
+          "end": 73,
+          "start": 70
+        },
+        "range16": {
+          "end": 73,
+          "start": 70
+        },
+        "raw": "\\).",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      3
+    ],
+    "profile": "paragraph",
+    "text": "\\[\nS = \\sum_i i\n\\]",
+    "tokens": [
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "[",
+        "range": {
+          "end": 2,
+          "start": 1
+        },
+        "range16": {
+          "end": 2,
+          "start": 1
+        },
+        "raw": "[",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 3,
+          "start": 2
+        },
+        "range16": {
+          "end": 3,
+          "start": 2
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "S = \\sum_i i",
+        "range": {
+          "end": 15,
+          "start": 3
+        },
+        "range16": {
+          "end": 15,
+          "start": 3
+        },
+        "raw": "S = \\sum_i i",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 16,
+          "start": 15
+        },
+        "range16": {
+          "end": 16,
+          "start": 15
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 17,
+          "start": 16
+        },
+        "range16": {
+          "end": 17,
+          "start": 16
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "]",
+        "range": {
+          "end": 18,
+          "start": 17
+        },
+        "range16": {
+          "end": 18,
+          "start": 17
+        },
+        "raw": "]",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      4
+    ],
+    "profile": "paragraph",
+    "text": "Cost is $5 and $10.",
+    "tokens": [
+      {
+        "content": "Cost is $5 and $10.",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "Cost is $5 and $10.",
+        "type": "text"
+      }
+    ]
+  }
+]

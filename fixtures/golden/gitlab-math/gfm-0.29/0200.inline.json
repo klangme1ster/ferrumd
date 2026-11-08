@@ -1,0 +1,148 @@
+[
+  {
+    "path": [
+      0,
+      0,
+      0
+    ],
+    "profile": "table-cell",
+    "text": "f|oo",
+    "tokens": [
+      {
+        "content": "f|oo",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "f|oo",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      1,
+      0
+    ],
+    "profile": "table-cell",
+    "text": "b `|` az",
+    "tokens": [
+      {
+        "content": "b ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "b ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "content": "|",
+        "contentRange": {
+          "end": 4,
+          "start": 3
+        },
+        "marker": "`",
+        "range": {
+          "end": 5,
+          "start": 2
+        },
+        "range16": {
+          "end": 5,
+          "start": 2
+        },
+        "raw": "`|`",
+        "type": "inline_code"
+      },
+      {
+        "content": " az",
+        "range": {
+          "end": 8,
+          "start": 5
+        },
+        "range16": {
+          "end": 8,
+          "start": 5
+        },
+        "raw": " az",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      2,
+      0
+    ],
+    "profile": "table-cell",
+    "text": "b **|** im",
+    "tokens": [
+      {
+        "content": "b ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "b ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "|",
+            "range": {
+              "end": 5,
+              "start": 4
+            },
+            "range16": {
+              "end": 5,
+              "start": 4
+            },
+            "raw": "|",
+            "type": "text"
+          }
+        ],
+        "marker": "**",
+        "range": {
+          "end": 7,
+          "start": 2
+        },
+        "range16": {
+          "end": 7,
+          "start": 2
+        },
+        "raw": "**|**",
+        "type": "strong"
+      },
+      {
+        "content": " im",
+        "range": {
+          "end": 10,
+          "start": 7
+        },
+        "range16": {
+          "end": 10,
+          "start": 7
+        },
+        "raw": " im",
+        "type": "text"
+      }
+    ]
+  }
+]

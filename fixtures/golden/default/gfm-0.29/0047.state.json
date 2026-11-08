@@ -1,0 +1,17 @@
+[
+  {
+    "name": "thematic-break",
+    "text": "****"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## foo"
+  },
+  {
+    "name": "thematic-break",
+    "text": "****"
+  }
+]

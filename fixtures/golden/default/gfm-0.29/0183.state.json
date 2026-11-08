@@ -1,0 +1,22 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# [Foo]"
+  },
+  {
+    "name": "paragraph",
+    "text": "[foo]: /url"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "bar"
+      }
+    ],
+    "name": "block-quote"
+  }
+]

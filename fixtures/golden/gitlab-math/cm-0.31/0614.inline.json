@@ -1,0 +1,45 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<a/><b2/>",
+    "tokens": [
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<a/>",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "<a/>",
+        "tag": "a",
+        "type": "html_tag"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<b2/>",
+        "range": {
+          "end": 9,
+          "start": 4
+        },
+        "range16": {
+          "end": 9,
+          "start": 4
+        },
+        "raw": "<b2/>",
+        "tag": "b2",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "_foo _bar_ baz_",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "foo ",
+            "range": {
+              "end": 5,
+              "start": 1
+            },
+            "range16": {
+              "end": 5,
+              "start": 1
+            },
+            "raw": "foo ",
+            "type": "text"
+          },
+          {
+            "backlash": "",
+            "children": [
+              {
+                "content": "bar",
+                "range": {
+                  "end": 9,
+                  "start": 6
+                },
+                "range16": {
+                  "end": 9,
+                  "start": 6
+                },
+                "raw": "bar",
+                "type": "text"
+              }
+            ],
+            "marker": "_",
+            "range": {
+              "end": 10,
+              "start": 5
+            },
+            "range16": {
+              "end": 10,
+              "start": 5
+            },
+            "raw": "_bar_",
+            "type": "em"
+          },
+          {
+            "content": " baz",
+            "range": {
+              "end": 14,
+              "start": 10
+            },
+            "range16": {
+              "end": 14,
+              "start": 10
+            },
+            "raw": " baz",
+            "type": "text"
+          }
+        ],
+        "marker": "_",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "_foo _bar_ baz_",
+        "type": "em"
+      }
+    ]
+  }
+]

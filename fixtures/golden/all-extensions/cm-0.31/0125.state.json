@@ -1,0 +1,12 @@
+[
+  {
+    "meta": {
+      "fenceChar": "~",
+      "fenceLength": 4,
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "aaa\n~~~"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "name": "paragraph",
+    "text": "A paragraph\nwith two lines."
+  },
+  {
+    "meta": {
+      "lang": "",
+      "type": "indented"
+    },
+    "name": "code-block",
+    "text": "indented code"
+  },
+  {
+    "children": [
+      {
+        "name": "paragraph",
+        "text": "A block quote."
+      }
+    ],
+    "name": "block-quote"
+  }
+]

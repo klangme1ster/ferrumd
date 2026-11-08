@@ -1,0 +1,47 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo *bar](baz*)",
+    "tokens": [
+      {
+        "anchor": "foo *bar",
+        "backlash": {
+          "first": "",
+          "second": ""
+        },
+        "children": [
+          {
+            "content": "foo *bar",
+            "range": {
+              "end": 9,
+              "start": 1
+            },
+            "range16": {
+              "end": 9,
+              "start": 1
+            },
+            "raw": "foo *bar",
+            "type": "text"
+          }
+        ],
+        "href": "baz*",
+        "hrefAndTitle": "baz*",
+        "marker": "[",
+        "range": {
+          "end": 16,
+          "start": 0
+        },
+        "range16": {
+          "end": 16,
+          "start": 0
+        },
+        "raw": "[foo *bar](baz*)",
+        "title": "",
+        "type": "link"
+      }
+    ]
+  }
+]

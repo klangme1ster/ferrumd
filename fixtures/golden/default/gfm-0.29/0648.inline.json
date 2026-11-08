@@ -1,0 +1,41 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo <![CDATA[>&<]]>",
+    "tokens": [
+      {
+        "content": "foo ",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "foo ",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "cdata",
+        "openTag": "<![CDATA[>&<]]>",
+        "range": {
+          "end": 19,
+          "start": 4
+        },
+        "range16": {
+          "end": 19,
+          "start": 4
+        },
+        "raw": "<![CDATA[>&<]]>",
+        "tag": "<!---->",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

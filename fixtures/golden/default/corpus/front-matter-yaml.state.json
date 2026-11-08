@@ -1,0 +1,17 @@
+[
+  {
+    "meta": {
+      "lang": "yaml",
+      "style": "-"
+    },
+    "name": "frontmatter",
+    "text": "title: Hello\ntags: [a, b]"
+  },
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Body"
+  }
+]

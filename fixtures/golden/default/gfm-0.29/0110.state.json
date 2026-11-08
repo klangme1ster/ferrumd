@@ -1,0 +1,19 @@
+[
+  {
+    "name": "paragraph",
+    "text": "foo"
+  },
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "bar"
+  },
+  {
+    "name": "paragraph",
+    "text": "baz"
+  }
+]

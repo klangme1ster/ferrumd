@@ -1,0 +1,38 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "&#9;foo",
+    "tokens": [
+      {
+        "content": "\t",
+        "escapeCharacter": "&#9;",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "&#9;",
+        "type": "html_escape"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 7,
+          "start": 4
+        },
+        "range16": {
+          "end": 7,
+          "start": 4
+        },
+        "raw": "foo",
+        "type": "text"
+      }
+    ]
+  }
+]

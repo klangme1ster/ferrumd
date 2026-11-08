@@ -1,0 +1,21 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# plantuml"
+  },
+  {
+    "meta": {
+      "lang": "yaml",
+      "type": "plantuml"
+    },
+    "name": "diagram",
+    "text": "@startuml\nAlice -> Bob: hi\n@enduml"
+  },
+  {
+    "name": "paragraph",
+    "text": "after"
+  }
+]

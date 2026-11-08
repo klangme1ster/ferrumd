@@ -1,0 +1,25 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "http://example.com",
+    "tokens": [
+      {
+        "linkType": "url",
+        "range": {
+          "end": 18,
+          "start": 0
+        },
+        "range16": {
+          "end": 18,
+          "start": 0
+        },
+        "raw": "http://example.com",
+        "type": "auto_link_extension",
+        "url": "http://example.com"
+      }
+    ]
+  }
+]

@@ -1,0 +1,100 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Visit www.commonmark.org.",
+    "tokens": [
+      {
+        "content": "Visit ",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "Visit ",
+        "type": "text"
+      },
+      {
+        "linkType": "www",
+        "range": {
+          "end": 24,
+          "start": 6
+        },
+        "range16": {
+          "end": 24,
+          "start": 6
+        },
+        "raw": "www.commonmark.org",
+        "type": "auto_link_extension",
+        "www": "www.commonmark.org"
+      },
+      {
+        "content": ".",
+        "range": {
+          "end": 25,
+          "start": 24
+        },
+        "range16": {
+          "end": 25,
+          "start": 24
+        },
+        "raw": ".",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "Visit www.commonmark.org/a.b.",
+    "tokens": [
+      {
+        "content": "Visit ",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "Visit ",
+        "type": "text"
+      },
+      {
+        "linkType": "www",
+        "range": {
+          "end": 28,
+          "start": 6
+        },
+        "range16": {
+          "end": 28,
+          "start": 6
+        },
+        "raw": "www.commonmark.org/a.b",
+        "type": "auto_link_extension",
+        "www": "www.commonmark.org/a.b"
+      },
+      {
+        "content": ".",
+        "range": {
+          "end": 29,
+          "start": 28
+        },
+        "range16": {
+          "end": 29,
+          "start": 28
+        },
+        "raw": ".",
+        "type": "text"
+      }
+    ]
+  }
+]

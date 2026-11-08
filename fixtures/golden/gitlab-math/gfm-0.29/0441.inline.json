@@ -1,0 +1,138 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "**foo *bar **baz**\nbim* bop**",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "foo ",
+            "range": {
+              "end": 6,
+              "start": 2
+            },
+            "range16": {
+              "end": 6,
+              "start": 2
+            },
+            "raw": "foo ",
+            "type": "text"
+          },
+          {
+            "backlash": "",
+            "children": [
+              {
+                "content": "bar ",
+                "range": {
+                  "end": 11,
+                  "start": 7
+                },
+                "range16": {
+                  "end": 11,
+                  "start": 7
+                },
+                "raw": "bar ",
+                "type": "text"
+              },
+              {
+                "backlash": "",
+                "children": [
+                  {
+                    "content": "baz",
+                    "range": {
+                      "end": 16,
+                      "start": 13
+                    },
+                    "range16": {
+                      "end": 16,
+                      "start": 13
+                    },
+                    "raw": "baz",
+                    "type": "text"
+                  }
+                ],
+                "marker": "**",
+                "range": {
+                  "end": 18,
+                  "start": 11
+                },
+                "range16": {
+                  "end": 18,
+                  "start": 11
+                },
+                "raw": "**baz**",
+                "type": "strong"
+              },
+              {
+                "isAtEnd": false,
+                "lineBreak": "\n",
+                "range": {
+                  "end": 19,
+                  "start": 18
+                },
+                "range16": {
+                  "end": 19,
+                  "start": 18
+                },
+                "raw": "\n",
+                "type": "soft_line_break"
+              },
+              {
+                "content": "bim",
+                "range": {
+                  "end": 22,
+                  "start": 19
+                },
+                "range16": {
+                  "end": 22,
+                  "start": 19
+                },
+                "raw": "bim",
+                "type": "text"
+              }
+            ],
+            "marker": "*",
+            "range": {
+              "end": 23,
+              "start": 6
+            },
+            "range16": {
+              "end": 23,
+              "start": 6
+            },
+            "raw": "*bar **baz**\nbim*",
+            "type": "em"
+          },
+          {
+            "content": " bop",
+            "range": {
+              "end": 27,
+              "start": 23
+            },
+            "range16": {
+              "end": 27,
+              "start": 23
+            },
+            "raw": " bop",
+            "type": "text"
+          }
+        ],
+        "marker": "**",
+        "range": {
+          "end": 29,
+          "start": 0
+        },
+        "range16": {
+          "end": 29,
+          "start": 0
+        },
+        "raw": "**foo *bar **baz**\nbim* bop**",
+        "type": "strong"
+      }
+    ]
+  }
+]

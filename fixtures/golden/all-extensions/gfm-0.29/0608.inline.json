@@ -1,0 +1,26 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<http://../>",
+    "tokens": [
+      {
+        "href": "http://../",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 12,
+          "start": 0
+        },
+        "range16": {
+          "end": 12,
+          "start": 0
+        },
+        "raw": "<http://../>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

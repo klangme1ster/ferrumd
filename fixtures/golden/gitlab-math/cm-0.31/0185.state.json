@@ -1,0 +1,10 @@
+[
+  {
+    "name": "paragraph",
+    "text": "Foo"
+  },
+  {
+    "name": "html-block",
+    "text": "<div>\nbar\n</div>"
+  }
+]

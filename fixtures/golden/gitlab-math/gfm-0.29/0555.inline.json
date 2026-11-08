@@ -1,0 +1,46 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo][ref[bar]]",
+    "tokens": [
+      {
+        "content": "[foo][ref[bar]]",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "[foo][ref[bar]]",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[ref[bar]]: /uri",
+    "tokens": [
+      {
+        "content": "[ref[bar]]: /uri",
+        "range": {
+          "end": 16,
+          "start": 0
+        },
+        "range16": {
+          "end": 16,
+          "start": 0
+        },
+        "raw": "[ref[bar]]: /uri",
+        "type": "text"
+      }
+    ]
+  }
+]

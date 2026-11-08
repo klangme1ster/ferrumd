@@ -1,0 +1,121 @@
+[
+  {
+    "path": [
+      0,
+      0,
+      0
+    ],
+    "profile": "table-cell",
+    "text": "abc",
+    "tokens": [
+      {
+        "content": "abc",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "abc",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1
+    ],
+    "profile": "table-cell",
+    "text": "def",
+    "tokens": [
+      {
+        "content": "def",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "def",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      1,
+      0
+    ],
+    "profile": "table-cell",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      1,
+      1
+    ],
+    "profile": "table-cell",
+    "text": "baz",
+    "tokens": [
+      {
+        "content": "baz",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "baz",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bar",
+    "tokens": [
+      {
+        "content": "bar",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "bar",
+        "type": "text"
+      }
+    ]
+  }
+]

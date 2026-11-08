@@ -1,0 +1,25 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "www.commonmark.org",
+    "tokens": [
+      {
+        "linkType": "www",
+        "range": {
+          "end": 18,
+          "start": 0
+        },
+        "range16": {
+          "end": 18,
+          "start": 0
+        },
+        "raw": "www.commonmark.org",
+        "type": "auto_link_extension",
+        "www": "www.commonmark.org"
+      }
+    ]
+  }
+]

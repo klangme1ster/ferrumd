@@ -1,0 +1,21 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# vega-lite"
+  },
+  {
+    "meta": {
+      "lang": "json",
+      "type": "vega-lite"
+    },
+    "name": "diagram",
+    "text": "{\"mark\":\"bar\",\"data\":{\"values\":[{\"a\":1}]}}"
+  },
+  {
+    "name": "paragraph",
+    "text": "after"
+  }
+]

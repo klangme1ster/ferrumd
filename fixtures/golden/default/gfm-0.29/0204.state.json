@@ -1,0 +1,64 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "abc"
+          },
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "def"
+          }
+        ],
+        "name": "table.row"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "bar"
+          },
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": ""
+          }
+        ],
+        "name": "table.row"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "bar"
+          },
+          {
+            "meta": {
+              "align": "none"
+            },
+            "name": "table.cell",
+            "text": "baz"
+          }
+        ],
+        "name": "table.row"
+      }
+    ],
+    "name": "table"
+  }
+]

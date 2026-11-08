@@ -1,0 +1,1264 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Lists"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "an asterisk starts an unordered list"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "and this is another item in the list"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "and this is another item in the list"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "*"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "paragraph",
+    "text": "To start an ordered list, write this:"
+  },
+  {
+    "name": "html-block",
+    "text": "<!-- Strange indentation -->"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this starts a list *with* numbers"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this will show as number \"2\""
+          }
+        ],
+        "meta": {
+          "orderMarker": "2."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this will show as number \"3.\""
+          }
+        ],
+        "meta": {
+          "orderMarker": "3."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "any number, +, -, or * will keep the list going."
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "just indent by 4 spaces (or tab) to make a sub-list"
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "name": "paragraph",
+                            "text": "keep indenting for more sub lists"
+                          }
+                        ],
+                        "meta": {
+                          "orderMarker": "1."
+                        },
+                        "name": "list-item"
+                      }
+                    ],
+                    "meta": {
+                      "delimiter": ".",
+                      "loose": false,
+                      "sourceMarkers": [
+                        "1."
+                      ],
+                      "start": 1
+                    },
+                    "name": "order-list"
+                  }
+                ],
+                "name": "list-item"
+              },
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "here i'm back to the second level"
+                  }
+                ],
+                "name": "list-item"
+              }
+            ],
+            "meta": {
+              "loose": true,
+              "marker": "*"
+            },
+            "name": "bullet-list"
+          }
+        ],
+        "meta": {
+          "orderMarker": "4."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": true,
+      "sourceMarkers": [
+        "1.",
+        "2.",
+        "3.",
+        "4."
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this starts a list *with* numbers"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1)"
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this will show as number \"2\""
+          }
+        ],
+        "meta": {
+          "orderMarker": "2)"
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "this will show as number \"3\""
+          }
+        ],
+        "meta": {
+          "orderMarker": "3)"
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ")",
+      "loose": false,
+      "sourceMarkers": [
+        "1)",
+        "2)",
+        "3)"
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "bar"
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "name": "paragraph",
+                            "text": "baz"
+                          },
+                          {
+                            "children": [
+                              {
+                                "children": [
+                                  {
+                                    "name": "paragraph",
+                                    "text": "boo"
+                                  }
+                                ],
+                                "name": "list-item"
+                              }
+                            ],
+                            "meta": {
+                              "loose": false,
+                              "marker": "-"
+                            },
+                            "name": "bullet-list"
+                          }
+                        ],
+                        "name": "list-item"
+                      }
+                    ],
+                    "meta": {
+                      "loose": false,
+                      "marker": "-"
+                    },
+                    "name": "bullet-list"
+                  }
+                ],
+                "name": "list-item"
+              }
+            ],
+            "meta": {
+              "loose": false,
+              "marker": "-"
+            },
+            "name": "bullet-list"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "a"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "b"
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "name": "paragraph",
+                            "text": "c"
+                          },
+                          {
+                            "children": [
+                              {
+                                "children": [
+                                  {
+                                    "name": "paragraph",
+                                    "text": "d"
+                                  },
+                                  {
+                                    "children": [
+                                      {
+                                        "children": [
+                                          {
+                                            "name": "paragraph",
+                                            "text": "e"
+                                          }
+                                        ],
+                                        "name": "list-item"
+                                      }
+                                    ],
+                                    "meta": {
+                                      "loose": false,
+                                      "marker": "-"
+                                    },
+                                    "name": "bullet-list"
+                                  }
+                                ],
+                                "name": "list-item"
+                              },
+                              {
+                                "children": [
+                                  {
+                                    "name": "paragraph",
+                                    "text": "f"
+                                  }
+                                ],
+                                "name": "list-item"
+                              }
+                            ],
+                            "meta": {
+                              "loose": false,
+                              "marker": "-"
+                            },
+                            "name": "bullet-list"
+                          }
+                        ],
+                        "name": "list-item"
+                      },
+                      {
+                        "children": [
+                          {
+                            "name": "paragraph",
+                            "text": "g"
+                          }
+                        ],
+                        "name": "list-item"
+                      }
+                    ],
+                    "meta": {
+                      "loose": false,
+                      "marker": "-"
+                    },
+                    "name": "bullet-list"
+                  }
+                ],
+                "name": "list-item"
+              },
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "h"
+                  }
+                ],
+                "name": "list-item"
+              }
+            ],
+            "meta": {
+              "loose": false,
+              "marker": "-"
+            },
+            "name": "bullet-list"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "i"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": ""
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "name": "paragraph",
+    "text": "**TODO:** Empty comments should not be displayed as HTML in preview mode because they may be used to separate consecutive lists of the same type (CM Example 270)."
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "html-block",
+    "text": "<!-- -->"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bim"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "name": "paragraph",
+    "text": "-one"
+  },
+  {
+    "name": "paragraph",
+    "text": "2.two"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "+"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foobar"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "qux"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "*"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "meta": {
+          "orderMarker": "2."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": false,
+      "sourceMarkers": [
+        "1.",
+        "2."
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "meta": {
+          "orderMarker": "4)"
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ")",
+      "loose": false,
+      "sourceMarkers": [
+        "4)"
+      ],
+      "start": 4
+    },
+    "name": "order-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "meta": {
+          "orderMarker": "2."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": false,
+      "sourceMarkers": [
+        "1.",
+        "2."
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1)"
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ")",
+      "loose": false,
+      "sourceMarkers": [
+        "1)"
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foobar"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "+"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foobar"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "*"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foobar"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "*"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "qux"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "quux"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "+"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foobar"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "meta": {
+          "orderMarker": "2."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": false,
+      "sourceMarkers": [
+        "1.",
+        "2."
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "meta": {
+          "orderMarker": "2."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": false,
+      "sourceMarkers": [
+        "1.",
+        "2."
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foobar"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1."
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "meta": {
+          "orderMarker": "2."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": false,
+      "sourceMarkers": [
+        "1.",
+        "2."
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foobar"
+          }
+        ],
+        "meta": {
+          "orderMarker": "1)"
+        },
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "baz"
+          }
+        ],
+        "meta": {
+          "orderMarker": "2)"
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ")",
+      "loose": false,
+      "sourceMarkers": [
+        "1)",
+        "2)"
+      ],
+      "start": 1
+    },
+    "name": "order-list"
+  },
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "foo"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": ""
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "bar"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": false,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Failing Tests"
+  },
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "1. this starts a list *with* numbers\n+  this will show as number \"2\"\n*  this will show as number \"3.\"\n9. any number, +, -, or * will keep the list going.\n    * just indent by 4 spaces (or tab) to make a sub-list\n        1. keep indenting for more sub lists\n    * here i'm back to the second level"
+  },
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "1. this starts a list *with* numbers\n+  this will show as number \"2\"\n*  this will show as number \"3.\"\n9. any number, +, -, or * will keep the list going.\n  * just indent by 2 spaces to make a sub-list\n    1. keep indenting for more sub lists\n  * here i'm back to the second level"
+  },
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "CommonMark Example 266\n\nFoo\n- bar\n- baz"
+  },
+  {
+    "name": "paragraph",
+    "text": "Issue `-` is replaced by `- `:"
+  },
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "- foo\n-\n- bar"
+  }
+]

@@ -1,0 +1,104 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# Links"
+  },
+  {
+    "name": "paragraph",
+    "text": "[title](http://127.0.0.1)"
+  },
+  {
+    "name": "paragraph",
+    "text": "[title with spaces](https://localhost)"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "[title](http://127.0.0.1)"
+          }
+        ],
+        "name": "list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "[title with spaces](https://localhost)"
+          }
+        ],
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "loose": true,
+      "marker": "-"
+    },
+    "name": "bullet-list"
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "[title](http://127.0.0.1)"
+          }
+        ],
+        "meta": {
+          "checked": false
+        },
+        "name": "task-list-item"
+      },
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "[title with spaces](https://localhost)"
+          }
+        ],
+        "meta": {
+          "checked": true
+        },
+        "name": "task-list-item"
+      }
+    ],
+    "meta": {
+      "loose": true,
+      "marker": "-"
+    },
+    "name": "task-list"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "atx-heading",
+    "text": "## Reference Links"
+  },
+  {
+    "name": "paragraph",
+    "text": "You can also put the [link URL][1] below the current paragraph like [this][2]."
+  },
+  {
+    "name": "paragraph",
+    "text": "[1]: http://url.local"
+  },
+  {
+    "name": "paragraph",
+    "text": "[2]: http://another.url"
+  },
+  {
+    "name": "paragraph",
+    "text": "Or you can use a [shortcut][] reference, which links the text \"shortcut\" to the link named \"[shortcut]\" on the next paragraph."
+  },
+  {
+    "name": "paragraph",
+    "text": "[shortcut]: http://goes/with/the/link/name/text"
+  }
+]

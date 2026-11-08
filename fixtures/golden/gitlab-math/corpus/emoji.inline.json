@@ -1,0 +1,198 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# Emoji 🎉",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "Emoji 🎉",
+        "range": {
+          "end": 10,
+          "start": 2
+        },
+        "range16": {
+          "end": 10,
+          "start": 2
+        },
+        "raw": "Emoji 🎉",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "Family 👨‍👩‍👧‍👦 flag 🇩🇪 skin 👍🏽 keycap 1️⃣ :smile: :+1:",
+    "tokens": [
+      {
+        "content": "Family 👨‍👩‍👧‍👦 flag 🇩🇪 skin 👍🏽 keycap 1️⃣ ",
+        "range": {
+          "end": 50,
+          "start": 0
+        },
+        "range16": {
+          "end": 50,
+          "start": 0
+        },
+        "raw": "Family 👨‍👩‍👧‍👦 flag 🇩🇪 skin 👍🏽 keycap 1️⃣ ",
+        "type": "text"
+      },
+      {
+        "content": "smile",
+        "marker": ":",
+        "range": {
+          "end": 57,
+          "start": 50
+        },
+        "range16": {
+          "end": 57,
+          "start": 50
+        },
+        "raw": ":smile:",
+        "type": "emoji"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 58,
+          "start": 57
+        },
+        "range16": {
+          "end": 58,
+          "start": 57
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "+1",
+        "marker": ":",
+        "range": {
+          "end": 62,
+          "start": 58
+        },
+        "range16": {
+          "end": 62,
+          "start": 58
+        },
+        "raw": ":+1:",
+        "type": "emoji"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      0,
+      0
+    ],
+    "profile": "table-cell",
+    "text": "😀",
+    "tokens": [
+      {
+        "content": "😀",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "😀",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      0,
+      1
+    ],
+    "profile": "table-cell",
+    "text": "b",
+    "tokens": [
+      {
+        "content": "b",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "b",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      1,
+      0
+    ],
+    "profile": "table-cell",
+    "text": "🚀",
+    "tokens": [
+      {
+        "content": "🚀",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "🚀",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      2,
+      1,
+      1
+    ],
+    "profile": "table-cell",
+    "text": "✅",
+    "tokens": [
+      {
+        "content": "✅",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "✅",
+        "type": "text"
+      }
+    ]
+  }
+]

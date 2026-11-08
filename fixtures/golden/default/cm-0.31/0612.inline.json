@@ -1,0 +1,25 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo@bar.example.com",
+    "tokens": [
+      {
+        "email": "foo@bar.example.com",
+        "linkType": "email",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "foo@bar.example.com",
+        "type": "auto_link_extension"
+      }
+    ]
+  }
+]

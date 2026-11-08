@@ -1,0 +1,30 @@
+[
+  {
+    "name": "thematic-break",
+    "text": "---"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "---"
+    },
+    "text": "Foo"
+  },
+  {
+    "meta": {
+      "level": 2
+    },
+    "name": "setext-heading",
+    "syntax": {
+      "underline": "---"
+    },
+    "text": "Bar"
+  },
+  {
+    "name": "paragraph",
+    "text": "Baz"
+  }
+]

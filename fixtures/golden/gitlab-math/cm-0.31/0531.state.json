@@ -1,0 +1,10 @@
+[
+  {
+    "name": "paragraph",
+    "text": "[![moon](moon.jpg)][ref]"
+  },
+  {
+    "name": "paragraph",
+    "text": "[ref]: /uri"
+  }
+]

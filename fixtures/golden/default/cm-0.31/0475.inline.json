@@ -1,0 +1,45 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "*<img src=\"foo\" title=\"*\"/>",
+    "tokens": [
+      {
+        "content": "*",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "*",
+        "type": "text"
+      },
+      {
+        "attrs": {
+          "alt": "",
+          "src": "foo",
+          "title": "*"
+        },
+        "children": [],
+        "kind": "tag",
+        "openTag": "<img src=\"foo\" title=\"*\"/>",
+        "range": {
+          "end": 27,
+          "start": 1
+        },
+        "range16": {
+          "end": 27,
+          "start": 1
+        },
+        "raw": "<img src=\"foo\" title=\"*\"/>",
+        "tag": "img",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "name": "paragraph",
+            "text": "ok"
+          }
+        ],
+        "meta": {
+          "orderMarker": "123456789."
+        },
+        "name": "list-item"
+      }
+    ],
+    "meta": {
+      "delimiter": ".",
+      "loose": false,
+      "sourceMarkers": [
+        "123456789."
+      ],
+      "start": 123456789
+    },
+    "name": "order-list"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "html-block",
+    "text": "<DIV CLASS=\"foo\">"
+  },
+  {
+    "name": "paragraph",
+    "text": "*Markdown*"
+  },
+  {
+    "name": "html-block",
+    "text": "</DIV>"
+  }
+]

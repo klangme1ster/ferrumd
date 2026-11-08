@@ -1,0 +1,65 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "### foo ###     ",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "### ",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "### ",
+        "type": "header"
+      },
+      {
+        "content": "foo",
+        "range": {
+          "end": 7,
+          "start": 4
+        },
+        "range16": {
+          "end": 7,
+          "start": 4
+        },
+        "raw": "foo",
+        "type": "text"
+      },
+      {
+        "marker": " ###",
+        "range": {
+          "end": 11,
+          "start": 7
+        },
+        "range16": {
+          "end": 11,
+          "start": 7
+        },
+        "raw": " ###",
+        "type": "tail_header"
+      },
+      {
+        "content": "",
+        "range": {
+          "end": 16,
+          "start": 11
+        },
+        "range16": {
+          "end": 16,
+          "start": 11
+        },
+        "raw": "     ",
+        "type": "text"
+      }
+    ]
+  }
+]

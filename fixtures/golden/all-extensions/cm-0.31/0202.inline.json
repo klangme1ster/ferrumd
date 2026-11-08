@@ -1,0 +1,100 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[foo]: /url\\bar\\*baz \"foo\\\"bar\\baz\"",
+    "tokens": [
+      {
+        "content": "[foo]: /url\\bar",
+        "range": {
+          "end": 15,
+          "start": 0
+        },
+        "range16": {
+          "end": 15,
+          "start": 0
+        },
+        "raw": "[foo]: /url\\bar",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 16,
+          "start": 15
+        },
+        "range16": {
+          "end": 16,
+          "start": 15
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "*baz \"foo",
+        "range": {
+          "end": 25,
+          "start": 16
+        },
+        "range16": {
+          "end": 25,
+          "start": 16
+        },
+        "raw": "*baz \"foo",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 26,
+          "start": 25
+        },
+        "range16": {
+          "end": 26,
+          "start": 25
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "\"bar\\baz\"",
+        "range": {
+          "end": 35,
+          "start": 26
+        },
+        "range16": {
+          "end": 35,
+          "start": 26
+        },
+        "raw": "\"bar\\baz\"",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "[foo]",
+    "tokens": [
+      {
+        "content": "[foo]",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "[foo]",
+        "type": "text"
+      }
+    ]
+  }
+]

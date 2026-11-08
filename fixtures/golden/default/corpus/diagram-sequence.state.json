@@ -1,0 +1,21 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# sequence"
+  },
+  {
+    "meta": {
+      "lang": "yaml",
+      "type": "sequence"
+    },
+    "name": "diagram",
+    "text": "Alice->Bob: Hello\nBob-->Alice: Hi"
+  },
+  {
+    "name": "paragraph",
+    "text": "after"
+  }
+]

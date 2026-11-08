@@ -1,0 +1,26 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<MAILTO:FOO@BAR.BAZ>",
+    "tokens": [
+      {
+        "href": "MAILTO:FOO@BAR.BAZ",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 20,
+          "start": 0
+        },
+        "range16": {
+          "end": 20,
+          "start": 0
+        },
+        "raw": "<MAILTO:FOO@BAR.BAZ>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

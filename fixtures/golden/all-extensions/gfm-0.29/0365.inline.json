@@ -1,0 +1,66 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "5*6*78",
+    "tokens": [
+      {
+        "content": "5",
+        "range": {
+          "end": 1,
+          "start": 0
+        },
+        "range16": {
+          "end": 1,
+          "start": 0
+        },
+        "raw": "5",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "6",
+            "range": {
+              "end": 3,
+              "start": 2
+            },
+            "range16": {
+              "end": 3,
+              "start": 2
+            },
+            "raw": "6",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 4,
+          "start": 1
+        },
+        "range16": {
+          "end": 4,
+          "start": 1
+        },
+        "raw": "*6*",
+        "type": "em"
+      },
+      {
+        "content": "78",
+        "range": {
+          "end": 6,
+          "start": 4
+        },
+        "range16": {
+          "end": 6,
+          "start": 4
+        },
+        "raw": "78",
+        "type": "text"
+      }
+    ]
+  }
+]

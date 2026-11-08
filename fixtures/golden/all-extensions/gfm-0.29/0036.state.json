@@ -1,0 +1,9 @@
+[
+  {
+    "meta": {
+      "level": 1
+    },
+    "name": "atx-heading",
+    "text": "# foo *bar* \\*baz\\*"
+  }
+]

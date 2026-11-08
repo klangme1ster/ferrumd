@@ -1,0 +1,422 @@
+[
+  {
+    "path": [
+      0,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "l1",
+    "tokens": [
+      {
+        "content": "l1",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "l1",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "l2",
+    "tokens": [
+      {
+        "content": "l2",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "l2",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "l3",
+    "tokens": [
+      {
+        "content": "l3",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "l3",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "l4",
+    "tokens": [
+      {
+        "content": "l4",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "l4",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "l5",
+    "tokens": [
+      {
+        "content": "l5",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "l5",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "l6",
+    "tokens": [
+      {
+        "content": "l6",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "l6",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "l7",
+    "tokens": [
+      {
+        "content": "l7",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "l7",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "l8",
+    "tokens": [
+      {
+        "content": "l8",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "l8",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "one",
+    "tokens": [
+      {
+        "content": "one",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "one",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "two",
+    "tokens": [
+      {
+        "content": "two",
+        "range": {
+          "end": 3,
+          "start": 0
+        },
+        "range16": {
+          "end": 3,
+          "start": 0
+        },
+        "raw": "two",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "three",
+    "tokens": [
+      {
+        "content": "three",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "three",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "bullet",
+    "tokens": [
+      {
+        "content": "bullet",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "bullet",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "task",
+    "tokens": [
+      {
+        "content": "task",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "task",
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "path": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "done",
+    "tokens": [
+      {
+        "content": "done",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "done",
+        "type": "text"
+      }
+    ]
+  }
+]

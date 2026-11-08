@@ -1,0 +1,55 @@
+[
+  {
+    "path": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Blockquote\ncontinued here.",
+    "tokens": [
+      {
+        "content": "Blockquote",
+        "range": {
+          "end": 10,
+          "start": 0
+        },
+        "range16": {
+          "end": 10,
+          "start": 0
+        },
+        "raw": "Blockquote",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 11,
+          "start": 10
+        },
+        "range16": {
+          "end": 11,
+          "start": 10
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "continued here.",
+        "range": {
+          "end": 26,
+          "start": 11
+        },
+        "range16": {
+          "end": 26,
+          "start": 11
+        },
+        "raw": "continued here.",
+        "type": "text"
+      }
+    ]
+  }
+]

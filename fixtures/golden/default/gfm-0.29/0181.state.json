@@ -1,0 +1,15 @@
+[
+  {
+    "meta": {
+      "fenceChar": "`",
+      "lang": "",
+      "type": "fenced"
+    },
+    "name": "code-block",
+    "text": "[foo]: /url"
+  },
+  {
+    "name": "paragraph",
+    "text": "[foo]"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<localhost:5001/foo>",
+    "tokens": [
+      {
+        "href": "localhost:5001/foo",
+        "isLink": true,
+        "marker": "<",
+        "range": {
+          "end": 20,
+          "start": 0
+        },
+        "range16": {
+          "end": 20,
+          "start": 0
+        },
+        "raw": "<localhost:5001/foo>",
+        "type": "auto_link"
+      }
+    ]
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "[link](/url \"title \"and\" title\")",
+    "tokens": [
+      {
+        "content": "[link](/url \"title \"and\" title\")",
+        "range": {
+          "end": 32,
+          "start": 0
+        },
+        "range16": {
+          "end": 32,
+          "start": 0
+        },
+        "raw": "[link](/url \"title \"and\" title\")",
+        "type": "text"
+      }
+    ]
+  }
+]

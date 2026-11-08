@@ -1,0 +1,51 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "Visit www.commonmark.org/help for more information.",
+    "tokens": [
+      {
+        "content": "Visit ",
+        "range": {
+          "end": 6,
+          "start": 0
+        },
+        "range16": {
+          "end": 6,
+          "start": 0
+        },
+        "raw": "Visit ",
+        "type": "text"
+      },
+      {
+        "linkType": "www",
+        "range": {
+          "end": 29,
+          "start": 6
+        },
+        "range16": {
+          "end": 29,
+          "start": 6
+        },
+        "raw": "www.commonmark.org/help",
+        "type": "auto_link_extension",
+        "www": "www.commonmark.org/help"
+      },
+      {
+        "content": " for more information.",
+        "range": {
+          "end": 51,
+          "start": 29
+        },
+        "range16": {
+          "end": 51,
+          "start": 29
+        },
+        "raw": " for more information.",
+        "type": "text"
+      }
+    ]
+  }
+]

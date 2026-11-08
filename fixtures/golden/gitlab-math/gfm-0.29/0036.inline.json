@@ -1,0 +1,135 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "atx-heading",
+    "text": "# foo *bar* \\*baz\\*",
+    "tokens": [
+      {
+        "backlash": "",
+        "content": " ",
+        "marker": "# ",
+        "range": {
+          "end": 2,
+          "start": 0
+        },
+        "range16": {
+          "end": 2,
+          "start": 0
+        },
+        "raw": "# ",
+        "type": "header"
+      },
+      {
+        "content": "foo ",
+        "range": {
+          "end": 6,
+          "start": 2
+        },
+        "range16": {
+          "end": 6,
+          "start": 2
+        },
+        "raw": "foo ",
+        "type": "text"
+      },
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "bar",
+            "range": {
+              "end": 10,
+              "start": 7
+            },
+            "range16": {
+              "end": 10,
+              "start": 7
+            },
+            "raw": "bar",
+            "type": "text"
+          }
+        ],
+        "marker": "*",
+        "range": {
+          "end": 11,
+          "start": 6
+        },
+        "range16": {
+          "end": 11,
+          "start": 6
+        },
+        "raw": "*bar*",
+        "type": "em"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 12,
+          "start": 11
+        },
+        "range16": {
+          "end": 12,
+          "start": 11
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 13,
+          "start": 12
+        },
+        "range16": {
+          "end": 13,
+          "start": 12
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "*baz",
+        "range": {
+          "end": 17,
+          "start": 13
+        },
+        "range16": {
+          "end": 17,
+          "start": 13
+        },
+        "raw": "*baz",
+        "type": "text"
+      },
+      {
+        "content": "",
+        "marker": "\\",
+        "range": {
+          "end": 18,
+          "start": 17
+        },
+        "range16": {
+          "end": 18,
+          "start": 17
+        },
+        "raw": "\\",
+        "type": "backlash"
+      },
+      {
+        "content": "*",
+        "range": {
+          "end": 19,
+          "start": 18
+        },
+        "range16": {
+          "end": 19,
+          "start": 18
+        },
+        "raw": "*",
+        "type": "text"
+      }
+    ]
+  }
+]

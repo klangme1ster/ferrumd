@@ -1,0 +1,24 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<https://foo.bar/baz bim>",
+    "tokens": [
+      {
+        "content": "<https://foo.bar/baz bim>",
+        "range": {
+          "end": 25,
+          "start": 0
+        },
+        "range16": {
+          "end": 25,
+          "start": 0
+        },
+        "raw": "<https://foo.bar/baz bim>",
+        "type": "text"
+      }
+    ]
+  }
+]

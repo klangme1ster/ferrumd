@@ -1,0 +1,118 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<strong> <title> <style> <em>",
+    "tokens": [
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<strong>",
+        "range": {
+          "end": 8,
+          "start": 0
+        },
+        "range16": {
+          "end": 8,
+          "start": 0
+        },
+        "raw": "<strong>",
+        "tag": "strong",
+        "type": "html_tag"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 9,
+          "start": 8
+        },
+        "range16": {
+          "end": 9,
+          "start": 8
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<title>",
+        "range": {
+          "end": 16,
+          "start": 9
+        },
+        "range16": {
+          "end": 16,
+          "start": 9
+        },
+        "raw": "<title>",
+        "tag": "title",
+        "type": "html_tag"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 17,
+          "start": 16
+        },
+        "range16": {
+          "end": 17,
+          "start": 16
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<style>",
+        "range": {
+          "end": 24,
+          "start": 17
+        },
+        "range16": {
+          "end": 24,
+          "start": 17
+        },
+        "raw": "<style>",
+        "tag": "style",
+        "type": "html_tag"
+      },
+      {
+        "content": " ",
+        "range": {
+          "end": 25,
+          "start": 24
+        },
+        "range16": {
+          "end": 25,
+          "start": 24
+        },
+        "raw": " ",
+        "type": "text"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "tag",
+        "openTag": "<em>",
+        "range": {
+          "end": 29,
+          "start": 25
+        },
+        "range16": {
+          "end": 29,
+          "start": 25
+        },
+        "raw": "<em>",
+        "tag": "em",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

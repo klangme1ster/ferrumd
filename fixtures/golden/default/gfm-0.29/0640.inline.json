@@ -1,0 +1,105 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "< a><\nfoo><bar/ >\n<foo bar=baz\nbim!bop />",
+    "tokens": [
+      {
+        "content": "< a><",
+        "range": {
+          "end": 5,
+          "start": 0
+        },
+        "range16": {
+          "end": 5,
+          "start": 0
+        },
+        "raw": "< a><",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 6,
+          "start": 5
+        },
+        "range16": {
+          "end": 6,
+          "start": 5
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "foo><bar/ >",
+        "range": {
+          "end": 17,
+          "start": 6
+        },
+        "range16": {
+          "end": 17,
+          "start": 6
+        },
+        "raw": "foo><bar/ >",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 18,
+          "start": 17
+        },
+        "range16": {
+          "end": 18,
+          "start": 17
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "<foo bar=baz",
+        "range": {
+          "end": 30,
+          "start": 18
+        },
+        "range16": {
+          "end": 30,
+          "start": 18
+        },
+        "raw": "<foo bar=baz",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 31,
+          "start": 30
+        },
+        "range16": {
+          "end": 31,
+          "start": 30
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "content": "bim!bop />",
+        "range": {
+          "end": 41,
+          "start": 31
+        },
+        "range16": {
+          "end": 41,
+          "start": 31
+        },
+        "raw": "bim!bop />",
+        "type": "text"
+      }
+    ]
+  }
+]

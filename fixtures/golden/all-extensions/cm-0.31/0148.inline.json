@@ -1,0 +1,84 @@
+[
+  {
+    "path": [
+      1
+    ],
+    "profile": "paragraph",
+    "text": "_world_.\n</pre>",
+    "tokens": [
+      {
+        "backlash": "",
+        "children": [
+          {
+            "content": "world",
+            "range": {
+              "end": 6,
+              "start": 1
+            },
+            "range16": {
+              "end": 6,
+              "start": 1
+            },
+            "raw": "world",
+            "type": "text"
+          }
+        ],
+        "marker": "_",
+        "range": {
+          "end": 7,
+          "start": 0
+        },
+        "range16": {
+          "end": 7,
+          "start": 0
+        },
+        "raw": "_world_",
+        "type": "em"
+      },
+      {
+        "content": ".",
+        "range": {
+          "end": 8,
+          "start": 7
+        },
+        "range16": {
+          "end": 8,
+          "start": 7
+        },
+        "raw": ".",
+        "type": "text"
+      },
+      {
+        "isAtEnd": false,
+        "lineBreak": "\n",
+        "range": {
+          "end": 9,
+          "start": 8
+        },
+        "range16": {
+          "end": 9,
+          "start": 8
+        },
+        "raw": "\n",
+        "type": "soft_line_break"
+      },
+      {
+        "attrs": {},
+        "children": [],
+        "kind": "closing-tag",
+        "openTag": "</pre>",
+        "range": {
+          "end": 15,
+          "start": 9
+        },
+        "range16": {
+          "end": 15,
+          "start": 9
+        },
+        "raw": "</pre>",
+        "tag": "pre",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "html-block",
+    "text": "<table>"
+  },
+  {
+    "name": "html-block",
+    "text": "<tr>"
+  },
+  {
+    "name": "html-block",
+    "text": "<td>\nHi\n</td>"
+  },
+  {
+    "name": "html-block",
+    "text": "</tr>"
+  },
+  {
+    "name": "html-block",
+    "text": "</table>"
+  }
+]

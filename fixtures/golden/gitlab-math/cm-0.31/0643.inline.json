@@ -1,0 +1,30 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<a href=\"foo\\\nbar\">",
+    "tokens": [
+      {
+        "attrs": {
+          "href": "foo\\\nbar"
+        },
+        "children": [],
+        "kind": "tag",
+        "openTag": "<a href=\"foo\\\nbar\">",
+        "range": {
+          "end": 19,
+          "start": 0
+        },
+        "range16": {
+          "end": 19,
+          "start": 0
+        },
+        "raw": "<a href=\"foo\\\nbar\">",
+        "tag": "a",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

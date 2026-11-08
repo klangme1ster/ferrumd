@@ -1,0 +1,41 @@
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "paragraph",
+                    "text": "one"
+                  },
+                  {
+                    "name": "paragraph",
+                    "text": "two"
+                  }
+                ],
+                "meta": {
+                  "orderMarker": "1."
+                },
+                "name": "list-item"
+              }
+            ],
+            "meta": {
+              "delimiter": ".",
+              "loose": true,
+              "sourceMarkers": [
+                "1."
+              ],
+              "start": 1
+            },
+            "name": "order-list"
+          }
+        ],
+        "name": "block-quote"
+      }
+    ],
+    "name": "block-quote"
+  }
+]

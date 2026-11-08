@@ -1,0 +1,14 @@
+[
+  {
+    "name": "paragraph",
+    "text": "[foo]"
+  },
+  {
+    "name": "paragraph",
+    "text": "[foo]: first"
+  },
+  {
+    "name": "paragraph",
+    "text": "[foo]: second"
+  }
+]

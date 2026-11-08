@@ -1,0 +1,43 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "foo <a href=\"&ouml;\">",
+    "tokens": [
+      {
+        "content": "foo ",
+        "range": {
+          "end": 4,
+          "start": 0
+        },
+        "range16": {
+          "end": 4,
+          "start": 0
+        },
+        "raw": "foo ",
+        "type": "text"
+      },
+      {
+        "attrs": {
+          "href": "ö"
+        },
+        "children": [],
+        "kind": "tag",
+        "openTag": "<a href=\"&ouml;\">",
+        "range": {
+          "end": 21,
+          "start": 4
+        },
+        "range16": {
+          "end": 21,
+          "start": 4
+        },
+        "raw": "<a href=\"&ouml;\">",
+        "tag": "a",
+        "type": "html_tag"
+      }
+    ]
+  }
+]

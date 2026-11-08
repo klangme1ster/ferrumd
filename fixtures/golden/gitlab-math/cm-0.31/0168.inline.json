@@ -1,0 +1,60 @@
+[
+  {
+    "path": [
+      0
+    ],
+    "profile": "paragraph",
+    "text": "<del>*foo*</del>",
+    "tokens": [
+      {
+        "attrs": {},
+        "children": [
+          {
+            "backlash": "",
+            "children": [
+              {
+                "content": "foo",
+                "range": {
+                  "end": 9,
+                  "start": 6
+                },
+                "range16": {
+                  "end": 9,
+                  "start": 6
+                },
+                "raw": "foo",
+                "type": "text"
+              }
+            ],
+            "marker": "*",
+            "range": {
+              "end": 10,
+              "start": 5
+            },
+            "range16": {
+              "end": 10,
+              "start": 5
+            },
+            "raw": "*foo*",
+            "type": "em"
+          }
+        ],
+        "closeTag": "</del>",
+        "content": "*foo*",
+        "kind": "tag",
+        "openTag": "<del>",
+        "range": {
+          "end": 16,
+          "start": 0
+        },
+        "range16": {
+          "end": 16,
+          "start": 0
+        },
+        "raw": "<del>*foo*</del>",
+        "tag": "del",
+        "type": "html_tag"
+      }
+    ]
+  }
+]
