@@ -7,7 +7,7 @@ use std::process::Command;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
-        eprintln!("Usage: xtask check-deps | check-wasm | upstream verify");
+        eprintln!("Usage: xtask check-deps | check-wasm | upstream verify | build-wasm");
         std::process::exit(1);
     }
 
@@ -25,6 +25,12 @@ fn main() {
                     eprintln!("{}", e);
                     std::process::exit(1);
                 }
+            }
+        }
+        "build-wasm" => {
+            if let Err(e) = build_wasm() {
+                eprintln!("{}", e);
+                std::process::exit(1);
             }
         }
         _ => {
@@ -164,6 +170,46 @@ fn check_wasm() {
     if !status.success() {
         std::process::exit(1);
     }
+}
+
+fn build_wasm() -> Result<(), String> {
+    const OUT_DIR: &str = "web/packages/editor/pkg";
+    const WASM_FILE: &str = "target/wasm32-unknown-unknown/release/tbd_core_wasm.wasm";
+
+    let status = Command::new("cargo")
+        .args([
+            "build",
+            "--release",
+            "--target",
+            "wasm32-unknown-unknown",
+            "-p",
+            "tbd-core-wasm",
+        ])
+        .status()
+        .map_err(|e| format!("Failed to run cargo build: {}", e))?;
+    if !status.success() {
+        return Err("Step 1 failed: cargo build for tbd-core-wasm".to_string());
+    }
+
+    std::fs::create_dir_all(OUT_DIR).map_err(|e| format!("Failed to create {}: {}", OUT_DIR, e))?;
+
+    let status = Command::new("wasm-bindgen")
+        .args(["--target", "web", "--out-dir", OUT_DIR, WASM_FILE])
+        .status()
+        .map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                "wasm-bindgen CLI not found. Install the version from Cargo.lock: \
+                 cargo install wasm-bindgen-cli --version <x.y.z> --locked"
+                    .to_string()
+            } else {
+                format!("Failed to run wasm-bindgen: {}", e)
+            }
+        })?;
+    if !status.success() {
+        return Err("Step 2 failed: wasm-bindgen".to_string());
+    }
+
+    Ok(())
 }
 
 #[cfg(test)]

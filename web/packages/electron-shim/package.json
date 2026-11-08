@@ -1,0 +1,5 @@
+{
+  "name": "@tbd/electron-shim",
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@tbd/app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tbd/editor": "workspace:*"
+  }
+}

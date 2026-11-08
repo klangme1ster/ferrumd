@@ -1,0 +1,22 @@
+{
+  "name": "tbd-web",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p packages/editor && tsc -p packages/muya-compat && tsc -p packages/electron-shim && tsc -p packages/app && tsc --noEmit --moduleResolution bundler --target ES2022 --lib ES2022,DOM --skipLibCheck vite.config.ts playwright.config.ts tests/smoke.spec.ts",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  }
+}
