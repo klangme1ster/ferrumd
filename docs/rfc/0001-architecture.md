@@ -221,6 +221,12 @@ Dependency rules (CI): `crates/tbd-{model,inline,markdown,editor,core-wasm}` bui
 | Memory growth | long-lived DOM + caches | virtualization keeps DOM small; LRU render cache; 8 h soak test (P9) |
 | File watcher races | #5322, #1043, #3955 | ADR-009 |
 | Heavy startup | everything bundled eagerly | ADR-006 lazy chunks |
+| Key handlers firing during IME composition | #4956, #5279, #4851 (2026; Backspace/Delete, Shift+Enter and code-fence transitions during composition) | (proposed P0-10) no editing command runs while a composition is active; these three cases become named scenarios in the S2/P4 IME matrix |
+| Silent normalization on open → false dirty state | #2189, #2148, #5043 | (proposed P0-10) dirty flag is set only by user edit transactions; opening and closing an untouched document never marks it dirty or writes it; checked on the golden corpus |
+| Cloud-sync rewrites after save (OneDrive) | #1261, #2592, #5902 (reload prompt can discard text typed afterwards) | (proposed P0-10) compare content hash before prompting; a reload never discards edits made after the prompt appeared (conflict dialog instead); extends ADR-009 |
+| Edit loss on close / undo underflow | #5596, #4327 | (proposed P0-10) closing a dirty document always prompts; undo on an empty stack is a no-op (invariant in ADR-004 tests) |
+| Document state not released | #2978, #1777 | (proposed P0-10) closing a document drops its block tree, undo history and render-cache entries; the P9 soak test includes open/close cycles |
+| Wayland/HiDPI blur, GPU artefacts | #3094, #1359, #430 | (proposed P0-10) S1 also measures fractional scaling and Wayland on WebKitGTK |
 
 The issue-tracker survey (Task P0-10) MAY add rows.
 
