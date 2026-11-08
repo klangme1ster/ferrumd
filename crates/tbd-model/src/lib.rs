@@ -4,3 +4,4 @@ pub mod state;
 pub mod testing;
 pub use state::State;
 pub mod offsets;
+pub mod tree;

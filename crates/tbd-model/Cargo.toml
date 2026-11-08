@@ -11,6 +11,7 @@ workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", optional = true }
 similar = { version = "2", optional = true }
+slotmap = "1"
 
 [features]
 testing = ["dep:serde_json", "dep:similar"]
