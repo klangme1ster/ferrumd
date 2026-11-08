@@ -1,0 +1,16 @@
+[workspace]
+members = [
+    "crates/tbd-model",
+    "crates/tbd-inline",
+    "crates/tbd-markdown",
+    "crates/tbd-editor",
+    "crates/tbd-core-wasm",
+    "crates/tbd-workspace",
+    "crates/tbd-platform",
+    "xtask",
+]
+resolver = "2"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+dbg_macro = "deny"

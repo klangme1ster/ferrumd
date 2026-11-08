@@ -1,0 +1,169 @@
+use serde_json::Value;
+use std::collections::HashMap;
+use std::process::Command;
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.is_empty() {
+        eprintln!("Usage: xtask check-deps | check-wasm");
+        std::process::exit(1);
+    }
+
+    match args[0].as_str() {
+        "check-deps" => check_deps(),
+        "check-wasm" => check_wasm(),
+        _ => {
+            eprintln!("Unknown command: {}", args[0]);
+            std::process::exit(1);
+        }
+    }
+}
+
+fn validate_deps(metadata_json: &str) -> Result<(), String> {
+    let meta: Value =
+        serde_json::from_str(metadata_json).map_err(|e| format!("Invalid JSON: {}", e))?;
+    let packages = meta["packages"].as_array().ok_or("Missing packages")?;
+
+    let mut name_to_idx: HashMap<String, usize> = HashMap::new();
+
+    // First pass: fill name_to_idx
+    for (i, pkg) in packages.iter().enumerate() {
+        if let Some(name) = pkg["name"].as_str() {
+            name_to_idx.insert(name.to_string(), i);
+        }
+    }
+
+    let mut adj: Vec<Vec<usize>> = vec![Vec::new(); packages.len()];
+
+    // Second pass: build adj
+    for (i, pkg) in packages.iter().enumerate() {
+        if let Some(deps) = pkg["dependencies"].as_array() {
+            for dep in deps {
+                let dep_name = dep["name"].as_str().unwrap_or("");
+                if let Some(&dep_idx) = name_to_idx.get(dep_name) {
+                    adj[i].push(dep_idx);
+                }
+            }
+        }
+    }
+
+    let targets = [
+        "tbd-model",
+        "tbd-inline",
+        "tbd-markdown",
+        "tbd-editor",
+        "tbd-core-wasm",
+    ];
+    let forbidden_patterns = vec!["tauri*", "wry", "tbd-workspace", "tbd-platform"];
+
+    for target in &targets {
+        if let Some(&start_idx) = name_to_idx.get(*target) {
+            let mut visited = vec![false; packages.len()];
+            let mut stack = vec![start_idx];
+            while let Some(idx) = stack.pop() {
+                if visited[idx] {
+                    continue;
+                }
+                visited[idx] = true;
+                let pkg_name = packages[idx]["name"].as_str().unwrap_or("");
+
+                for pattern in &forbidden_patterns {
+                    let is_match = if let Some(prefix) = pattern.strip_suffix('*') {
+                        pkg_name.starts_with(prefix)
+                    } else {
+                        pkg_name == *pattern
+                    };
+                    if is_match {
+                        return Err(format!(
+                            "ERROR: {} transitively depends on {}",
+                            target, pkg_name
+                        ));
+                    }
+                }
+
+                if let Some(deps) = packages[idx]["dependencies"].as_array() {
+                    for dep in deps {
+                        let dep_name = dep["name"].as_str().unwrap_or("");
+
+                        // Check dependency name against forbidden patterns
+                        for pattern in &forbidden_patterns {
+                            let is_match = if let Some(prefix) = pattern.strip_suffix('*') {
+                                dep_name.starts_with(prefix)
+                            } else {
+                                dep_name == *pattern
+                            };
+                            if is_match {
+                                return Err(format!(
+                                    "ERROR: {} transitively depends on {}",
+                                    target, dep_name
+                                ));
+                            }
+                        }
+
+                        if let Some(&dep_idx) = name_to_idx.get(dep_name) {
+                            stack.push(dep_idx);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn check_deps() {
+    let output = Command::new("cargo")
+        .args(["metadata", "--format-version=1"])
+        .output()
+        .expect("Failed to run cargo metadata");
+
+    if !output.status.success() {
+        eprintln!(
+            "cargo metadata failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        std::process::exit(1);
+    }
+
+    if let Err(e) = validate_deps(&String::from_utf8_lossy(&output.stdout)) {
+        eprintln!("{}", e);
+        std::process::exit(1);
+    }
+}
+
+fn check_wasm() {
+    let crates = [
+        "tbd-model",
+        "tbd-inline",
+        "tbd-markdown",
+        "tbd-editor",
+        "tbd-core-wasm",
+    ];
+    let mut cmd = Command::new("cargo");
+    cmd.args(["build", "--target", "wasm32-unknown-unknown"]);
+    for c in &crates {
+        cmd.args(["-p", c]);
+    }
+
+    let status = cmd.status().expect("Failed to run cargo build");
+    if !status.success() {
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_check_deps_forbidden_dependency() {
+        let json = include_str!("../tests/fixtures/deps_forbidden.json");
+        let result = validate_deps(json);
+        assert!(result.is_err());
+        let Err(err_msg) = result else {
+            panic!("expected an error")
+        };
+        assert!(err_msg.contains("tbd-model"));
+        assert!(err_msg.contains("wry"));
+    }
+}

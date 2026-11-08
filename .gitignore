@@ -1,0 +1,21 @@
+# Rust build artifacts
+target/
+
+# Node.js dependencies
+node_modules/
+
+# Orchestrate runtime data
+.orchestrate/
+
+# Build outputs
+dist/
+
+# WASM compilation artifacts
+web/packages/editor/pkg/
+
+# Aider editor state
+.aider*
+
+# OS generated files
+.DS_Store
+Thumbs.db
