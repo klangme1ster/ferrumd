@@ -1,3 +1,5 @@
+mod upstream;
+
 use serde_json::Value;
 use std::collections::HashMap;
 use std::process::Command;
@@ -5,13 +7,26 @@ use std::process::Command;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
-        eprintln!("Usage: xtask check-deps | check-wasm");
+        eprintln!("Usage: xtask check-deps | check-wasm | upstream verify");
         std::process::exit(1);
     }
 
     match args[0].as_str() {
         "check-deps" => check_deps(),
         "check-wasm" => check_wasm(),
+        "upstream" => {
+            if args.len() < 2 || args[1] != "verify" {
+                eprintln!("Usage: xtask upstream verify");
+                std::process::exit(1);
+            }
+            match upstream::verify_upstream() {
+                Ok(lock) => println!("upstream OK: {} @ {} ({})", lock.repo, lock.sha, lock.date),
+                Err(e) => {
+                    eprintln!("{}", e);
+                    std::process::exit(1);
+                }
+            }
+        }
         _ => {
             eprintln!("Unknown command: {}", args[0]);
             std::process::exit(1);
