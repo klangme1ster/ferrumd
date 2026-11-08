@@ -17,3 +17,4 @@ testing = ["dep:serde_json", "dep:similar"]
 
 [dev-dependencies]
 serde_json = "1"
+proptest = "1"
