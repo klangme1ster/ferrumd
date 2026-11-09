@@ -4,5 +4,12 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 
+[dependencies]
+tbd-model = { path = "../tbd-model" }
+
+[dev-dependencies]
+tbd-model = { path = "../tbd-model", features = ["testing"] }
+serde_json = "1"
+
 [lints]
 workspace = true

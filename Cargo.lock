@@ -3404,6 +3404,10 @@ version = "0.1.0"
 [[package]]
 name = "tbd-markdown"
 version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tbd-model",
+]
 
 [[package]]
 name = "tbd-model"
