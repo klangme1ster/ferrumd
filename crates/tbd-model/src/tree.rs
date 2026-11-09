@@ -333,28 +333,28 @@ impl Document {
         parent: Option<BlockId>,
         index: usize,
         state: state::State,
-    ) -> BlockId {
+    ) -> Result<BlockId, TreeError> {
+        if let Some(pid) = parent
+            && !self.nodes.contains_key(pid)
+        {
+            return Err(TreeError::UnknownBlock);
+        }
         let id = self.add_subtree(state);
         let children = match parent {
-            Some(pid) => {
-                let node = self
-                    .nodes
-                    .get_mut(pid)
-                    .unwrap_or_else(|| panic!("Invalid parent ID"));
-                &mut node.children
-            }
+            Some(pid) => &mut self.nodes.get_mut(pid).expect("parent validated").children,
             None => &mut self.root_children,
         };
         let idx = index.min(children.len());
         children.insert(idx, id);
         self.nodes[id].parent = parent;
         self.update_parents(id, parent);
-        id
+        Ok(id)
     }
 
     pub fn remove(&mut self, id: BlockId) -> Option<state::State> {
+        let node = self.nodes.get(id)?;
         let removed_state = self.collect_state(id);
-        if let Some(pid) = self.nodes.get(id)?.parent {
+        if let Some(pid) = node.parent {
             if let Some(parent_node) = self.nodes.get_mut(pid) {
                 parent_node.children.retain(|&c| c != id);
             }
@@ -595,7 +595,9 @@ mod tests {
             };
 
             let removed = doc.remove(*id).expect("remove failed");
-            let _new_id = doc.insert_child(parent_id, idx_in_parent, removed);
+            let _new_id = doc
+                .insert_child(parent_id, idx_in_parent, removed)
+                .expect("insert failed");
 
             assert_eq!(
                 doc.to_states(),
@@ -673,6 +675,26 @@ mod tests {
         let res = doc.move_to(child_id, Some(child_id), 0);
         assert_eq!(res, Err(TreeError::Cycle));
         assert_eq!(doc.to_states(), states);
+    }
+
+    #[test]
+    fn insert_child_unknown_parent_is_error() {
+        let states = vec![state::State::Paragraph(state::ParagraphState {
+            text: "Para".into(),
+        })];
+        let mut doc = Document::from_states(states.clone());
+        let stale_id = doc.root_children[0];
+        doc.remove(stale_id).expect("remove");
+
+        let before_states = doc.to_states();
+        let res = doc.insert_child(
+            Some(stale_id),
+            0,
+            state::State::Paragraph(state::ParagraphState { text: "New".into() }),
+        );
+        assert_eq!(res, Err(TreeError::UnknownBlock));
+        assert_eq!(doc.to_states(), before_states);
+        assert!(doc.debug_validate().is_ok());
     }
 
     fn initial_doc() -> Document {
@@ -766,7 +788,7 @@ mod tests {
                         let parent = containers[c_idx];
                         let children_len = parent.map_or(doc.root_children.len(), |p| doc.get(p).expect("node exists").children.len());
                         let idx = (b as usize) % (children_len + 1);
-                        let _ = doc.insert_child(parent, idx, state::State::Paragraph(state::ParagraphState { text: "New".into() }));
+                        let _ = doc.insert_child(parent, idx, state::State::Paragraph(state::ParagraphState { text: "New".into() })).expect("insert failed");
                     }
                     1 => {
                         if !paras.is_empty() {
