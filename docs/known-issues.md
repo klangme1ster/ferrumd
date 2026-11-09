@@ -1,0 +1,3 @@
+# Known issues
+
+- 2026-11-09 | P1-05 (exporter containers/lists/tables): aider (Qwen3.6-35B) produced list.rs/container.rs/table.rs/export_all.rs in run 1, but 22 compile errors remain and fix round 1 hit the 40-minute timeout without applying edits (output of ~1200 lines per round is too slow) | Workaround: parked; `cargo build -p tbd-markdown` currently FAILS in the working tree. Next attempt: split into three prompts (container.rs, table.rs, list.rs) with one file each; errors are in `.orchestrate/P1-05/fixB1.md`. Note `State::children()` is a method, `BulletListState` has `meta.marker`, `min_spaces_after_marker` returns u8.
