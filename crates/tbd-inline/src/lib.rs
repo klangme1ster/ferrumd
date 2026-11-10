@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod features;
+pub mod frame;
 pub mod markdown_escape;
 pub mod model;
 pub mod profiles;
