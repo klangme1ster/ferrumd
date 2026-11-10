@@ -9,7 +9,7 @@ Zweck: Diese Session (`marktext-le-translation`) später fortsetzen können. Kur
 - Tests: `cargo test --workspace --all-features` 329 grün. Gates grün: `cargo fmt`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `xtask check-wasm`, `xtask check-deps`, `cargo deny check`.
 
 ## 2. Git-Stand (wichtig)
-- Remote `origin` (GitHub, privat). **Alle `task/*`-Branches sind gepusht** (bis `task/P1-16-toc`). `main` enthält nur bis P1-03, Merge steht aus.
+- Remote `origin` (GitHub, privat). **Alle `task/*`-Branches sind gepusht** (bis `task/P1-16-toc`). `main` wurde per Fast-Forward auf `task/P1-16-toc` gezogen und gepusht (enthält alles bis P1-16).
 - Aktueller Branch: `task/P1-16-toc`. Die `task/*`-Branches bilden eine lineare Kette, jeder enthält den vorigen: `P1-11` → `P1-12` → `P1-12-rest` → `P1-12-brackets` → `P1-12-delimiters` → `P1-13-consume` → `P1-14-lexer` → `P1-16-toc`. (`P1-15` ist ein älterer Branch aus derselben Kette.)
 - Commits der letzten Sitzung (neu → alt): Spec-Ports + Reference-Link-Fix (`f13cf8d`), P1-16 TOC/Slugs (`ee73cb9`), Doku (`6a854bc`), P1-14 Lexer/Projection/Golden-Test (`3f56752`), P1-13 consume (`64bba31`, `b71aec8`) + Frame (`6fb96a9`), P1-12 delimiters (`64b2e8b`), brackets (`3bb2a79`).
 - Arbeitsbaum sauber (nur `GETTING_STARTED.md` untracked).
