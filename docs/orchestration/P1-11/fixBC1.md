@@ -1,0 +1,14 @@
+# P1-11 part B/C fix round 1 — `rules.rs`
+
+Follow AGENTS.md. Modify ONLY `crates/tbd-inline/src/rules.rs`. Output the complete file, no discussion. The patterns must be translated EXACTLY from `.orchestrate/P1-11/ref/inline_parser_rules.ts`; tests must reflect what the ORIGINAL JavaScript pattern does (if a test contradicts the JS pattern, fix the TEST input, never weaken the pattern).
+
+Problems found by `cargo test -p tbd-inline rules`:
+1. Many patterns got an extra trailing `$` that the JS originals do NOT have (JS patterns are only anchored at the start with `^`; the match is a prefix match). Remove every added trailing `$` EXCEPT where the original pattern itself ends in `$` (`hr`, `code_fence`, `reference_definition`, `multiple_math`, `tail_header`, `header` as in the TS). Specifically wrong now: `SOFT_LINE_BREAK`, `HARD_LINE_BREAK`, `EMOJI`, `INLINE_MATH`, `INLINE_MATH_GFM`, `INLINE_MATH_SINGLE_BACKSLASH`, `DISPLAY_MATH_*`, `INLINE_MATH_DOUBLE_BACKSLASH`, `SUPERSCRIPT`, `SUBSCRIPT`, `MARK`, `FOOTNOTE_IDENTIFIER`, `INLINE_DIFF_*`, `BACKLASH`, `HTML_ESCAPE`, `AUTO_LINK*`.
+2. Invalid patterns (panic at first use):
+   - `REFERENCE_DEFINITION` (fancy-regex: "Invalid character class" at position 101): inside a character class a literal `[` must be escaped: write `[^\[\]\\]` instead of `[^[\]\\]`. Check `FOOTNOTE_IDENTIFIER` (`[^^[\]\s]` → `[^^\[\]\s]`, "Invalid character class at 35") and any other class containing a bare `[`.
+   - `INLINE_MATH_GFM`: typo `(?\$` must be `(\$`` ` ``)`: original is `^(\$`)((?:[^`\\]|\\.)+)`\$`.
+   - `INLINE_DIFF_0` (regex parse error): the JS source is `^(\{\+)(?!\s*\+\})([^\n]+?)\+\}` — it contains a negative lookahead, so it MUST be a `fancy_regex` rule, like the other three diff patterns (check all four).
+   - `HTML_ESCAPE`/`AUTO_LINK`: flag position: put `(?i)` at the very start (`(?i)^...`), not after `^`.
+3. Wrong tests (the JS pattern matches these, so the test is wrong — replace with inputs the pattern really rejects): `EMOJI` on `:123:` (digits are allowed), `INLINE_MATH_SINGLE_BACKSLASH` / `DISPLAY_MATH_SINGLE_BACKSLASH` / `INLINE_MATH_DOUBLE_BACKSLASH` / `DISPLAY_MATH_DOUBLE_BACKSLASH` on inputs with spaces inside (there is no whitespace veto; use an input without the closing delimiter, e.g. `\(a` or `\\(a\)`), `SUPERSCRIPT` on `^a b^` and `SUBSCRIPT` on `~a b~` (check the lazy pattern really rejects it; otherwise use `^a` / `~a`), `MARK` on `==a==` (the pattern `^(={2})(?=\S)([\s\S]*?\S)(\\*)\1` needs a body AND the closing `==`; check that `==a==` matches — if the pattern as written in Rust does not, the translation is wrong).
+4. `rules_lazy_lock_force` must force every static (including the four `INLINE_DIFF` entries) without panic.
+Verification: `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test -p tbd-inline rules` (all tests pass).

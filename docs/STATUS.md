@@ -1,24 +1,21 @@
-# STATUS — TBD-Editor (Stand 2026-11-09, ~02:45)
+# STATUS — TBD-Editor (Stand 2026-11-09, abends)
 
 Zum Weitermachen in einer neuen Session oder auf einem anderen Rechner. Plan-Dokumente: `docs/plan/roadmap.md`, `docs/plan/execution-framework.md`, `docs/rfc/0001-architecture.md`, `tasks/P0.md`, `tasks/P1.md`. Kurzüberblick: `docs/EXECUTIVE_SUMMARY.md`.
 
 ## Git-Stand
-- Es gibt **kein Git-Remote**. Gepusht wurde nichts (ohne `git remote add origin <url>` geht `git push` nicht).
-- `main` = Stand nach `[P1-03] Add the block tree arena with stable ids` (c986ad3). Grün: fmt, clippy, Tests, check-wasm, check-deps, deny.
-- Branch **`task/P1-05`** (aktueller Arbeitsstand, enthält alles danach):
-  1. `[P1-03]` `insert_child` gibt jetzt `Result<BlockId, TreeError>` zurück (Runde 4, grün).
-  2. `[P1-04]`+`[P1-05 WIP]` Exporter `crates/tbd-markdown`: Blattblöcke fertig und golden-grün, `util/{list_marker,string_width}` fertig, **aber** `export/{list,container,table}.rs` kompilieren nicht (22 Fehler). `cargo build -p tbd-markdown` schlägt auf diesem Branch fehl. NICHT nach `main` mergen, bevor P1-05 grün ist.
-  3. Docs (diese Datei, Zusammenfassung, `docs/known-issues.md`, Prompts unter `docs/orchestration/`).
-- `GETTING_STARTED.md` ist absichtlich untracked. Der Branch `task/P1-04` ist leer/überholt, ebenso `task/P1-03b`.
-- Gitignored: `.orchestrate/` (Laufdaten, Referenz-Kopien aus Upstream), `target/`, `node_modules/`. Auf einem neuen Rechner: `git submodule update --init` (Upstream a520bef), dann Referenzen per `python3 tools/extract_task.py <ID>` und manuelles Kopieren der Upstream-Zeilenbereiche aus dem Task neu erzeugen.
+- Remote `origin` (GitHub, privat) existiert, `main` + Branches wurden gepusht (Stand bis P1-05-WIP). **Alles danach liegt UNCOMMITTED im Arbeitsbaum** (aktueller Branch `task/P1-15`, der aus `task/P1-12` ← `task/P1-11` ← `task/P1-06` ← `task/P1-05` entstanden ist; die Branches enthalten keine eigenen Commits, nur die Namen wurden gewechselt). Vorschlag: den Arbeitsbaum in Commits pro Task aufteilen: P1-05 Fix, P1-06, P1-11, P1-12 (A+B), P1-15 (erste Hälfte), Docs.
+- `main` = grün bis P1-03. `task/P1-05` (gepusht) enthält P1-04 + P1-05-WIP (nicht kompilierfähig; im Arbeitsbaum behoben).
+- `GETTING_STARTED.md` bleibt untracked.
+- Gitignored: `.orchestrate/`; Prompts der Tasks liegen unter `docs/orchestration/` (P1-06, P1-11, P1-12, P1-15 noch nach dort kopieren: `for d in .orchestrate/*/; do ... prompt*.md fix*.md`).
 
 ## Erledigt
-P0: 01, 02, 04, 10, 14, 15. P1: 01, 02, 03, 04. P1-05 Teil A (list_marker, string_width). Details siehe Executive Summary.
+P0: 01, 02, 04, 10, 14, 15. P1: 01, 02, 03, 04, 05 (Exporter komplett, alle Goldens identisch), 06 (Harness + `xtask report` → `docs/conformance.md`), 11 (Token-Modell mit Golden-Round-Trip, Features, Profile, Regeln), 12 teilweise (Scanner: match_at, source_window, code_span, atomic_extension, precedence, raw_html, auto_link, link_destination), 15 erste Hälfte (markdown_escape + Entity-Tabelle, Label-Normalisierung, Referenzdefinitionen, collect_labels). Stand 2026-11-10 04:35: `cargo test --workspace --all-features` grün (115 Tests in tbd-inline), clippy/fmt/check-wasm/check-deps/deny grün.
 
-## Als Nächstes: P1-05 Teil B fertigstellen
-Fehler: `.orchestrate/P1-05/fixB1.md` (lokal) bzw. `docs/orchestration/P1-05/fixB1.md`. Bekannte Ursachen: `State::children()` ist eine Methode; `BulletListState` hat `meta.marker`; `min_spaces_after_marker` liefert `u8`; `ListDelimiter`/`ListStyle` aus `tbd_model::state` importieren; `Vec::remove(0)` → `Option<String>`; `&mut ExportMarkdown` statt `&`.
-Lehre: aider mit ~1200 Zeilen Ausgabe pro Lauf läuft in das 40-Minuten-Timeout. Teil B in **drei Prompts mit je einer Datei** (`container.rs`, `table.rs`, `list.rs`) plus `mod.rs`-Verdrahtung zerlegen. Akzeptanz: `cargo test -p tbd-markdown --test export_all` (alle Goldens), dazu die Tests `list_marker` und `string_width` (grün).
-Danach: P1-06 (Golden-Harness mit Fehlerbericht), P1-11 → P1-16 (Inline-Lexer, `tbd-inline`). P1-07..09 (Importer) sind blockiert durch Spike P0-09.
+## Als Nächstes
+1. P1-12 Rest: `html_attributes`, `brackets`, `prefix` (jetzt möglich, weil `markdown_escape`, `refs::normalize_label` und `data/html5_entities.json` existieren; Entity-Daten per `tools/gen_entities.py` aus Pythons HTML5-Tabelle erzeugt).
+2. P1-12 `delimiters` (+ `utils/delimiters.ts`), P1-13 (consume + Lexer-Frame), P1-14 (Lexer-Einstieg + Golden-Tests `inline.json`), P1-16 (TOC + Slugs, braucht P1-14).
+3. P1-07..09 (Importer) blockiert durch Spike P0-09. P1-10, P1-17 danach.
+Wichtig: Scanner arbeiten mit UTF-8-Byte-Offsets (Upstream: UTF-16), nur das Golden-JSON-Modell konvertiert (`Token::to_golden_json`).
 
 ## Arbeitsweise (Pflichtregeln)
 Das **lokale LLM schreibt den Code**, Claude schreibt nur Task-Prompts, prüft Abnahmekriterien, gibt Fehler zurück (max. 3 Runden, dann parken in `docs/known-issues.md`).
