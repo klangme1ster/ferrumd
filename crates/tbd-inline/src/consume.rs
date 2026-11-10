@@ -1,11 +1,17 @@
 // Ported from marktext/marktext@a520bef packages/muya/src/inline/parser/consume.ts (MIT).
 
-use crate::frame::{ChunkRule, LexState, ParseFrameOptions};
-use crate::model::{Token, TokenRange};
+use std::collections::BTreeMap;
+
+use crate::frame::{ChunkRule, InlineContent, LexState, ParseFrameOptions};
+use crate::model::{AltAttrs, Backlash2, ImageAttrs, Token, TokenRange};
 use crate::profiles::InlineProfile;
+use crate::scan::brackets::{BracketDetail, BracketKind, BracketMatch};
+use crate::scan::code_span::{CodeSpanMatch, code_span_content};
 use crate::scan::delimiters::DelimiterSpan;
+use crate::scan::html_attributes::get_attributes;
 use crate::scan::match_at::Match;
 use crate::scan::prefix::{BeginRuleKind, PrefixMatch};
+use crate::scan::raw_html::{HtmlKind, HtmlMatch};
 
 pub fn push_pending(state: &mut LexState) {
     if state.pending.is_empty() {
@@ -341,6 +347,380 @@ pub fn consume_footnote(state: &mut LexState, m: &Match) {
     state.advance(len);
 }
 
+pub fn consume_image(state: &mut LexState, m: &BracketMatch) {
+    push_pending(state);
+    let raw = m.raw.clone();
+    let range = TokenRange {
+        start: state.pos,
+        end: state.pos + raw.len(),
+    };
+
+    let token = match m.kind {
+        BracketKind::Image => {
+            if let BracketDetail::Inline {
+                src_and_title,
+                tail,
+            } = &m.detail
+            {
+                Token::Image {
+                    marker: "![".to_string(),
+                    src_and_title: src_and_title.clone(),
+                    attrs: ImageAttrs {
+                        src: tail.src.clone(),
+                        title: tail.title.clone(),
+                        alt: String::new(),
+                        extra: BTreeMap::new(),
+                    },
+                    src: tail.src.clone(),
+                    title: tail.title.clone(),
+                    alt: m.alt.clone(),
+                    backlash: Backlash2 {
+                        first: m.backlash_first.clone(),
+                        second: m.backlash_second.clone(),
+                    },
+                    raw: raw.clone(),
+                    range,
+                    highlights: None,
+                }
+            } else {
+                return;
+            }
+        }
+        BracketKind::ReferenceImage => {
+            if let BracketDetail::Reference {
+                label,
+                is_full_link,
+            } = &m.detail
+            {
+                Token::ReferenceImage {
+                    attrs: AltAttrs { alt: String::new() },
+                    is_full_link: *is_full_link,
+                    alt: m.alt.clone(),
+                    backlash: Backlash2 {
+                        first: m.backlash_first.clone(),
+                        second: m.backlash_second.clone(),
+                    },
+                    label: label.clone(),
+                    raw: raw.clone(),
+                    range,
+                    highlights: None,
+                }
+            } else {
+                return;
+            }
+        }
+        _ => return,
+    };
+
+    state.tokens.push(token);
+    state.context.inline_contents.push(InlineContent {
+        source: m.description.clone(),
+        position: state.pos + 2,
+        token_start: state.pos,
+        is_html: false,
+    });
+    state.advance(raw.len());
+}
+
+pub fn consume_link(state: &mut LexState, m: &BracketMatch) {
+    let children = match &m.detail {
+        BracketDetail::Inline { .. } => (state.parse_frame)(
+            &m.description,
+            &ParseFrameOptions {
+                profile: InlineProfile::Inline,
+                pos: state.pos + 1,
+                top: false,
+                delimiter_spans: None,
+                allow_autolinks: Some(false),
+            },
+            &mut *state.context,
+        ),
+        BracketDetail::Reference { .. } => Vec::new(),
+    };
+
+    push_pending(state);
+
+    let raw = m.raw.clone();
+    let range = TokenRange {
+        start: state.pos,
+        end: state.pos + raw.len(),
+    };
+
+    let token = match &m.detail {
+        BracketDetail::Inline {
+            src_and_title,
+            tail,
+        } => Token::Link {
+            marker: "[".to_string(),
+            href_and_title: format!("{}{}", src_and_title, m.backlash_second),
+            href: tail.src.clone(),
+            title: tail.title.clone(),
+            anchor: m.description.clone(),
+            children,
+            backlash: Backlash2 {
+                first: String::new(),
+                second: String::new(),
+            },
+            raw: raw.clone(),
+            range,
+            highlights: None,
+        },
+        BracketDetail::Reference {
+            label,
+            is_full_link,
+        } => Token::ReferenceLink {
+            is_full_link: *is_full_link,
+            anchor: m.description.clone(),
+            backlash: Backlash2 {
+                first: String::new(),
+                second: String::new(),
+            },
+            label: label.clone(),
+            children,
+            raw: raw.clone(),
+            range,
+            highlights: None,
+        },
+    };
+
+    state.tokens.push(token);
+    state.advance(raw.len());
+}
+
+pub fn consume_bracket(state: &mut LexState, m: &BracketMatch) {
+    if matches!(m.kind, BracketKind::Image | BracketKind::ReferenceImage) {
+        consume_image(state, m);
+    } else {
+        consume_link(state, m);
+    }
+}
+
+pub fn consume_html_escape(state: &mut LexState, raw: &str, content: &str) {
+    push_pending(state);
+    let len = raw.len();
+    state.tokens.push(Token::HtmlEscape {
+        escape_character: raw.to_string(),
+        content: content.to_string(),
+        raw: raw.to_string(),
+        range: TokenRange {
+            start: state.pos,
+            end: state.pos + len,
+        },
+        highlights: None,
+    });
+    state.advance(len);
+}
+
+pub fn consume_auto_link_extension(state: &mut LexState, m: &Match) {
+    push_pending(state);
+    let src = state.src;
+    let raw = m.group(0, src).unwrap_or_default();
+    let www = m.group(1, src).map(str::to_string);
+    let url = m.group(2, src).map(str::to_string);
+    let email = m.group(3, src).map(str::to_string);
+    let len = raw.len();
+
+    let link_type = if www.is_some() {
+        "www"
+    } else if url.is_some() {
+        "url"
+    } else {
+        "email"
+    };
+
+    state.tokens.push(Token::AutoLinkExtension {
+        www,
+        url,
+        email,
+        link_type: link_type.to_string(),
+        raw: raw.to_string(),
+        range: TokenRange {
+            start: state.pos,
+            end: state.pos + len,
+        },
+        highlights: None,
+    });
+    state.advance(len);
+}
+
+pub fn consume_auto_link(state: &mut LexState, m: &Match) {
+    push_pending(state);
+    let src = state.src;
+    let raw = m.group(0, src).unwrap_or_default();
+    let href = m.group(1, src).map(str::to_string);
+    let email = m.group(2, src).map(str::to_string);
+    let len = raw.len();
+
+    state.tokens.push(Token::AutoLink {
+        is_link: href.as_ref().is_some_and(|h| !h.is_empty()),
+        href,
+        email,
+        marker: "<".to_string(),
+        raw: raw.to_string(),
+        range: TokenRange {
+            start: state.pos,
+            end: state.pos + len,
+        },
+        highlights: None,
+    });
+    state.advance(len);
+}
+
+pub fn consume_html_tag(state: &mut LexState, html: &HtmlMatch) {
+    push_pending(state);
+    let raw = html.raw.clone();
+    let len = raw.len();
+    let range = TokenRange {
+        start: state.pos,
+        end: state.pos + len,
+    };
+
+    let attrs = if matches!(html.kind, HtmlKind::Tag) {
+        get_attributes(&html.open_tag)
+            .into_iter()
+            .map(|(k, v)| (k, Some(v)))
+            .collect()
+    } else {
+        BTreeMap::new()
+    };
+
+    state.tokens.push(Token::HtmlTag {
+        kind: Some(html.kind.as_str().to_string()),
+        tag: html.tag.clone(),
+        open_tag: html.open_tag.clone(),
+        attrs,
+        close_tag: html.close_tag.clone(),
+        content: html.content.clone(),
+        children: Some(Vec::new()),
+        raw,
+        range,
+        highlights: None,
+    });
+
+    if let Some(content) = &html.content
+        && !content.is_empty() {
+            state.context.inline_contents.push(InlineContent {
+                source: content.clone(),
+                position: state.pos + html.open_tag.len(),
+                token_start: state.pos,
+                is_html: true,
+            });
+        }
+
+    state.advance(len);
+}
+
+pub fn consume_soft_line_break(state: &mut LexState, m: &Match) {
+    push_pending(state);
+    let src = state.src;
+    let raw = m.group(0, src).unwrap_or_default();
+    let line_break = m.group(1, src).unwrap_or_default();
+    let len = raw.len();
+
+    state.tokens.push(Token::SoftLineBreak {
+        line_break: line_break.to_string(),
+        is_at_end: state.src.len() == len,
+        raw: raw.to_string(),
+        range: TokenRange {
+            start: state.pos,
+            end: state.pos + len,
+        },
+        highlights: None,
+    });
+    state.advance(len);
+}
+
+pub fn consume_hard_line_break(state: &mut LexState, m: &Match) {
+    push_pending(state);
+    let src = state.src;
+    let raw = m.group(0, src).unwrap_or_default();
+    let marker = m.group(1, src).unwrap_or_default();
+    let line_break = m.group(2, src).unwrap_or_default();
+    let leading_spaces = m.group(3, src).unwrap_or_default();
+    let len = raw.len();
+
+    state.tokens.push(Token::HardLineBreak {
+        marker: marker.to_string(),
+        line_break: line_break.to_string(),
+        leading_spaces: leading_spaces.to_string(),
+        is_at_end: state.src.len() == len,
+        raw: raw.to_string(),
+        range: TokenRange {
+            start: state.pos,
+            end: state.pos + len,
+        },
+        highlights: None,
+    });
+    state.advance(len);
+}
+
+pub fn consume_tail_header(state: &mut LexState, m: &Match) {
+    push_pending(state);
+    let src = state.src;
+    let marker = m.group(1, src).unwrap_or_default();
+    let len = marker.len();
+
+    state.tokens.push(Token::TailHeader {
+        marker: marker.to_string(),
+        raw: marker.to_string(),
+        range: TokenRange {
+            start: state.pos,
+            end: state.pos + len,
+        },
+        highlights: None,
+    });
+    state.advance(len);
+}
+
+pub fn consume_backtick_run(state: &mut LexState, m: &CodeSpanMatch) {
+    if !m.closed {
+        if state.pending.is_empty() {
+            state.pending_start_pos = state.pos;
+        }
+        let marker_len = m.marker_length;
+        if marker_len > state.src.len() {
+            return;
+        }
+        state.pending.push_str(&state.src[..marker_len]);
+        state.advance(marker_len);
+        return;
+    }
+
+    let local_pos = state.pos.saturating_sub(state.window.offset);
+    let length = m.end.saturating_sub(local_pos);
+    if length > state.src.len() {
+        return;
+    }
+    let raw = &state.src[..length];
+    let marker_length = m.marker_length;
+    if marker_length > length {
+        return;
+    }
+    let inner = &raw[marker_length..length - marker_length];
+    let (content, leading, trailing) = code_span_content(inner);
+
+    push_pending(state);
+    let content_range_start = state.pos + marker_length + leading;
+    let content_range_end = state.pos + length - marker_length - trailing;
+
+    state.tokens.push(Token::InlineCode {
+        raw: raw.to_string(),
+        marker: raw[..marker_length].to_string(),
+        content,
+        content_range: Some(TokenRange {
+            start: content_range_start,
+            end: content_range_end,
+        }),
+        backlash: String::new(),
+        range: TokenRange {
+            start: state.pos,
+            end: state.pos + length,
+        },
+        highlights: None,
+    });
+    state.advance(length);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -348,8 +728,10 @@ mod tests {
     use crate::frame::{LexContext, LexState, ParseFrameOptions};
     use crate::model::Token;
     use crate::profiles::InlineProfile;
-    use crate::refs::Labels;
+    use crate::refs::{Labels, ReferenceDefinitionData};
     use crate::rules;
+    use crate::scan::brackets::BracketScanner;
+    use crate::scan::code_span::CodeSpanScanner;
     use crate::scan::match_at::match_at;
 
     fn dummy_parse_frame<'s, 'c, 'r>(
@@ -677,5 +1059,356 @@ mod tests {
         } else {
             panic!("Expected FootnoteIdentifier token");
         }
+    }
+
+    #[test]
+    fn consume_image_inline() {
+        make_state!(state, "![a](/u \"t\")");
+        let labels = Labels::new();
+        let scanner = BracketScanner::with_defaults(state.src, &labels);
+        let Some(m) = scanner.read(0, usize::MAX) else {
+            panic!("should match")
+        };
+        consume_image(&mut state, m);
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::Image {
+            attrs,
+            src: _,
+            title,
+            alt,
+            raw,
+            range,
+            ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(attrs.src, "/u");
+            assert_eq!(title, "t");
+            assert_eq!(alt, "a");
+            assert_eq!(attrs.alt, "");
+            assert_eq!(raw, "![a](/u \"t\")");
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 12);
+        } else {
+            panic!("Expected Image token");
+        }
+        let Some(inline) = state.context.inline_contents.first() else {
+            panic!("expected inline content")
+        };
+        assert_eq!(inline.source, "a");
+        assert_eq!(inline.position, 2);
+        assert_eq!(inline.token_start, 0);
+        assert!(!inline.is_html);
+    }
+
+    #[test]
+    fn consume_link_inline() {
+        make_state!(state, "[a](/u)");
+        let labels = Labels::new();
+        let scanner = BracketScanner::with_defaults(state.src, &labels);
+        let Some(m) = scanner.read(0, usize::MAX) else {
+            panic!("should match")
+        };
+        consume_link(&mut state, m);
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::Link {
+            href,
+            children,
+            raw,
+            range,
+            ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(href, "/u");
+            assert_eq!(raw, "[a](/u)");
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 7);
+            assert_eq!(children.len(), 1);
+            if let Token::Text { range: cr, .. } = &children[0] {
+                assert_eq!(cr.start, 1);
+            }
+        } else {
+            panic!("Expected Link token");
+        }
+    }
+
+    #[test]
+    fn consume_link_reference() {
+        let mut labels = Labels::new();
+        labels.insert(
+            "ref".to_string(),
+            ReferenceDefinitionData {
+                href: "/target".to_string(),
+                title: "".to_string(),
+            },
+        );
+        make_state!(state, "[a][ref]");
+        let scanner = BracketScanner::with_defaults(state.src, &labels);
+        let Some(m) = scanner.read(0, usize::MAX) else {
+            panic!("should match")
+        };
+        consume_link(&mut state, m);
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::ReferenceLink {
+            label,
+            is_full_link,
+            raw,
+            range,
+            ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(label, "ref");
+            assert!(*is_full_link);
+            assert_eq!(raw, "[a][ref]");
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 8);
+        } else {
+            panic!("Expected ReferenceLink token");
+        }
+    }
+
+    #[test]
+    fn consume_html_escape_token() {
+        make_state!(state, "&amp;");
+        consume_html_escape(&mut state, "&amp;", "&");
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::HtmlEscape {
+            escape_character,
+            content,
+            raw,
+            range,
+            ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(escape_character, "&amp;");
+            assert_eq!(content, "&");
+            assert_eq!(raw, "&amp;");
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 5);
+        } else {
+            panic!("Expected HtmlEscape token");
+        }
+    }
+
+    #[test]
+    fn consume_auto_link_extension_token() {
+        make_state!(state, "www.example.com");
+        let m = match_at(&rules::AUTO_LINK_EXTENSION, state.src, 0).expect("match");
+        consume_auto_link_extension(&mut state, &m);
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::AutoLinkExtension {
+            www,
+            url,
+            email,
+            link_type,
+            raw,
+            range,
+            ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(www.as_deref(), Some("www.example.com"));
+            assert!(url.is_none());
+            assert!(email.is_none());
+            assert_eq!(link_type, "www");
+            assert_eq!(raw, "www.example.com");
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 15);
+        } else {
+            panic!("Expected AutoLinkExtension token");
+        }
+    }
+
+    #[test]
+    fn consume_auto_link_token() {
+        make_state!(state, "<http://a.b>");
+        let m = match_at(&rules::AUTO_LINK, state.src, 0).expect("match");
+        consume_auto_link(&mut state, &m);
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::AutoLink {
+            href,
+            email,
+            is_link,
+            marker,
+            raw,
+            range,
+            ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(href.as_deref(), Some("http://a.b"));
+            assert!(email.is_none());
+            assert!(*is_link);
+            assert_eq!(marker, "<");
+            assert_eq!(raw, "<http://a.b>");
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 12);
+        } else {
+            panic!("Expected AutoLink token");
+        }
+    }
+
+    #[test]
+    fn consume_html_tag_token() {
+        make_state!(state, "<b>x</b>");
+        let html = HtmlMatch {
+            raw: "<b>x</b>".to_string(),
+            tag: "b".to_string(),
+            kind: HtmlKind::Tag,
+            open_tag: "<b>".to_string(),
+            close_tag: Some("</b>".to_string()),
+            content: Some("x".to_string()),
+        };
+        consume_html_tag(&mut state, &html);
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::HtmlTag {
+            kind,
+            tag,
+            open_tag,
+            attrs: _,
+            close_tag,
+            content,
+            children,
+            raw,
+            range,
+            ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(kind.as_deref(), Some("tag"));
+            assert_eq!(tag, "b");
+            assert_eq!(open_tag, "<b>");
+            assert_eq!(close_tag.as_deref(), Some("</b>"));
+            assert_eq!(content.as_deref(), Some("x"));
+            assert!(children.is_some());
+            assert_eq!(raw, "<b>x</b>");
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 8);
+        } else {
+            panic!("Expected HtmlTag token");
+        }
+        let Some(inline) = state.context.inline_contents.first() else {
+            panic!("expected inline content")
+        };
+        assert_eq!(inline.source, "x");
+        assert_eq!(inline.position, 3);
+        assert!(inline.is_html);
+    }
+
+    #[test]
+    fn consume_soft_line_break_token() {
+        make_state!(state, "\nfoo");
+        let m = match_at(&rules::SOFT_LINE_BREAK, state.src, 0).expect("match");
+        consume_soft_line_break(&mut state, &m);
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::SoftLineBreak {
+            line_break,
+            is_at_end,
+            raw,
+            range,
+            ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(line_break, "\n");
+            assert!(!*is_at_end);
+            assert_eq!(raw, "\n");
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 1);
+        } else {
+            panic!("Expected SoftLineBreak token");
+        }
+    }
+
+    #[test]
+    fn consume_hard_line_break_token() {
+        make_state!(state, "  \nfoo");
+        let m = match_at(&rules::HARD_LINE_BREAK, state.src, 0).expect("match");
+        consume_hard_line_break(&mut state, &m);
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::HardLineBreak {
+            marker,
+            line_break,
+            leading_spaces,
+            is_at_end,
+            raw,
+            range,
+            ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(marker, "  ");
+            assert_eq!(line_break, "\n");
+            assert_eq!(leading_spaces, "");
+            assert!(!*is_at_end);
+            assert_eq!(raw, "  \n");
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 3);
+        } else {
+            panic!("Expected HardLineBreak token");
+        }
+    }
+
+    #[test]
+    fn consume_tail_header_token() {
+        make_state!(state, " ###");
+        let m = match_at(&rules::TAIL_HEADER, state.src, 0).expect("match");
+        consume_tail_header(&mut state, &m);
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::TailHeader {
+            marker, raw, range, ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(marker, " ###");
+            assert_eq!(raw, " ###");
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 4);
+        } else {
+            panic!("Expected TailHeader token");
+        }
+    }
+
+    #[test]
+    fn consume_backtick_run_closed() {
+        make_state!(state, "`a`");
+        let scanner = CodeSpanScanner::new(state.src);
+        let Some(m) = scanner.read(0) else {
+            panic!("should match")
+        };
+        consume_backtick_run(&mut state, &m);
+        assert_eq!(state.tokens.len(), 1);
+        if let Token::InlineCode {
+            raw,
+            marker,
+            content,
+            content_range,
+            backlash,
+            range,
+            ..
+        } = &state.tokens[0]
+        {
+            assert_eq!(raw, "`a`");
+            assert_eq!(marker, "`");
+            assert_eq!(content, "a");
+            assert_eq!(backlash, "");
+            if let Some(cr) = content_range {
+                assert_eq!(cr.start, 1);
+                assert_eq!(cr.end, 2);
+            } else {
+                panic!("expected content_range");
+            }
+            assert_eq!(range.start, 0);
+            assert_eq!(range.end, 3);
+        } else {
+            panic!("Expected InlineCode token");
+        }
+    }
+
+    #[test]
+    fn consume_backtick_run_unclosed() {
+        make_state!(state, "`a ");
+        let scanner = CodeSpanScanner::new(state.src);
+        let Some(m) = scanner.read(0) else {
+            panic!("should match")
+        };
+        assert!(!m.closed);
+        consume_backtick_run(&mut state, &m);
+        assert_eq!(state.tokens.len(), 0);
+        assert_eq!(state.pending, "`");
+        assert_eq!(state.pending_start_pos, 0);
     }
 }
