@@ -70,6 +70,7 @@ pub struct ReferenceDefinitionData {
     pub title: String,
 }
 
+#[derive(Debug, Clone, PartialEq)]
 pub struct ParsedReferenceDefinition {
     pub raw: String,
     pub left_bracket: String,

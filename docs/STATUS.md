@@ -9,10 +9,10 @@ Zum Weitermachen in einer neuen Session oder auf einem anderen Rechner. Plan-Dok
 - Gitignored: `.orchestrate/`; Prompts der Tasks liegen unter `docs/orchestration/` (P1-06, P1-11, P1-12, P1-15 noch nach dort kopieren: `for d in .orchestrate/*/; do ... prompt*.md fix*.md`).
 
 ## Erledigt
-P0: 01, 02, 04, 10, 14, 15. P1: 01, 02, 03, 04, 05 (Exporter komplett, alle Goldens identisch), 06 (Harness + `xtask report` → `docs/conformance.md`), 11 (Token-Modell mit Golden-Round-Trip, Features, Profile, Regeln), 12 teilweise (Scanner: match_at, source_window, code_span, atomic_extension, precedence, raw_html, auto_link, link_destination), 15 erste Hälfte (markdown_escape + Entity-Tabelle, Label-Normalisierung, Referenzdefinitionen, collect_labels). Stand 2026-11-10 04:35: `cargo test --workspace --all-features` grün (115 Tests in tbd-inline), clippy/fmt/check-wasm/check-deps/deny grün.
+P0: 01, 02, 04, 10, 14, 15. P1: 01, 02, 03, 04, 05 (Exporter komplett, alle Goldens identisch), 06 (Harness + `xtask report` → `docs/conformance.md`), 11 (Token-Modell mit Golden-Round-Trip, Features, Profile, Regeln), 12 teilweise (Scanner: match_at, source_window, code_span, atomic_extension, precedence, raw_html, auto_link, link_destination, html_attributes, prefix), 15 erste Hälfte (markdown_escape + Entity-Tabelle, Label-Normalisierung, Referenzdefinitionen, collect_labels). Stand 2026-11-10 04:35: `cargo test --workspace --all-features` grün (115 Tests in tbd-inline), clippy/fmt/check-wasm/check-deps/deny grün.
 
 ## Als Nächstes
-1. P1-12 Rest: `html_attributes`, `brackets`, `prefix` (jetzt möglich, weil `markdown_escape`, `refs::normalize_label` und `data/html5_entities.json` existieren; Entity-Daten per `tools/gen_entities.py` aus Pythons HTML5-Tabelle erzeugt).
+1. P1-12 Rest: `brackets` (jetzt möglich, weil `markdown_escape`, `refs::normalize_label` und `data/html5_entities.json` existieren; Entity-Daten per `tools/gen_entities.py` aus Pythons HTML5-Tabelle erzeugt).
 2. P1-12 `delimiters` (+ `utils/delimiters.ts`), P1-13 (consume + Lexer-Frame), P1-14 (Lexer-Einstieg + Golden-Tests `inline.json`), P1-16 (TOC + Slugs, braucht P1-14).
 3. P1-07..09 (Importer) blockiert durch Spike P0-09. P1-10, P1-17 danach.
 Wichtig: Scanner arbeiten mit UTF-8-Byte-Offsets (Upstream: UTF-16), nur das Golden-JSON-Modell konvertiert (`Token::to_golden_json`).
