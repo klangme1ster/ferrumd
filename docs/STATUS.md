@@ -1,9 +1,9 @@
 # STATUS — TBD-Editor (Stand 2026-11-10, abends)
 
-Zum Weitermachen in einer neuen Session oder auf einem anderen Rechner. Plan-Dokumente: `docs/plan/roadmap.md`, `docs/plan/execution-framework.md`, `docs/rfc/0001-architecture.md`, `tasks/P0.md`, `tasks/P1.md`. Kurzüberblick: `docs/EXECUTIVE_SUMMARY.md`.
+**Ausführlicher Status gegen Plan: `docs/STATUS_DETAILED.md`.** Zum Weitermachen in einer neuen Session oder auf einem anderen Rechner. Plan-Dokumente: `docs/plan/roadmap.md`, `docs/plan/execution-framework.md`, `docs/rfc/0001-architecture.md`, `tasks/P0.md`, `tasks/P1.md`. Kurzüberblick: `docs/EXECUTIVE_SUMMARY.md`.
 
 ## Git-Stand
-- Remote `origin` (GitHub, privat) existiert. Gepusht ist nur der Stand bis P1-05-WIP. **Alles danach ist lokal committet, nicht gepusht**: 14 Commits vor `origin/main`, aktueller Branch `task/P1-14-lexer` (lineare Kette `task/P1-11` → `P1-12` → `P1-12-rest` → `P1-12-brackets` → `P1-12-delimiters` → `P1-13-consume` → `P1-14-lexer`; `task/P1-15` zweigt davon früher ab). Merge nach `main` und Push nur auf Anweisung.
+- Remote `origin` (GitHub, privat) existiert. Gepusht ist nur der Stand bis P1-05-WIP. **Alles danach ist lokal committet, nicht gepusht**: 14 Commits vor `origin/main`, aktueller Branch `task/P1-16-toc` (lineare Kette `task/P1-11` → `P1-12` → `P1-12-rest` → `P1-12-brackets` → `P1-12-delimiters` → `P1-13-consume` → `P1-14-lexer` → `P1-16-toc`; `task/P1-15` zweigt davon früher ab). Merge nach `main` und Push nur auf Anweisung.
 - `GETTING_STARTED.md` bleibt untracked.
 - Gitignored: `.orchestrate/`; die Prompts liegen unter `docs/orchestration/<ID>/`.
 
@@ -11,7 +11,7 @@ Zum Weitermachen in einer neuen Session oder auf einem anderen Rechner. Plan-Dok
 P0: 01, 02, 04, 10, 14, 15. P1: 01–06, 11, 12 (alle Scanner inkl. `brackets` und `delimiters`), 13 (`frame.rs`, `consume.rs`), 14 (`lexer.rs`, `projection.rs`, Golden-Test `tests/golden_inline.rs`: **alle 4071 Dokumente identisch zum Upstream, keine Deviations**), 15 erste Hälfte (Entities, Label-Normalisierung, Referenzdefinitionen, `collect_labels`). Stand 2026-11-10 20:20: `cargo test --workspace --all-features` grün (284 Tests), clippy/fmt/check-wasm/check-deps/deny grün.
 
 ## Als Nächstes
-1. P1-16 (TOC + GitHub-Slugs, braucht den Lexer: jetzt möglich), P1-15 zweite Hälfte (Golden-Inline-Tests mit Labels; die Upstream-Goldens laufen ohne Labels).
+1. P1-16 ist fertig. P1-15 zweite Hälfte (Golden-Inline-Tests mit Labels; die Upstream-Goldens laufen ohne Labels).
 2. Lexer-Lücken: Emoji-Tabelle fehlt (`tokens_to_plain_text` liefert für Emojis den Raw-Text), `applySearchHighlights` ist Phase 2, Bench `tokenize` (10 000 Zeichen: ~1,6 ms Fließtext, ~6 ms bei 2500 Emphasen, Release) noch nicht als Criterion-Bench.
 3. P1-07..09 (Importer) blockiert durch Spike P0-09. P1-10, P1-17 danach.
 Wichtig: Scanner arbeiten mit UTF-8-Byte-Offsets (Upstream: UTF-16), nur das Golden-JSON-Modell konvertiert (`Token::to_golden_json`).
