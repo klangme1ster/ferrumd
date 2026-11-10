@@ -123,7 +123,7 @@ pub struct CodeSpanView<'s, 'a> {
 
 impl CodeSpanReader for CodeSpanView<'_, '_> {
     fn read(&self, index: usize) -> Option<CodeSpanMatch> {
-        if index < self.start || self.start + index >= self.end {
+        if self.start + index >= self.end {
             return None;
         }
         let m = self.scanner.read(self.start + index)?;

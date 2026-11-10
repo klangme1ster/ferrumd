@@ -90,6 +90,7 @@ pub fn consume_prefix(state: &mut LexState, m: &PrefixMatch) {
                 },
             };
             state.tokens.push(token);
+            state.advance(raw.len());
         }
         PrefixMatch::ReferenceDefinition(p) => {
             let range = TokenRange {
@@ -112,6 +113,7 @@ pub fn consume_prefix(state: &mut LexState, m: &PrefixMatch) {
                 range,
                 highlights: None,
             });
+            state.advance(p.raw.len());
         }
     }
 }
@@ -598,14 +600,15 @@ pub fn consume_html_tag(state: &mut LexState, html: &HtmlMatch) {
     });
 
     if let Some(content) = &html.content
-        && !content.is_empty() {
-            state.context.inline_contents.push(InlineContent {
-                source: content.clone(),
-                position: state.pos + html.open_tag.len(),
-                token_start: state.pos,
-                is_html: true,
-            });
-        }
+        && !content.is_empty()
+    {
+        state.context.inline_contents.push(InlineContent {
+            source: content.clone(),
+            position: state.pos + html.open_tag.len(),
+            token_start: state.pos,
+            is_html: true,
+        });
+    }
 
     state.advance(len);
 }

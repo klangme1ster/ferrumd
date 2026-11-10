@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-pub const ASCII_PUNCTUATION: &str = r##"[!"#$%&'()*+,\-./:;<=>?@[\\]^_`{|}~]"##;
+pub const ASCII_PUNCTUATION: &str = r##"[!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~]"##;
 pub const CHARACTER_REFERENCE: &str = r#"&(?:#[0-9]{1,7}|#x[0-9a-f]{1,6}|[A-Z][A-Z0-9]*);"#;
 
 #[derive(Debug)]
@@ -66,7 +66,7 @@ define_fancy_rule!(
 define_plain_rule!(MULTIPLE_MATH, r#"^(\$\$)$"#);
 
 // end rules
-define_plain_rule!(TAIL_HEADER, r#"(\s+#+)(\s*)$"#);
+define_plain_rule!(TAIL_HEADER, r#"^(\s+#+)(\s*)$"#);
 
 // commonmark
 define_plain_rule!(HTML_ESCAPE, &format!("(?i)^{}", CHARACTER_REFERENCE));
@@ -85,7 +85,7 @@ define_plain_rule!(
 );
 define_fancy_rule!(
     AUTO_LINK_EXTENSION,
-    r#"^(?:(www\.[a-z_-]+\.[a-z]{2,}(?![A-Za-z0-9-])[^\s<]*)|((?:https?|ftp):\/\/(?:[a-z0-9\-._~]+\.[a-z]{2,}|[0-9.]+|localhost|\[[a-f0-9.:]+\])(?![A-Za-z0-9-])[^\s<]*)|([A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*))(?=[\s?!,:*~()<>]|\.(?![A-Za-z0-9-])|$)"#
+    r#"^(?:(www\.[a-z_-]+\.[a-z]{2,}(?![A-Za-z0-9_-])[^\s<]*)|((?:https?|ftp):\/\/(?:[a-z0-9\-._~]+\.[a-z]{2,}|[0-9.]+|localhost|\[[a-f0-9.:]+\])(?![A-Za-z0-9_-])[^\s<]*)|([A-Za-z0-9_.!#$%&'*+/=?^`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*))(?=[\s?!,:*~()<>]|\.(?![A-Za-z0-9_-])|$)"#
 );
 
 // extensions
