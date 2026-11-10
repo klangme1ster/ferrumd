@@ -425,20 +425,17 @@ pub fn consume_image(state: &mut LexState, m: &BracketMatch) {
 }
 
 pub fn consume_link(state: &mut LexState, m: &BracketMatch) {
-    let children = match &m.detail {
-        BracketDetail::Inline { .. } => (state.parse_frame)(
-            &m.description,
-            &ParseFrameOptions {
-                profile: InlineProfile::Inline,
-                pos: state.pos + 1,
-                top: false,
-                delimiter_spans: None,
-                allow_autolinks: Some(false),
-            },
-            &mut *state.context,
-        ),
-        BracketDetail::Reference { .. } => Vec::new(),
-    };
+    let children = (state.parse_frame)(
+        &m.description,
+        &ParseFrameOptions {
+            profile: InlineProfile::Inline,
+            pos: state.pos + 1,
+            top: false,
+            delimiter_spans: None,
+            allow_autolinks: Some(false),
+        },
+        &mut *state.context,
+    );
 
     push_pending(state);
 

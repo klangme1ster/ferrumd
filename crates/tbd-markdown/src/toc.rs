@@ -109,10 +109,7 @@ mod tests {
 
     #[test]
     fn toc_setext_mixed() {
-        let doc = Document::from_states(vec![
-            make_atx(1, "# ATX"),
-            make_setext("Setext", "==="),
-        ]);
+        let doc = Document::from_states(vec![make_atx(1, "# ATX"), make_setext("Setext", "===")]);
         let items = toc(&doc, &InlineFeatures::default(), &Labels::new());
         assert_eq!(items.len(), 2);
         assert_eq!(items[0].content, "ATX");
