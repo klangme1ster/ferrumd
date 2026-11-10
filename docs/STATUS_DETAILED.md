@@ -1,4 +1,4 @@
-# Ausführlicher Status gegen Plan — TBD-Editor (Stand 2026-11-10, ca. 21:45)
+# Ausführlicher Status gegen Plan — TBD-Editor (Stand 2026-11-10, 22:06)
 
 Zweck: Diese Session (`marktext-le-translation`) später fortsetzen können. Kurzfassung steht in `docs/STATUS.md`, Überblick in `docs/EXECUTIVE_SUMMARY.md`. Hier: alles, was für das Weitermachen nötig ist.
 
@@ -12,7 +12,7 @@ Zweck: Diese Session (`marktext-le-translation`) später fortsetzen können. Kur
 - Remote `origin` (GitHub, privat). **Gepusht ist nur der Stand bis P1-05-WIP.** Alles danach ist lokal committet, nicht gepusht (ca. 17 Commits vor `origin/main`). `main` enthält nur bis P1-03.
 - Aktueller Branch: `task/P1-16-toc`. Die `task/*`-Branches bilden eine lineare Kette, jeder enthält den vorigen: `P1-11` → `P1-12` → `P1-12-rest` → `P1-12-brackets` → `P1-12-delimiters` → `P1-13-consume` → `P1-14-lexer` → `P1-16-toc`. (`P1-15` ist ein älterer Branch aus derselben Kette.)
 - Commits der letzten Sitzung (neu → alt): Spec-Ports + Reference-Link-Fix (`f13cf8d`), P1-16 TOC/Slugs (`ee73cb9`), Doku (`6a854bc`), P1-14 Lexer/Projection/Golden-Test (`3f56752`), P1-13 consume (`64bba31`, `b71aec8`) + Frame (`6fb96a9`), P1-12 delimiters (`64b2e8b`), brackets (`3bb2a79`).
-- Noch **nicht committet**, wenn der S2-Lauf (siehe §6) fertig wird: `crates/tbd-inline/tests/spec_ports2.rs`.
+- Arbeitsbaum sauber (nur `GETTING_STARTED.md` untracked).
 - `GETTING_STARTED.md` bleibt absichtlich untracked. `.orchestrate/` ist gitignored; die Prompts liegen unter `docs/orchestration/<ID>/`.
 - Offen für dich: Merge nach `main` und Push **nur auf deine Anweisung**. Vorschlag: `task/P1-16-toc` nach `main` mergen (linear, fast-forward möglich), dann pushen.
 
@@ -85,7 +85,7 @@ Gate G1 (Plan): G-STATE/G-EXPORT/G-INLINE grün, Round-trip-Proptests, 1 MB Impo
 
 ## 6. Qualitätslage Inline-Lexer — was Goldens nicht abdecken
 Die Goldens laufen ohne Labels, ohne `highlightSyntax`, ohne `inlineDiff`. Dafür wurden Upstream-Specs portiert (`crates/tbd-inline/tests/spec_ports.rs`, 22 Tests: referenceLinkImageAnchor, bracketExtensions, markSyntax, inlineDiffSyntax). Dabei wurde ein **echter Fehler** gefunden und behoben: Vollständige Referenzlinks `[text][ref]` hatten leere `children` (consume_link parste die Beschreibung nur für Inline-Links).
-- Läuft im Hintergrund oder ist gerade fertig: **S2** (`spec_ports2.rs`: emojiWordBoundary, hardLineBreak, imageDescription, texMathDollars, linkHtmlPrecedence). Prüfen mit `cargo test -p tbd-inline --test spec_ports2`. Ergebnisse nicht blind übernehmen: der Lexer ist das Prüfobjekt, Testerwartungen des lokalen Modells waren schon mehrfach falsch.
+- **S2 nicht abgeschlossen:** der aider-Lauf (Prompt `.orchestrate/P1-14/promptS2.md`, Kette `chainS2.sh`; emojiWordBoundary, hardLineBreak, imageDescription, texMathDollars, linkHtmlPrecedence) hatte nach 30 min noch nichts geschrieben und wurde um 22:06 abgebrochen. Neu starten mit weniger Specs je Lauf (z. B. zwei). Ergebnisse nicht blind übernehmen: der Lexer ist das Prüfobjekt, Testerwartungen des lokalen Modells waren schon mehrfach falsch.
 - Noch nicht portiert: texMathSingleBackslash, texMathDoubleBackslash, texMathGfmInline, inlineFollowups, autoLinkEncoding, escapesAndEntities, htmlTagMarker, imageMounts/imageResources, inlineMathEscape, doubleDollarMath, mathDisplay, outlineTextRendering, rawHtml*-Specs, searchHighlights (Phase 2), contracts, commonmarkExamples (durch Goldens abgedeckt).
 
 ## 7. Offene Punkte / Lücken (konkret)
@@ -102,7 +102,7 @@ Die Einschätzung aus der Sitzung: Der Rest bis zu einer **nutzbaren App** (Impo
 Entscheidungspunkt: Gate G0 (P0-11, RFC verabschieden).
 
 ## 9. So geht es weiter (Reihenfolge)
-1. S2-Ergebnis prüfen und committen (`cargo test -p tbd-inline --test spec_ports2`, Fehler vom Lexer vs. Testerwartung trennen).
+1. S2 neu starten (kleinere Portionen), Ergebnisse prüfen, Fehler vom Lexer vs. Testerwartung trennen.
 2. Entscheiden: Empfehlung §8 annehmen? Falls ja → P0-12 (Spike S5) vorbereiten; sonst P0-09 (comrak-Spike) für den Importer.
 3. P1-15 Rest + Report-Integration G-INLINE (kleine L-Tasks), Bench `tokenize` (P1-17-Teil).
 4. Merge-Strategie klären: `task/P1-16-toc` → `main`, Push auf Anweisung.
