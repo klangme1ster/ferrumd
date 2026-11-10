@@ -1,19 +1,18 @@
-# STATUS — TBD-Editor (Stand 2026-11-09, abends)
+# STATUS — TBD-Editor (Stand 2026-11-10, abends)
 
 Zum Weitermachen in einer neuen Session oder auf einem anderen Rechner. Plan-Dokumente: `docs/plan/roadmap.md`, `docs/plan/execution-framework.md`, `docs/rfc/0001-architecture.md`, `tasks/P0.md`, `tasks/P1.md`. Kurzüberblick: `docs/EXECUTIVE_SUMMARY.md`.
 
 ## Git-Stand
-- Remote `origin` (GitHub, privat) existiert, `main` + Branches wurden gepusht (Stand bis P1-05-WIP). **Alles danach liegt UNCOMMITTED im Arbeitsbaum** (aktueller Branch `task/P1-15`, der aus `task/P1-12` ← `task/P1-11` ← `task/P1-06` ← `task/P1-05` entstanden ist; die Branches enthalten keine eigenen Commits, nur die Namen wurden gewechselt). Vorschlag: den Arbeitsbaum in Commits pro Task aufteilen: P1-05 Fix, P1-06, P1-11, P1-12 (A+B), P1-15 (erste Hälfte), Docs.
-- `main` = grün bis P1-03. `task/P1-05` (gepusht) enthält P1-04 + P1-05-WIP (nicht kompilierfähig; im Arbeitsbaum behoben).
+- Remote `origin` (GitHub, privat) existiert. Gepusht ist nur der Stand bis P1-05-WIP. **Alles danach ist lokal committet, nicht gepusht**: 14 Commits vor `origin/main`, aktueller Branch `task/P1-14-lexer` (lineare Kette `task/P1-11` → `P1-12` → `P1-12-rest` → `P1-12-brackets` → `P1-12-delimiters` → `P1-13-consume` → `P1-14-lexer`; `task/P1-15` zweigt davon früher ab). Merge nach `main` und Push nur auf Anweisung.
 - `GETTING_STARTED.md` bleibt untracked.
-- Gitignored: `.orchestrate/`; Prompts der Tasks liegen unter `docs/orchestration/` (P1-06, P1-11, P1-12, P1-15 noch nach dort kopieren: `for d in .orchestrate/*/; do ... prompt*.md fix*.md`).
+- Gitignored: `.orchestrate/`; die Prompts liegen unter `docs/orchestration/<ID>/`.
 
 ## Erledigt
-P0: 01, 02, 04, 10, 14, 15. P1: 01, 02, 03, 04, 05 (Exporter komplett, alle Goldens identisch), 06 (Harness + `xtask report` → `docs/conformance.md`), 11 (Token-Modell mit Golden-Round-Trip, Features, Profile, Regeln), 12 teilweise (Scanner: match_at, source_window, code_span, atomic_extension, precedence, raw_html, auto_link, link_destination, html_attributes, prefix), 15 erste Hälfte (markdown_escape + Entity-Tabelle, Label-Normalisierung, Referenzdefinitionen, collect_labels). Stand 2026-11-10 04:35: `cargo test --workspace --all-features` grün (115 Tests in tbd-inline), clippy/fmt/check-wasm/check-deps/deny grün.
+P0: 01, 02, 04, 10, 14, 15. P1: 01–06, 11, 12 (alle Scanner inkl. `brackets` und `delimiters`), 13 (`frame.rs`, `consume.rs`), 14 (`lexer.rs`, `projection.rs`, Golden-Test `tests/golden_inline.rs`: **alle 4071 Dokumente identisch zum Upstream, keine Deviations**), 15 erste Hälfte (Entities, Label-Normalisierung, Referenzdefinitionen, `collect_labels`). Stand 2026-11-10 20:20: `cargo test --workspace --all-features` grün (284 Tests), clippy/fmt/check-wasm/check-deps/deny grün.
 
 ## Als Nächstes
-1. P1-12 Rest: `brackets` (jetzt möglich, weil `markdown_escape`, `refs::normalize_label` und `data/html5_entities.json` existieren; Entity-Daten per `tools/gen_entities.py` aus Pythons HTML5-Tabelle erzeugt).
-2. P1-12 `delimiters` (+ `utils/delimiters.ts`), P1-13 (consume + Lexer-Frame), P1-14 (Lexer-Einstieg + Golden-Tests `inline.json`), P1-16 (TOC + Slugs, braucht P1-14).
+1. P1-16 (TOC + GitHub-Slugs, braucht den Lexer: jetzt möglich), P1-15 zweite Hälfte (Golden-Inline-Tests mit Labels; die Upstream-Goldens laufen ohne Labels).
+2. Lexer-Lücken: Emoji-Tabelle fehlt (`tokens_to_plain_text` liefert für Emojis den Raw-Text), `applySearchHighlights` ist Phase 2, Bench `tokenize` (10 000 Zeichen: ~1,6 ms Fließtext, ~6 ms bei 2500 Emphasen, Release) noch nicht als Criterion-Bench.
 3. P1-07..09 (Importer) blockiert durch Spike P0-09. P1-10, P1-17 danach.
 Wichtig: Scanner arbeiten mit UTF-8-Byte-Offsets (Upstream: UTF-16), nur das Golden-JSON-Modell konvertiert (`Token::to_golden_json`).
 
