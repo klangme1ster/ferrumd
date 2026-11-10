@@ -3,7 +3,7 @@ use crate::export::ExportMarkdown;
 use tbd_model::state::*;
 
 pub(super) fn serialize_table(
-    exporter: &ExportMarkdown,
+    _exporter: &ExportMarkdown,
     state: &TableState,
     indent: &str,
 ) -> String {
@@ -12,21 +12,46 @@ pub(super) fn serialize_table(
     let mut table_data = Vec::new();
 
     for row_state in &state.children {
-        table_data.push(
-            row_state
-                .children
-                .iter()
-                .map(|cell| escape_text(cell.text.trim()))
-                .collect::<Vec<String>>(),
-        );
+        if let State::TableRow(row) = row_state {
+            table_data.push(
+                row.children
+                    .iter()
+                    .map(|cell| {
+                        if let State::TableCell(cell) = cell {
+                            escape_text(cell.text.trim())
+                        } else {
+                            String::new()
+                        }
+                    })
+                    .collect::<Vec<String>>(),
+            );
+        }
     }
 
     let mut column_width: Vec<(usize, String)> = state
         .children
         .first()
-        .map(|row| row.children.iter().map(|th| (5, th.meta.align.clone())))
-        .collect();
+        .and_then(|row_state| {
+            if let State::TableRow(row) = row_state {
+                Some(
+                    row.children
+                        .iter()
+                        .map(|th| {
+                            if let State::TableCell(cell) = th {
+                                (5, cell.meta.align.clone())
+                            } else {
+                                (5, String::new())
+                            }
+                        })
+                        .collect(),
+                )
+            } else {
+                None
+            }
+        })
+        .unwrap_or_default();
 
+    #[allow(clippy::needless_range_loop)]
     for i in 0..row_count {
         let cells = table_data[i].len().min(column_width.len());
         for j in 0..cells {
@@ -46,7 +71,7 @@ pub(super) fn serialize_table(
                 .map(|(j, cell)| {
                     let fill =
                         column_width[j].0 - 1 - crate::util::string_width::string_width(cell);
-                    format!(" {}{}", cell, " ".repeat(fill.max(0)))
+                    format!(" {}{}", cell, " ".repeat(fill))
                 })
                 .collect::<Vec<String>>()
                 .join("|")
@@ -61,10 +86,10 @@ pub(super) fn serialize_table(
                     .map(|(width, align)| {
                         let mut raw = "-".repeat(width - 2);
                         match align.as_str() {
-                            "left" => raw = format!(":{} ", &raw),
-                            "center" => raw = format!(":{}:", &raw),
-                            "right" => raw = format!(" {}:", &raw),
-                            _ => raw = format!(" {} ", &raw),
+                            "left" => raw = format!(":{} ", raw),
+                            "center" => raw = format!(":{}:", raw),
+                            "right" => raw = format!(" {}:", raw),
+                            _ => raw = format!(" {} ", raw),
                         }
                         raw
                     })

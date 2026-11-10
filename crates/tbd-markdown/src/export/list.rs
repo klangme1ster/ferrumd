@@ -1,8 +1,8 @@
 // Ported from marktext/marktext@a520bef packages/muya/src/state/stateToMarkdown.ts (MIT).
 use crate::export::{ExportMarkdown, ListMeta, WrittenList, state_name};
 use crate::util::list_marker::{
-    ListDelimiter, ListMarkerPosition, ListStyle, continues_list, format_list_marker,
-    min_spaces_after_marker, parse_list_marker,
+    ListMarkerPosition, continues_list, format_list_marker, min_spaces_after_marker,
+    parse_list_marker,
 };
 use tbd_model::state::*;
 
@@ -28,7 +28,7 @@ impl ListMetaClone {
                 source_markers: s.meta.source_markers.clone(),
             },
             State::BulletList(s) => Self {
-                marker: Some(s.marker.clone()),
+                marker: Some(s.meta.marker.clone()),
                 loose: s.meta.loose,
                 start: None,
                 delimiter: None,
@@ -78,6 +78,7 @@ impl ListMetaClone {
     }
 }
 
+#[allow(clippy::too_many_arguments)] // mirrors upstream `_serializeListBlock`
 pub(super) fn serialize_list_block(
     exporter: &mut ExportMarkdown,
     state: &State,
@@ -95,14 +96,15 @@ pub(super) fn serialize_list_block(
     if marker_override.is_some() && meta.marker.is_some() {
         meta.marker = marker_override.map(|s| s.to_string());
     }
-    if state_name(state) != "bullet-list" {
-        if meta.source_markers.is_some() && !should_preserve_order_markers(exporter, state) {
-            meta.source_markers = None;
-        }
+    if state_name(state) != "bullet-list"
+        && meta.source_markers.is_some()
+        && !should_preserve_order_markers(exporter, state)
+    {
+        meta.source_markers = None;
     }
 
     let would_merge_lists =
-        previous_list.map_or(false, |prev| would_merge_adjacent_lists(&prev.meta, &meta));
+        previous_list.is_some_and(|prev| would_merge_adjacent_lists(&prev.meta, &meta));
 
     if previous_list.is_some() && !would_merge_lists {
         insert_new_line = false;
@@ -114,7 +116,7 @@ pub(super) fn serialize_list_block(
 
     let needs_list_separator = exporter.fancy_lists
         && would_merge_lists
-        && previous_list.map_or(false, |p| p.name == state_name(state))
+        && previous_list.is_some_and(|p| p.name == state_name(state))
         && meta.delimiter.is_some();
 
     if needs_list_separator {
@@ -138,7 +140,7 @@ pub(super) fn serialize_list_block(
 }
 
 fn would_merge_adjacent_lists(previous: &ListMeta, meta: &ListMetaClone) -> bool {
-    if let (Some(prev_delim), Some(meta_delim)) = (previous.delimiter(), meta.delimiter) {
+    if let (Some(prev_delim), Some(meta_delim)) = (previous.delimiter(), meta.delimiter.clone()) {
         let prev_style = previous.style().unwrap_or(ListStyle::Decimal);
         let meta_start = meta.start.unwrap_or(1);
         let meta_style = meta.style.clone().unwrap_or(ListStyle::Decimal);
@@ -153,13 +155,13 @@ fn would_merge_adjacent_lists(previous: &ListMeta, meta: &ListMetaClone) -> bool
                 style: prev_style,
                 delimiter: prev_delim,
             },
-            &parse_list_marker(&meta_start.to_string(), Some(meta_style)).unwrap_or_else(|| {
+            &parse_list_marker(&meta_start.to_string(), Some(meta_style.clone())).unwrap_or(
                 crate::util::list_marker::ParsedListMarker {
                     value: meta_start,
                     style: meta_style,
                     delimiter: meta_delim,
-                }
-            }),
+                },
+            ),
             source_marker,
         )
     } else if let (Some(prev_marker), Some(meta_marker)) =
@@ -171,7 +173,7 @@ fn would_merge_adjacent_lists(previous: &ListMeta, meta: &ListMetaClone) -> bool
     }
 }
 
-fn should_preserve_order_markers(exporter: &ExportMarkdown, state: &State) -> bool {
+fn should_preserve_order_markers(_exporter: &ExportMarkdown, state: &State) -> bool {
     let source_markers = match state {
         State::OrderList(s) => s.meta.source_markers.as_ref(),
         State::TaskList(s) => match &s.meta {
@@ -188,7 +190,7 @@ fn should_preserve_order_markers(exporter: &ExportMarkdown, state: &State) -> bo
         return false;
     }
 
-    state.children().map_or(false, |children| {
+    state.children().is_some_and(|children| {
         children.iter().enumerate().all(|(i, child)| {
             let order_marker = match child {
                 State::ListItem(s) => s.meta.as_ref().and_then(|m| m.order_marker.as_deref()),
@@ -223,7 +225,7 @@ pub(super) fn serialize_list_item_block(
     list_indent: &str,
     first_item: bool,
 ) {
-    let loose = exporter.list_type.last().map_or(false, |m| m.loose());
+    let loose = exporter.list_type.last().is_some_and(|m| m.loose());
     exporter.is_loose_parent_list = loose;
     if loose {
         crate::export::leaf::insert_line_break(result, indent);
@@ -266,7 +268,9 @@ pub(super) fn serialize_list_item(
                     State::Paragraph(p) => Some(&p.text),
                     _ => None,
                 })
+                .map(|s| s.as_str())
                 .unwrap_or(""),
+            first_item,
         )
     } else {
         "- ".to_string()
@@ -280,7 +284,7 @@ pub(super) fn serialize_list_item(
 
     let mut list_indent = String::new();
     if exporter.list_indentation == "dfm" {
-        list_indent = " ".repeat((4 - item_marker.len()).max(0));
+        list_indent = " ".repeat(4 - item_marker.len());
     } else if exporter.list_indentation == "number" {
         list_indent = " ".repeat(exporter.list_indentation_count - 1);
     }
@@ -296,7 +300,7 @@ pub(super) fn serialize_list_item(
     };
 
     if children.is_empty() {
-        return format!("{}\n", format!("{}{}", indent, item_marker));
+        return format!("{}{}\n", indent, item_marker);
     }
 
     let content =
@@ -305,8 +309,10 @@ pub(super) fn serialize_list_item(
     let first_child = children.first().expect("children not empty");
     if starts_with_indented_heading(first_child) {
         return format!(
-            "{}\n{}",
-            format!("{}{}", indent, item_marker.trim_end()),
+            "{}{}
+{}",
+            indent,
+            item_marker.trim_end(),
             content
         );
     }
@@ -324,37 +330,30 @@ pub(super) fn serialize_list_item(
         )
     };
 
-    format!("{}{}", format!("{}{}", indent, item_marker), first_content)
+    format!("{}{}{}", indent, item_marker, first_content)
 }
 
-fn ordered_item_marker(exporter: &mut ExportMarkdown, first_text: &str) -> String {
-    let list_info = exporter.list_type.last().expect("list info");
-    let style = list_info.style().unwrap_or(ListStyle::Decimal);
+fn ordered_item_marker(
+    exporter: &mut ExportMarkdown,
+    first_text: &str,
+    first_item: bool,
+) -> String {
+    let style = exporter
+        .list_type
+        .last()
+        .and_then(|l| l.style())
+        .unwrap_or(ListStyle::Decimal);
 
-    let preserved_marker = if let Some(last) = exporter.list_type.last_mut() {
-        if let ListMeta::Order(ref mut m) = last {
-            m.source_markers.as_mut().and_then(|v| v.remove(0))
-        } else {
-            None
+    let mut preserved_marker: Option<String> = None;
+    let mut n: u64 = 1;
+    if let Some(ListMeta::Order(m)) = exporter.list_type.last_mut() {
+        if let Some(v) = m.source_markers.as_mut()
+            && !v.is_empty()
+        {
+            preserved_marker = Some(v.remove(0));
         }
-    } else {
-        None
-    };
-
-    let mut n = if let Some(last) = exporter.list_type.last() {
-        if let ListMeta::Order(m) = last {
-            m.start
-        } else {
-            1
-        }
-    } else {
-        1
-    };
-
-    if let Some(last) = exporter.list_type.last_mut() {
-        if let ListMeta::Order(ref mut m) = last {
-            m.start += 1;
-        }
+        n = m.start;
+        m.start += 1;
     }
 
     if style == ListStyle::Decimal
@@ -363,9 +362,13 @@ fn ordered_item_marker(exporter: &mut ExportMarkdown, first_text: &str) -> Strin
         n = 1;
     }
 
-    let delimiter = list_info.delimiter().unwrap_or(ListDelimiter::Dot);
+    let delimiter = exporter
+        .list_type
+        .last()
+        .and_then(|l| l.delimiter())
+        .unwrap_or(ListDelimiter::Dot);
     let order_marker = if let Some(preserved) = &preserved_marker {
-        parse_list_marker(preserved, Some(style.clone())).unwrap_or_else(|| {
+        parse_list_marker(preserved.as_str(), Some(style.clone())).unwrap_or_else(|| {
             crate::util::list_marker::ParsedListMarker {
                 value: n,
                 style: style.clone(),
@@ -380,17 +383,23 @@ fn ordered_item_marker(exporter: &mut ExportMarkdown, first_text: &str) -> Strin
         }
     };
 
-    format!(
-        "{}{}",
-        preserved_marker.unwrap_or_else(|| format_list_marker(
+    let marker = if let Some(p) = &preserved_marker {
+        p.clone()
+    } else {
+        format_list_marker(
             &order_marker,
             if first_item {
                 ListMarkerPosition::First
             } else {
                 ListMarkerPosition::Continuation
-            }
-        )),
-        " ".repeat(min_spaces_after_marker(&order_marker, first_text))
+            },
+        )
+    };
+
+    format!(
+        "{}{}",
+        marker,
+        " ".repeat(min_spaces_after_marker(&order_marker, first_text) as usize)
     )
 }
 
@@ -417,7 +426,7 @@ fn list_item_indent(
     let indent = if exporter.list_indentation == "tab" {
         let prefix = &indent[container.len()..];
         let quote_padding = if !container.is_empty() && !prefix.is_empty() {
-            (2 - start_column % 4).max(0)
+            2 - start_column % 4
         } else {
             0
         };
@@ -459,11 +468,13 @@ pub(super) fn starts_with_empty_dash_bullet_item(state: &State) -> bool {
         if s.meta.marker != "-" {
             return false;
         }
-        if let Some(first_item) = s.children.first() {
-            if first_item.children.is_empty() {
+        if let Some(first_item) = s.children.first()
+            && let Some(children) = first_item.children()
+        {
+            if children.is_empty() {
                 return true;
             }
-            if let State::Paragraph(p) = &first_item.children[0] {
+            if let State::Paragraph(p) = &children[0] {
                 return p.text.trim().is_empty();
             }
         }
@@ -475,5 +486,5 @@ fn starts_with_indented_heading(state: &State) -> bool {
     matches!(state, State::AtxHeading(_) | State::SetextHeading(_))
         && state
             .text()
-            .map_or(false, |t| t.starts_with(' ') || t.starts_with('\t'))
+            .is_some_and(|t| t.starts_with(' ') || t.starts_with('\t'))
 }

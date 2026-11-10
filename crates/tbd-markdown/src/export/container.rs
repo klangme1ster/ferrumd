@@ -3,7 +3,7 @@ use crate::export::ExportMarkdown;
 use tbd_model::state::*;
 
 pub(super) fn serialize_blockquote(
-    exporter: &ExportMarkdown,
+    exporter: &mut ExportMarkdown,
     state: &BlockQuoteState,
     indent: &str,
 ) -> String {
@@ -11,10 +11,10 @@ pub(super) fn serialize_blockquote(
     if state
         .meta
         .as_ref()
-        .map_or(false, |m| m.style.as_deref() == Some("fenced"))
+        .is_some_and(|m| m.style.as_deref() == Some("fenced"))
     {
         let inner = exporter.convert_states_to_markdown(children, indent, "", false);
-        format!("{}>>>\n{}\n{}>>>\n", indent, inner, indent)
+        format!("{}>>>\n{}{}>>>\n", indent, inner, indent)
     } else {
         let new_indent = format!("{}> ", indent);
         exporter.convert_states_to_markdown(children, &new_indent, "", false)
@@ -22,7 +22,7 @@ pub(super) fn serialize_blockquote(
 }
 
 pub(super) fn serialize_github_alert(
-    exporter: &ExportMarkdown,
+    exporter: &mut ExportMarkdown,
     state: &GithubAlertState,
     indent: &str,
 ) -> String {
@@ -39,7 +39,7 @@ pub(super) fn serialize_github_alert(
 }
 
 pub(super) fn serialize_footnote(
-    exporter: &ExportMarkdown,
+    exporter: &mut ExportMarkdown,
     state: &FootnoteState,
     indent: &str,
 ) -> String {

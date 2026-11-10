@@ -39,6 +39,7 @@ pub fn export(states: &[State], opts: &ExportOptions) -> String {
 enum ListMeta {
     Bullet(BulletListMeta),
     Order(OrderListMeta),
+    #[allow(dead_code)] // task lists share the order/bullet paths; kept for upstream parity
     Task(TaskListMeta),
 }
 
@@ -140,9 +141,8 @@ impl ExportMarkdown {
 
             if is_any_list_state(&state) {
                 let marker_override = if !self.is_loose_parent_list
-                    && previous_state.as_ref().map_or(false, |s| {
-                        state_name(s) == "paragraph"
-                            && s.text().map_or(true, |t| t.trim().is_empty())
+                    && previous_state.as_ref().is_some_and(|s| {
+                        state_name(s) == "paragraph" && s.text().is_none_or(|t| t.trim().is_empty())
                     })
                     && list::starts_with_empty_dash_bullet_item(&state)
                 {
@@ -151,7 +151,7 @@ impl ExportMarkdown {
                     None
                 };
 
-                let follows_tight_list = previous_state.as_ref().map_or(false, |prev| {
+                let follows_tight_list = previous_state.as_ref().is_some_and(|prev| {
                     is_any_list_state(prev) && !prev.meta_loose() && !state.meta_loose()
                 });
 
@@ -220,7 +220,7 @@ impl ExportMarkdown {
     }
 
     fn serialize_simple_block(
-        &self,
+        &mut self,
         state: &State,
         result: &mut Vec<String>,
         indent: &str,
@@ -240,11 +240,13 @@ impl ExportMarkdown {
             State::HtmlBlock(s) => result.push(leaf::serialize_html_block(s, indent)),
             State::MathBlock(s) => result.push(leaf::serialize_math_block(s, indent)),
             State::Diagram(s) => result.push(leaf::serialize_diagram_block(s, indent)),
-            State::BlockQuote(s) => result.push(container::serialize_blockquote(self, s, indent)),
-            State::GithubAlert(s) => {
-                result.push(container::serialize_github_alert(self, s, indent))
+            State::BlockQuote(s) => {
+                result.push(container::serialize_blockquote(&mut *self, s, indent))
             }
-            State::Footnote(s) => result.push(container::serialize_footnote(self, s, indent)),
+            State::GithubAlert(s) => {
+                result.push(container::serialize_github_alert(&mut *self, s, indent))
+            }
+            State::Footnote(s) => result.push(container::serialize_footnote(&mut *self, s, indent)),
             State::Table(s) => result.push(table::serialize_table(self, s, indent)),
             _ => {}
         }
