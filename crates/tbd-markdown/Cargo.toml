@@ -6,6 +6,8 @@ license = "MIT"
 
 [dependencies]
 tbd-model = { path = "../tbd-model" }
+tbd-inline = { path = "../tbd-inline" }
+regex = "1"
 
 [dev-dependencies]
 tbd-model = { path = "../tbd-model", features = ["testing"] }
