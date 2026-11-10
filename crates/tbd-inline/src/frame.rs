@@ -51,12 +51,20 @@ impl<'r> LexContext<'r> {
     ) -> Self {
         let code_spans = CodeSpanScanner::new(source);
         let brackets = Rc::new(BracketScanner::new(
-            source, labels, &code_spans, options, offset,
+            source,
+            labels,
+            &code_spans,
+            options,
+            offset,
         ));
         let protected = Rc::clone(&brackets);
         let html_tags = HtmlTagScanner::new(
             source,
-            Box::new(move |index| protected.protected_end(index + offset).saturating_sub(offset)),
+            Box::new(move |index| {
+                protected
+                    .protected_end(index + offset)
+                    .saturating_sub(offset)
+            }),
         );
         LexContext {
             window: SourceWindow { source, offset },

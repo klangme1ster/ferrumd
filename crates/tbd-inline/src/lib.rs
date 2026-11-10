@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod consume;
 pub mod features;
 pub mod frame;
 pub mod markdown_escape;
