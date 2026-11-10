@@ -3,7 +3,7 @@
 **Ausführlicher Status gegen Plan: `docs/STATUS_DETAILED.md`.** Zum Weitermachen in einer neuen Session oder auf einem anderen Rechner. Plan-Dokumente: `docs/plan/roadmap.md`, `docs/plan/execution-framework.md`, `docs/rfc/0001-architecture.md`, `tasks/P0.md`, `tasks/P1.md`. Kurzüberblick: `docs/EXECUTIVE_SUMMARY.md`.
 
 ## Git-Stand
-- Remote `origin` (GitHub, privat) existiert. Gepusht ist nur der Stand bis P1-05-WIP. **Alles danach ist lokal committet, nicht gepusht**: 14 Commits vor `origin/main`, aktueller Branch `task/P1-16-toc` (lineare Kette `task/P1-11` → `P1-12` → `P1-12-rest` → `P1-12-brackets` → `P1-12-delimiters` → `P1-13-consume` → `P1-14-lexer` → `P1-16-toc`; `task/P1-15` zweigt davon früher ab). Merge nach `main` und Push nur auf Anweisung.
+- Remote `origin` (GitHub, privat). Alle `task/*`-Branches sind gepusht (Stand 2026-11-10, bis `task/P1-16-toc`). `main` enthält weiterhin nur bis P1-03; Merge nach `main` steht aus (nur auf Anweisung).
 - `GETTING_STARTED.md` bleibt untracked.
 - Gitignored: `.orchestrate/`; die Prompts liegen unter `docs/orchestration/<ID>/`.
 
