@@ -1,0 +1,509 @@
+// Ported from marktext/marktext@a520bef packages/muya/src/inline/parser/rules.ts (MIT).
+// Ported from marktext/marktext@a520bef packages/muya/src/utils/markdownEscape.ts (MIT).
+
+use std::sync::LazyLock;
+
+pub const ASCII_PUNCTUATION: &str = r##"[!"#$%&'()*+,\-./:;<=>?@[\\]^_`{|}~]"##;
+pub const CHARACTER_REFERENCE: &str = r#"&(?:#[0-9]{1,7}|#x[0-9a-f]{1,6}|[A-Z][A-Z0-9]*);"#;
+
+#[derive(Debug)]
+pub enum Rule {
+    Plain(regex::Regex),
+    Fancy(fancy_regex::Regex),
+}
+
+impl Rule {
+    pub fn is_match(&self, s: &str) -> bool {
+        match self {
+            Self::Plain(r) => r.is_match(s),
+            Self::Fancy(r) => r.is_match(s).unwrap_or(false),
+        }
+    }
+
+    pub fn captures(&self, s: &str) -> Option<Vec<Option<(usize, usize)>>> {
+        match self {
+            Self::Plain(r) => r.captures(s).map(|caps| {
+                (0..caps.len())
+                    .map(|i| caps.get(i).map(|m| (m.start(), m.end())))
+                    .collect()
+            }),
+            Self::Fancy(r) => r.captures(s).ok().flatten().map(|caps| {
+                (0..r.captures_len())
+                    .map(|i| caps.get(i).map(|m| (m.start(), m.end())))
+                    .collect()
+            }),
+        }
+    }
+}
+
+macro_rules! define_plain_rule {
+    ($name:ident, $pattern:expr) => {
+        pub static $name: LazyLock<Rule> = LazyLock::new(|| match regex::Regex::new($pattern) {
+            Ok(r) => Rule::Plain(r),
+            Err(e) => panic!("invalid inline rule {}: {}", stringify!($name), e),
+        });
+    };
+}
+
+macro_rules! define_fancy_rule {
+    ($name:ident, $pattern:expr) => {
+        pub static $name: LazyLock<Rule> =
+            LazyLock::new(|| match fancy_regex::Regex::new($pattern) {
+                Ok(r) => Rule::Fancy(r),
+                Err(e) => panic!("invalid inline rule {}: {}", stringify!($name), e),
+            });
+    };
+}
+
+// begin rules
+define_plain_rule!(HR, r#"^(\*{3,}|-{3,}|_{3,})$"#);
+define_plain_rule!(CODE_FENCE, r#"^(`{3,})([^`]*)$|^(~{3,})(.*)$"#);
+define_plain_rule!(HEADER, r#"(^ {0,3}#{1,6}(\s+|$))"#);
+define_fancy_rule!(
+    REFERENCE_DEFINITION,
+    r#"^( {0,3}\[)((?:\\.|[^\[\]\\]){1,999}?)(\\*)(\]:[ \t]*)(<?)([^\s>]+)(>?)(?:([ \t]+)(["'(]?)([^\n"'()]+)\9)?([ \t]*)$"#
+);
+define_plain_rule!(MULTIPLE_MATH, r#"^(\$\$)$"#);
+
+// end rules
+define_plain_rule!(TAIL_HEADER, r#"(\s+#+)(\s*)$"#);
+
+// commonmark
+define_plain_rule!(HTML_ESCAPE, &format!("(?i)^{}", CHARACTER_REFERENCE));
+define_fancy_rule!(SOFT_LINE_BREAK, r#"^[ \t]*(\n)(?!\n)[ \t]*"#);
+define_fancy_rule!(
+    HARD_LINE_BREAK,
+    r#"^((?=[ \t]* {2}\n)[ \t]+|\\)(\n)(?!\n)( *)"#
+);
+define_plain_rule!(BACKLASH, &format!("^(\\\\)({})", ASCII_PUNCTUATION));
+
+// gfm
+define_fancy_rule!(EMOJI, r#"^(?:(:)([a-z_0-9+-]+)\1)"#);
+define_plain_rule!(
+    AUTO_LINK,
+    r#"(?i)^<(?:([a-z][a-z0-9+.\-]{1,31}:[^ <>]*)|([A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*))>"#
+);
+define_fancy_rule!(
+    AUTO_LINK_EXTENSION,
+    r#"^(?:(www\.[a-z_-]+\.[a-z]{2,}(?![A-Za-z0-9-])[^\s<]*)|((?:https?|ftp):\/\/(?:[a-z0-9\-._~]+\.[a-z]{2,}|[0-9.]+|localhost|\[[a-f0-9.:]+\])(?![A-Za-z0-9-])[^\s<]*)|([A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*))(?=[\s?!,:*~()<>]|\.(?![A-Za-z0-9-])|$)"#
+);
+
+// extensions
+define_fancy_rule!(
+    INLINE_MATH,
+    r#"^(?!\$(?!\$)(?:[^$\\]|\\.)*(?:\s\$|\$\d))(\$\$(?!\$)|\$(?=\S))((?:(?!\1)[^\\]|\\.)+)\1(?!\1)"#
+);
+define_plain_rule!(INLINE_MATH_GFM, r#"^(\$`)((?:[^`\\]|\\.)+)`\$"#);
+define_plain_rule!(
+    INLINE_MATH_SINGLE_BACKSLASH,
+    r#"^(\\\()((?:[^\\]|\\[^)])+)\\\)"#
+);
+define_plain_rule!(
+    DISPLAY_MATH_SINGLE_BACKSLASH,
+    r#"^(\\\[)((?:[^\\]|\\[^\]])+)\\\]"#
+);
+define_fancy_rule!(
+    INLINE_MATH_DOUBLE_BACKSLASH,
+    r#"^(\\\\\()((?:(?!\\\\\))[\s\S])+)\\\\\)"#
+);
+define_fancy_rule!(
+    DISPLAY_MATH_DOUBLE_BACKSLASH,
+    r#"^(\\\\\[)((?:(?!\\\\\])[\s\S])+)\\\\\]"#
+);
+define_fancy_rule!(
+    SUPERSCRIPT,
+    r#"^(\^)((?:[^^\s]|(?<=\\)\1|(?<=\\) )+?)(?<!\\)\1(?!\1)"#
+);
+define_fancy_rule!(
+    SUBSCRIPT,
+    r#"^(~)((?:[^~\s]|(?<=\\)\1|(?<=\\) )+?)(?<!\\)\1(?!\1)"#
+);
+define_fancy_rule!(MARK, r#"^(={2})(?=\S)([\s\S]*?\S)(\\*)\1"#);
+define_fancy_rule!(FOOTNOTE_IDENTIFIER, r#"^(\[\^)([^^\[\]\s]+)(?<!\\)\]"#);
+
+pub static INLINE_DIFF: LazyLock<[Rule; 4]> = LazyLock::new(|| {
+    [
+        match fancy_regex::Regex::new(r#"^(?:(\{\+)(?!\s*\+\})([^\n]+?)\+\})"#) {
+            Ok(r) => Rule::Fancy(r),
+            Err(e) => panic!("invalid inline rule INLINE_DIFF_0: {}", e),
+        },
+        match fancy_regex::Regex::new(r#"^(?:(\[\+)(?!\s*\+\])([^\n]+?)\+\])"#) {
+            Ok(r) => Rule::Fancy(r),
+            Err(e) => panic!("invalid inline rule INLINE_DIFF_1: {}", e),
+        },
+        match fancy_regex::Regex::new(r#"^(?:(\{-)(?!\s*-\})([^\n]+?)-\})"#) {
+            Ok(r) => Rule::Fancy(r),
+            Err(e) => panic!("invalid inline rule INLINE_DIFF_2: {}", e),
+        },
+        match fancy_regex::Regex::new(r#"^(?:(\[-)(?!\s*-\])([^\n]+?)-\])"#) {
+            Ok(r) => Rule::Fancy(r),
+            Err(e) => panic!("invalid inline rule INLINE_DIFF_3: {}", e),
+        },
+    ]
+});
+
+pub const BACKSLASH_MATH_RULES: [(&str, &str); 4] = [
+    ("inline_math_double_backslash", "texMathDoubleBackslash"),
+    ("display_math_double_backslash", "texMathDoubleBackslash"),
+    ("inline_math_single_backslash", "texMathSingleBackslash"),
+    ("display_math_single_backslash", "texMathSingleBackslash"),
+];
+
+pub static RAW_HTML_TOKEN: LazyLock<Rule> = LazyLock::new(|| {
+    let html_space = r#"[ \t]*(?:(?:\r\n?|\n)[ \t]*)?"#;
+    let html_tag_name = r#"[A-Za-z][A-Za-z0-9-]*"#;
+    let html_attr_name = r#"[A-Za-z_:][A-Za-z0-9_.:-]*"#;
+    let html_attr_value = r#"("[^"]*"|'[^']*'|[^ \t\r\n"'=<>`]+)"#;
+    let html_attr = format!(
+        r"(?=[ \t\r\n]){html_space}{html_attr_name}(?:{html_space}={html_space}{html_attr_value})?"
+    );
+    let pattern = format!(
+        r"^(?:(<{tag_name}(?:{attr})*{space}/?>|</{tag_name}{space}>|<!--(?:>|->|[\s\S]*?-->)|<\?[\s\S]*?\?>|<![A-Za-z][^>]*>|<!\[CDATA\[[\s\S]*?\]\]>))",
+        tag_name = html_tag_name,
+        attr = html_attr,
+        space = html_space
+    );
+    match fancy_regex::Regex::new(&pattern) {
+        Ok(r) => Rule::Fancy(r),
+        Err(e) => panic!("invalid inline rule RAW_HTML_TOKEN: {}", e),
+    }
+});
+
+pub fn inline_rules() -> Vec<(&'static str, &'static Rule)> {
+    vec![
+        ("tail_header", &TAIL_HEADER),
+        ("html_tag", &RAW_HTML_TOKEN),
+        // TODO(P1-12 part C): html_tag
+        ("backlash", &BACKLASH),
+        ("emoji", &EMOJI),
+        ("auto_link", &AUTO_LINK),
+        ("auto_link_extension", &AUTO_LINK_EXTENSION),
+        ("inline_math", &INLINE_MATH),
+        ("inline_math_gfm", &INLINE_MATH_GFM),
+        (
+            "inline_math_single_backslash",
+            &INLINE_MATH_SINGLE_BACKSLASH,
+        ),
+        (
+            "display_math_single_backslash",
+            &DISPLAY_MATH_SINGLE_BACKSLASH,
+        ),
+        (
+            "inline_math_double_backslash",
+            &INLINE_MATH_DOUBLE_BACKSLASH,
+        ),
+        (
+            "display_math_double_backslash",
+            &DISPLAY_MATH_DOUBLE_BACKSLASH,
+        ),
+        ("superscript", &SUPERSCRIPT),
+        ("subscript", &SUBSCRIPT),
+        ("mark", &MARK),
+        ("inline_diff_0", &INLINE_DIFF[0]),
+        ("inline_diff_1", &INLINE_DIFF[1]),
+        ("inline_diff_2", &INLINE_DIFF[2]),
+        ("inline_diff_3", &INLINE_DIFF[3]),
+        ("footnote_identifier", &FOOTNOTE_IDENTIFIER),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rules_lazy_lock_force() {
+        let _ = &*HR;
+        let _ = &*CODE_FENCE;
+        let _ = &*HEADER;
+        let _ = &*REFERENCE_DEFINITION;
+        let _ = &*MULTIPLE_MATH;
+        let _ = &*TAIL_HEADER;
+        let _ = &*HTML_ESCAPE;
+        let _ = &*SOFT_LINE_BREAK;
+        let _ = &*HARD_LINE_BREAK;
+        let _ = &*BACKLASH;
+        let _ = &*EMOJI;
+        let _ = &*AUTO_LINK;
+        let _ = &*AUTO_LINK_EXTENSION;
+        let _ = &*INLINE_MATH;
+        let _ = &*INLINE_MATH_GFM;
+        let _ = &*INLINE_MATH_SINGLE_BACKSLASH;
+        let _ = &*DISPLAY_MATH_SINGLE_BACKSLASH;
+        let _ = &*INLINE_MATH_DOUBLE_BACKSLASH;
+        let _ = &*DISPLAY_MATH_DOUBLE_BACKSLASH;
+        let _ = &*SUPERSCRIPT;
+        let _ = &*SUBSCRIPT;
+        let _ = &*MARK;
+        let _ = &*FOOTNOTE_IDENTIFIER;
+        let _ = &*INLINE_DIFF;
+    }
+
+    #[test]
+    fn rules_hr_match() {
+        assert!(HR.is_match("***"));
+        assert!(HR.is_match("---"));
+    }
+    #[test]
+    fn rules_hr_non_match() {
+        assert!(!HR.is_match("**"));
+        assert!(!HR.is_match("* * *"));
+    }
+
+    #[test]
+    fn rules_code_fence_match() {
+        assert!(CODE_FENCE.is_match("```rust"));
+        assert!(CODE_FENCE.is_match("~~~"));
+    }
+    #[test]
+    fn rules_code_fence_non_match() {
+        assert!(!CODE_FENCE.is_match("``"));
+        assert!(!CODE_FENCE.is_match("~~"));
+    }
+
+    #[test]
+    fn rules_header_match() {
+        assert!(HEADER.is_match("# a"));
+        assert!(HEADER.is_match("   ### x"));
+    }
+    #[test]
+    fn rules_header_non_match() {
+        assert!(!HEADER.is_match("####### x"));
+        assert!(!HEADER.is_match("    # x"));
+    }
+
+    #[test]
+    fn rules_reference_definition_match() {
+        assert!(REFERENCE_DEFINITION.is_match("[label]: https://example.com"));
+        assert!(REFERENCE_DEFINITION.is_match("[a]: <url> \"title\""));
+    }
+    #[test]
+    fn rules_reference_definition_non_match() {
+        assert!(!REFERENCE_DEFINITION.is_match("[]: url"));
+        let long_label = format!("[{}]: url", "a".repeat(1000));
+        assert!(!REFERENCE_DEFINITION.is_match(&long_label));
+    }
+
+    #[test]
+    fn rules_multiple_math_match() {
+        assert!(MULTIPLE_MATH.is_match("$$"));
+    }
+    #[test]
+    fn rules_multiple_math_non_match() {
+        assert!(!MULTIPLE_MATH.is_match("$"));
+        assert!(!MULTIPLE_MATH.is_match("$$$"));
+    }
+
+    #[test]
+    fn rules_tail_header_match() {
+        assert!(TAIL_HEADER.is_match("  ##  "));
+    }
+    #[test]
+    fn rules_tail_header_non_match() {
+        assert!(!TAIL_HEADER.is_match("#"));
+        assert!(!TAIL_HEADER.is_match("## text"));
+    }
+
+    #[test]
+    fn rules_html_escape_match() {
+        assert!(HTML_ESCAPE.is_match("&amp;"));
+        assert!(HTML_ESCAPE.is_match("&#65;"));
+    }
+    #[test]
+    fn rules_html_escape_non_match() {
+        assert!(!HTML_ESCAPE.is_match("amp;"));
+        assert!(!HTML_ESCAPE.is_match("& "));
+    }
+
+    #[test]
+    fn rules_soft_line_break_match() {
+        assert!(SOFT_LINE_BREAK.is_match("  \n  "));
+    }
+    #[test]
+    fn rules_soft_line_break_non_match() {
+        assert!(!SOFT_LINE_BREAK.is_match("\n\n"));
+        assert!(!SOFT_LINE_BREAK.is_match("   "));
+    }
+
+    #[test]
+    fn rules_hard_line_break_match() {
+        assert!(HARD_LINE_BREAK.is_match("  \n"));
+        assert!(HARD_LINE_BREAK.is_match("\\\n"));
+    }
+    #[test]
+    fn rules_hard_line_break_non_match() {
+        assert!(!HARD_LINE_BREAK.is_match("\n\n"));
+        assert!(!HARD_LINE_BREAK.is_match("   "));
+    }
+
+    #[test]
+    fn rules_backlash_match() {
+        assert!(BACKLASH.is_match("\\*"));
+        assert!(BACKLASH.is_match("\\_"));
+    }
+    #[test]
+    fn rules_backlash_non_match() {
+        assert!(!BACKLASH.is_match("*"));
+        assert!(!BACKLASH.is_match("\\a"));
+    }
+
+    #[test]
+    fn rules_emoji_match() {
+        assert!(EMOJI.is_match(":smile:"));
+        assert!(EMOJI.is_match(":rocket:"));
+        assert!(EMOJI.is_match(":123:")); // digits are allowed
+    }
+    #[test]
+    fn rules_emoji_non_match() {
+        assert!(!EMOJI.is_match("::"));
+        assert!(!EMOJI.is_match(":abc def:"));
+    }
+
+    #[test]
+    fn rules_auto_link_match() {
+        assert!(AUTO_LINK.is_match("<https://example.com>"));
+        assert!(AUTO_LINK.is_match("<user@example.com>"));
+    }
+    #[test]
+    fn rules_auto_link_non_match() {
+        assert!(!AUTO_LINK.is_match("https://example.com"));
+        assert!(!AUTO_LINK.is_match("< >"));
+    }
+
+    #[test]
+    fn rules_auto_link_extension_match() {
+        assert!(AUTO_LINK_EXTENSION.is_match("www.example.com"));
+        assert!(AUTO_LINK_EXTENSION.is_match("https://example.com"));
+    }
+    #[test]
+    fn rules_auto_link_extension_non_match() {
+        assert!(!AUTO_LINK_EXTENSION.is_match("example.com"));
+        assert!(!AUTO_LINK_EXTENSION.is_match("http://x"));
+    }
+
+    #[test]
+    fn rules_inline_math_match() {
+        assert!(INLINE_MATH.is_match("$a$"));
+        assert!(INLINE_MATH.is_match("$$a$ b$$"));
+    }
+    #[test]
+    fn rules_inline_math_non_match() {
+        assert!(!INLINE_MATH.is_match("$ a$"));
+        assert!(!INLINE_MATH.is_match("$a $"));
+    }
+
+    #[test]
+    fn rules_inline_math_gfm_match() {
+        assert!(INLINE_MATH_GFM.is_match("$`a`$"));
+    }
+    #[test]
+    fn rules_inline_math_gfm_non_match() {
+        assert!(!INLINE_MATH_GFM.is_match("$ a $"));
+        assert!(!INLINE_MATH_GFM.is_match("$`a$b$"));
+    }
+
+    #[test]
+    fn rules_inline_math_single_backslash_match() {
+        assert!(INLINE_MATH_SINGLE_BACKSLASH.is_match("\\(a\\)"));
+    }
+    #[test]
+    fn rules_inline_math_single_backslash_non_match() {
+        assert!(!INLINE_MATH_SINGLE_BACKSLASH.is_match("\\(a")); // missing closer
+    }
+
+    #[test]
+    fn rules_display_math_single_backslash_match() {
+        assert!(DISPLAY_MATH_SINGLE_BACKSLASH.is_match("\\[a\\]"));
+    }
+    #[test]
+    fn rules_display_math_single_backslash_non_match() {
+        assert!(!DISPLAY_MATH_SINGLE_BACKSLASH.is_match("\\[a")); // missing closer
+    }
+
+    #[test]
+    fn rules_inline_math_double_backslash_match() {
+        assert!(INLINE_MATH_DOUBLE_BACKSLASH.is_match("\\\\(a\\\\)"));
+    }
+    #[test]
+    fn rules_inline_math_double_backslash_non_match() {
+        assert!(!INLINE_MATH_DOUBLE_BACKSLASH.is_match("\\\\(a")); // missing closer
+    }
+
+    #[test]
+    fn rules_display_math_double_backslash_match() {
+        assert!(DISPLAY_MATH_DOUBLE_BACKSLASH.is_match("\\\\[a\\\\]"));
+    }
+    #[test]
+    fn rules_display_math_double_backslash_non_match() {
+        assert!(!DISPLAY_MATH_DOUBLE_BACKSLASH.is_match("\\\\[a")); // missing closer
+    }
+
+    #[test]
+    fn rules_superscript_match() {
+        assert!(SUPERSCRIPT.is_match("^a^"));
+    }
+    #[test]
+    fn rules_superscript_non_match() {
+        assert!(!SUPERSCRIPT.is_match("^^"));
+        assert!(!SUPERSCRIPT.is_match("^a b^")); // space excluded by pattern
+    }
+
+    #[test]
+    fn rules_subscript_match() {
+        assert!(SUBSCRIPT.is_match("~a~"));
+    }
+    #[test]
+    fn rules_subscript_non_match() {
+        assert!(!SUBSCRIPT.is_match("~~"));
+        assert!(!SUBSCRIPT.is_match("~a b~")); // space excluded by pattern
+    }
+
+    #[test]
+    fn rules_mark_match() {
+        assert!(MARK.is_match("==a=="));
+    }
+    #[test]
+    fn rules_mark_non_match() {
+        assert!(!MARK.is_match("=a="));
+        assert!(!MARK.is_match("== a ==")); // space after == fails lookahead
+    }
+
+    #[test]
+    fn rules_footnote_identifier_match() {
+        assert!(FOOTNOTE_IDENTIFIER.is_match("[^1]"));
+        assert!(FOOTNOTE_IDENTIFIER.is_match("[^abc]"));
+    }
+    #[test]
+    fn rules_footnote_identifier_non_match() {
+        assert!(!FOOTNOTE_IDENTIFIER.is_match("[^ ]"));
+        assert!(!FOOTNOTE_IDENTIFIER.is_match("[^a b]"));
+    }
+
+    #[test]
+    fn rules_inline_diff_match() {
+        assert!(INLINE_DIFF[0].is_match("{++a++}"));
+        assert!(INLINE_DIFF[1].is_match("[+a+]"));
+    }
+    #[test]
+    fn rules_inline_diff_non_match() {
+        assert!(!INLINE_DIFF[0].is_match("{+ +}"));
+        assert!(!INLINE_DIFF[2].is_match("{- -}"));
+    }
+
+    #[test]
+    fn rules_raw_html_token_match() {
+        assert!(RAW_HTML_TOKEN.is_match("<a>"));
+        assert!(RAW_HTML_TOKEN.is_match("</a>"));
+        assert!(RAW_HTML_TOKEN.is_match("<!-- c -->"));
+        assert!(RAW_HTML_TOKEN.is_match("<br/>"));
+        assert!(RAW_HTML_TOKEN.is_match(r#"<a href="x">"#));
+    }
+
+    #[test]
+    fn rules_raw_html_token_non_match() {
+        assert!(!RAW_HTML_TOKEN.is_match("< a>"));
+        assert!(!RAW_HTML_TOKEN.is_match(r#"<a h*#ref="hi">"#));
+        assert!(!RAW_HTML_TOKEN.is_match("<bar/ >"));
+        assert!(!RAW_HTML_TOKEN.is_match("<a\n\nhref=\"x\">"));
+    }
+}

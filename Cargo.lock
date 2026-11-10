@@ -780,6 +780,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fancy-regex"
+version = "0.20.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b32c6266c2b14b0db7aa3409d3ee3f0ddda3b1d0279c4ba24fbec18af81d90e"
+dependencies = [
+ "bit-set 0.8.0",
+ "regex-automata",
+ "regex-syntax",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3400,6 +3411,13 @@ version = "0.1.0"
 [[package]]
 name = "tbd-inline"
 version = "0.1.0"
+dependencies = [
+ "fancy-regex",
+ "regex",
+ "serde",
+ "serde_json",
+ "tbd-model",
+]
 
 [[package]]
 name = "tbd-markdown"
@@ -4436,6 +4454,8 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tbd-markdown",
+ "tbd-model",
 ]
 
 [[package]]

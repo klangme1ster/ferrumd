@@ -1,1 +1,11 @@
 #![forbid(unsafe_code)]
+
+pub mod features;
+pub mod markdown_escape;
+pub mod model;
+pub mod profiles;
+pub mod refs;
+pub mod rules;
+pub mod scan;
+
+pub use model::{Highlight, Token, TokenRange};
