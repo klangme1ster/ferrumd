@@ -1,6 +1,7 @@
 // Ported from marktext/marktext@a520bef packages/muya/src/inline/parser/linkDestination.ts (MIT).
 use crate::markdown_escape::{decode_markdown_string, is_punctuation_escape};
 
+#[derive(Debug, Clone)]
 pub struct LinkTail {
     pub src: String,
     pub title: String,

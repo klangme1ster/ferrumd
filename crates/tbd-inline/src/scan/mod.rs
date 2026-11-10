@@ -1,5 +1,6 @@
 pub mod atomic_extension;
 pub mod auto_link;
+pub mod brackets;
 pub mod code_span;
 pub mod html_attributes;
 pub mod link_destination;
