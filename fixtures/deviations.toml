@@ -1,0 +1,9 @@
+# Known, accepted deviations from the upstream goldens ("may only shrink").
+# A listed deviation that starts passing makes the suite fail: remove it here.
+# Schema:
+# [[deviation]]
+# suite = "G-EXPORT"     # or "G-STATE" | "G-INLINE"
+# id = "cm-0.31/0001"
+# profile = "default"
+# reason = "why"
+# issue = "optional link"

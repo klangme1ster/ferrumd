@@ -1,4 +1,7 @@
+#[allow(dead_code)] // shared with tbd-markdown tests via #[path]
+mod deviations;
 mod golden;
+mod report;
 mod upstream;
 
 use serde_json::Value;
@@ -9,7 +12,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
         eprintln!(
-            "Usage: xtask check-deps | check-wasm | upstream verify | build-wasm | golden refresh|check"
+            "Usage: xtask check-deps | check-wasm | upstream verify | build-wasm | golden refresh|check | report"
         );
         std::process::exit(1);
     }
@@ -37,6 +40,12 @@ fn main() {
                 _ => Err("Usage: xtask golden refresh | check".to_string()),
             };
             if let Err(e) = result {
+                eprintln!("{}", e);
+                std::process::exit(1);
+            }
+        }
+        "report" => {
+            if let Err(e) = report::report() {
                 eprintln!("{}", e);
                 std::process::exit(1);
             }
