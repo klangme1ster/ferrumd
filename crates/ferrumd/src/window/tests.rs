@@ -122,15 +122,22 @@ fn every_file_keeps_its_own_unsaved_text() {
     // Closing it needs a second request.
     app.confirm = None;
     app.activate(1);
-    assert!(!app.close(0, None));
+    app.close(0, None);
     assert_eq!((app.tabs.len(), app.active), (2, 0));
     let previous = app.confirm.take();
-    assert!(!app.close(0, previous));
+    app.close(0, previous);
     assert_eq!(app.tabs.len(), 1);
     assert_eq!(app.tab().editor.text(), "second\n");
     assert_eq!(read(&path), "first\n");
-    // Closing the last tab ends the program.
-    assert!(app.close(0, None));
+    // The start screen follows the last tab, and the program goes on.
+    ctrl(&mut app, "w");
+    assert_eq!((app.tabs.len(), app.tab().name()), (1, "Welcome".into()));
+    ctrl(&mut app, "w");
+    assert!(!app.exit && app.tab().welcome);
+    draw(&mut app);
+    // It gives way to the next file.
+    assert!(app.open_file(path));
+    assert_eq!((app.tabs.len(), app.tab().name()), (1, "a.md".into()));
 }
 
 #[test]
@@ -141,10 +148,10 @@ fn a_confirmation_does_not_carry_over_to_another_tab() {
     app.edit(|e| e.type_text("a"));
     assert!(app.open_file(other));
     app.edit(|e| e.type_text("b"));
-    assert!(!app.close(1, None));
+    app.close(1, None);
     let previous = app.confirm.take();
     // Asked for the second tab, the first one is not closed by it.
-    assert!(!app.close(0, previous));
+    app.close(0, previous);
     assert_eq!(app.tabs.len(), 2);
 }
 
@@ -330,7 +337,7 @@ fn a_new_text_is_saved_under_a_name_without_overwriting_by_accident() {
     // The file is open in the other tab.
     named(&mut app, NamedKey::Enter);
     assert!(app.dialog.is_some());
-    assert!(!app.close(0, None));
+    app.close(0, None);
     typed(&mut app, "x");
     press_keys(&mut app, false, &[Key::Named(NamedKey::Backspace)]);
     named(&mut app, NamedKey::Enter);
@@ -393,7 +400,7 @@ fn menus_run_commands_and_keep_confirmations() {
             Some(Command::CloseTab)
         );
         named(&mut app, NamedKey::Enter);
-        assert_eq!(app.exit, expected);
+        assert_eq!((app.tab().welcome, app.exit), (expected, false));
     }
 }
 
@@ -472,7 +479,7 @@ fn recent_files_and_settings_come_back() {
     assert_eq!(kept.recent, [identity(&other), identity(&path)]);
     assert_eq!(kept.split, Some(0.3));
 
-    assert!(!app.close(app.active, None));
+    app.close(app.active, None);
     ctrl(&mut app, "r");
     typed(&mut app, "b.md");
     draw(&mut app);

@@ -235,7 +235,7 @@ crashes, they are opened again the next time you start it.
 | `Ctrl+O` / `Ctrl+Shift+O` / `Ctrl+R` | open file / folder / recent file |
 | `Ctrl+S` / `Ctrl+Shift+S` | save / save as |
 | `F5` | load the file again |
-| `Ctrl+W` or middle click | close tab |
+| `Ctrl+W` or middle click | close tab; the program stays open after the last one |
 | `Ctrl+Q` | quit |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | next / previous tab, also `Ctrl+Page Down` / `Ctrl+Page Up` |
 | `Ctrl+E` | switch between preview and source |

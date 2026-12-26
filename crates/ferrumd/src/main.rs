@@ -158,10 +158,15 @@ fn parse_args(mut input: impl Iterator<Item = OsString>) -> Result<Option<Args>,
 pub fn load(path: Option<&PathBuf>) -> Result<Loaded, String> {
     match path {
         Some(path) => file::load(path),
-        None => Ok(Loaded {
-            text: keys::shown(WELCOME),
-            ..Loaded::default()
-        }),
+        None => Ok(start_screen()),
+    }
+}
+
+/// The text of the start screen.
+pub fn start_screen() -> Loaded {
+    Loaded {
+        text: keys::shown(WELCOME),
+        ..Loaded::default()
     }
 }
 

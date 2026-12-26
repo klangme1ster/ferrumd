@@ -1176,10 +1176,10 @@ impl App {
         self.poll_disk();
     }
 
-    /// Closes a tab; true if that was the last one and the program should end.
-    fn close(&mut self, index: usize, previous: Option<Confirm>) -> bool {
+    /// Closes a tab. After the last one the start screen is shown.
+    fn close(&mut self, index: usize, previous: Option<Confirm>) {
         let Some(tab) = self.tabs.get(index) else {
-            return false;
+            return;
         };
         if tab.editor.is_modified() {
             // Only a second request for the tab that is shown counts.
@@ -1190,13 +1190,14 @@ impl App {
                 Confirm::Close,
                 "Unsaved changes! Ctrl+S saves; close again to discard them.",
             ) {
-                return false;
+                return;
             }
         }
-        if self.tabs.len() == 1 {
-            return true;
-        }
         self.tabs.remove(index);
+        if self.tabs.is_empty() {
+            self.tabs.push(Tab::welcome(self.next_id));
+            self.next_id += 1;
+        }
         let next = if self.active > index {
             self.active - 1
         } else {
@@ -1205,7 +1206,6 @@ impl App {
         // Nothing to hide or release: the old position may now be another tab.
         self.active = next;
         self.activate(next);
-        false
     }
 
     /// Shows a file in its tab, opening one if needed; false if that is not possible.
@@ -1720,7 +1720,7 @@ impl App {
             Action::Cancel => self.dialog = None,
             Action::Show(mode) => self.set_mode(mode),
             Action::Tab(index) => self.activate(index),
-            Action::Close(index) => self.exit |= self.close(index, previous),
+            Action::Close(index) => self.close(index, previous),
             Action::ScrollTabs(forward) => {
                 let step = self.strip.room * 0.75;
                 self.strip.offset += if forward { step } else { -step };
@@ -1952,7 +1952,7 @@ impl App {
         let previous = self.confirm.take();
         if let Some(Action::Tab(index) | Action::Close(index)) = self.hits.at(x as f32, y as f32) {
             self.message = None;
-            self.exit |= self.close(index, previous);
+            self.close(index, previous);
             self.redraw_later();
         }
     }
@@ -2133,7 +2133,7 @@ impl App {
             Command::Save => self.save(previous),
             Command::SaveAs => self.open_dialog(Purpose::SaveAs),
             Command::Reload => self.reload(previous),
-            Command::CloseTab => self.exit |= self.close(self.active, previous),
+            Command::CloseTab => self.close(self.active, previous),
             Command::Quit => self.exit |= self.may_quit(previous),
             Command::Undo => self.edit(Editor::undo),
             Command::Redo => self.edit(Editor::redo),

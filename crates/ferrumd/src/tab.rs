@@ -114,6 +114,13 @@ impl Tab {
         tab
     }
 
+    /// A tab with the start screen.
+    pub fn welcome(id: u64) -> Tab {
+        let mut tab = Tab::new(id, None, crate::start_screen());
+        tab.welcome = true;
+        tab
+    }
+
     /// A tab with the help of the program.
     pub fn help(id: u64) -> Tab {
         let version = env!("CARGO_PKG_VERSION");

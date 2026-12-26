@@ -251,7 +251,7 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 | `Strg+O` / `Strg+Umschalt+O` / `Strg+R` | Datei / Ordner / zuletzt benutzte Datei öffnen |
 | `Strg+S` / `Strg+Umschalt+S` | speichern / speichern unter |
 | `F5` | Datei neu laden |
-| `Strg+W` oder Mittelklick | Tab schließen |
+| `Strg+W` oder Mittelklick | Tab schließen; nach dem letzten bleibt das Programm offen |
 | `Strg+Q` | beenden |
 | `Strg+Tab` / `Strg+Umschalt+Tab` | nächster / voriger Tab, auch `Strg+Bild ab` / `Strg+Bild auf` |
 | `Strg+E` | zwischen Vorschau und Quelltext wechseln |
