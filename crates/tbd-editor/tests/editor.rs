@@ -163,3 +163,73 @@ proptest! {
         prop_assert!(!editor.is_modified());
     }
 }
+
+#[test]
+fn a_text_whose_oldest_steps_were_dropped_stays_modified() {
+    let mut editor = Editor::new("start".to_owned());
+    for _ in 0..1500 {
+        editor.paste("x");
+    }
+    for _ in 0..1500 {
+        editor.undo();
+    }
+    assert_ne!(editor.text(), "start");
+    assert!(editor.is_modified());
+}
+
+#[test]
+fn a_huge_list_number_is_no_list() {
+    let mut editor = Editor::new("4294967295. x".to_owned());
+    editor.set_cursor(editor.text().len(), false);
+    editor.enter();
+    assert_eq!(editor.text(), "4294967295. x\n");
+}
+
+#[test]
+fn old_steps_go_when_they_hold_too_much_text() {
+    let mut editor = Editor::new(String::new());
+    // Every step holds 10 MB, of which 32 may be kept.
+    for letter in ["a", "b", "c", "d", "e"] {
+        editor.select_all();
+        editor.paste(&letter.repeat(5_000_000));
+    }
+    for _ in 0..5 {
+        editor.undo();
+    }
+    assert!(editor.text().starts_with('b') && editor.is_modified());
+}
+
+#[test]
+fn a_new_text_keeps_the_cursor_beside_its_neighbours() {
+    let mut editor = at("one\r\ntwo |three\r\n");
+    editor.set_text("zero\r\none\r\ntwo three\r\n");
+    assert_eq!(shown(&editor), "zero\r\none\r\ntwo |three\r\n");
+    editor.set_text("zero\r\none\r\ntwo three\r\nfour");
+    assert_eq!(shown(&editor), "zero\r\none\r\ntwo |three\r\nfour");
+    editor.undo();
+    editor.undo();
+    assert_eq!(shown(&editor), "one\r\ntwo |three\r\n");
+    let revision = editor.revision();
+    editor.set_text("one\r\ntwo three\r\n");
+    assert_eq!(editor.revision(), revision);
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(3000))]
+
+    #[test]
+    fn any_text_can_be_set_and_undone(
+        old in "[ab\r\n é€😀]{0,12}",
+        new in "[ab\r\n è€😁]{0,12}",
+        cursor in 0..30usize,
+    ) {
+        let mut editor = Editor::new(old.clone());
+        editor.set_cursor(cursor, false);
+        editor.set_text(&new);
+        prop_assert_eq!(editor.text(), &new);
+        prop_assert!(new.is_char_boundary(editor.cursor()));
+        prop_assert_eq!(lines_of(&editor), lines_of(&Editor::new(new.clone())));
+        editor.undo();
+        prop_assert_eq!(editor.text(), old);
+    }
+}

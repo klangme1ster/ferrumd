@@ -26,7 +26,8 @@ pub(crate) fn continuation(before: &str, after: &str) -> Continuation {
     let number = rest[..digits].parse::<u32>().ok();
     let marker = match rest.as_bytes().get(digits) {
         Some(b'-' | b'*' | b'+') if digits == 0 => 1,
-        Some(b'.' | b')') if number.is_some() => digits + 1,
+        // Markdown allows nine digits at most.
+        Some(b'.' | b')') if (1..=9).contains(&digits) => digits + 1,
         _ => 0,
     };
     let is_item = marker > 0 && rest[marker..].starts_with(' ');

@@ -13,7 +13,10 @@ use std::time::{Duration, Instant};
 
 /// Typing within this pause is undone in one step.
 const COALESCE: Duration = Duration::from_millis(1000);
+/// Steps that can be undone, and the bytes of text they may hold together. The newest step is
+/// kept however large it is.
 const UNDO_LIMIT: usize = 1000;
+const UNDO_BYTES: usize = 32_000_000;
 
 /// Which lines an edit replaced, so that a view can keep its layout of the others.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,6 +54,8 @@ pub struct Editor {
     cursor: usize,
     undo: Vec<Edit>,
     redo: Vec<Edit>,
+    /// Identifies the text before the oldest step in `undo`.
+    base_id: u64,
     last_id: u64,
     saved_id: u64,
     changes: Vec<LineChange>,
@@ -73,6 +78,7 @@ impl Editor {
             cursor: 0,
             undo: Vec::new(),
             redo: Vec::new(),
+            base_id: 0,
             last_id: 0,
             saved_id: 0,
             changes: Vec::new(),
@@ -132,7 +138,7 @@ impl Editor {
     }
 
     fn state_id(&self) -> u64 {
-        self.undo.last().map_or(0, |e| e.id)
+        self.undo.last().map_or(self.base_id, |e| e.id)
     }
 
     pub fn is_modified(&self) -> bool {
@@ -206,7 +212,7 @@ impl Editor {
     }
 
     pub fn select_word(&mut self, at: usize) {
-        let word = text::word_at(&self.text, at.min(self.text.len()));
+        let word = text::word_at(&self.text, self.snap(at));
         (self.anchor, self.cursor) = (word.start, word.end);
     }
 
@@ -289,8 +295,23 @@ impl Editor {
             time: now,
             id: self.last_id,
         });
-        if self.undo.len() > UNDO_LIMIT {
-            self.undo.remove(0);
+        self.forget_old_steps();
+    }
+
+    /// Drops the oldest steps beyond the limits.
+    fn forget_old_steps(&mut self) {
+        let size = |edit: &Edit| edit.removed.len() + edit.inserted.len();
+        let mut bytes: usize = self.undo.iter().map(size).sum();
+        let mut drop = 0;
+        while drop + 1 < self.undo.len()
+            && (self.undo.len() - drop > UNDO_LIMIT || bytes > UNDO_BYTES)
+        {
+            bytes -= size(&self.undo[drop]);
+            drop += 1;
+        }
+        if let Some(last) = self.undo.drain(..drop).next_back() {
+            // Undoing the rest leads to the text after this step, not to the first one.
+            self.base_id = last.id;
         }
     }
 
@@ -423,6 +444,33 @@ impl Editor {
         let (start, end) = (self.snap(range.start), self.snap(range.end));
         let cursor = start + insert.len();
         self.apply(start..end.max(start), insert, cursor, Kind::Other);
+    }
+
+    /// Changes the whole text to `text` as one undo step. Only the part that differs is
+    /// replaced, so the cursor stays with the text around it.
+    pub fn set_text(&mut self, text: &str) {
+        let (old, new) = (self.text.as_bytes(), text.as_bytes());
+        let mut start = old.iter().zip(new).take_while(|(a, b)| a == b).count();
+        while !(self.text.is_char_boundary(start) && text.is_char_boundary(start)) {
+            start -= 1;
+        }
+        let ends = old[start..].iter().rev().zip(new[start..].iter().rev());
+        let mut same = ends.take_while(|(a, b)| a == b).count();
+        while !(self.text.is_char_boundary(old.len() - same)
+            && text.is_char_boundary(new.len() - same))
+        {
+            same -= 1;
+        }
+        let (old_end, new_end) = (old.len() - same, new.len() - same);
+        if start == old_end && start == new_end {
+            return;
+        }
+        let cursor = match self.cursor {
+            at if at <= start => at,
+            at if at >= old_end => at - old_end + new_end,
+            _ => start,
+        };
+        self.apply(start..old_end, &text[start..new_end], cursor, Kind::Other);
     }
 
     pub fn undo(&mut self) {
