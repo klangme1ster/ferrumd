@@ -1,18 +1,21 @@
 //! Keeping up with the disk: changes made by other programs, and copies of unsaved texts.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use super::App;
 use crate::file::{self, Loaded};
 use crate::recovery::{Copy, Recovery};
-use crate::tab::{Mode, Tab, identity};
+use crate::tab::{Foreign, Mode, Tab, identity};
 
 /// Unsaved changes reach their copy this long after the first of them.
 const COPY_DELAY: Duration = Duration::from_secs(2);
 /// Writing a large copy takes longer, so it happens less often.
 const LARGE_COPY_DELAY: Duration = Duration::from_secs(10);
 const LARGE_TEXT: usize = 1_000_000;
+/// How often the shown file is looked at.
+const WATCH_INTERVAL: Duration = Duration::from_secs(1);
 
 fn absolute(path: &Path) -> PathBuf {
     identity(&std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()))
@@ -30,13 +33,17 @@ impl App {
             return;
         };
         if stamp == tab.disk.stamp {
+            self.tab_mut().foreign = None;
             return;
         }
+        // The notice stays until the difference is resolved.
         if stamp.is_none() {
-            return self.say("The file was deleted or moved. Ctrl+S asks before writing it again.");
+            self.tab_mut().foreign = Some(Foreign::Removed);
+            return;
         }
         if tab.editor.is_modified() {
-            return self.say("The file changed on disk. F5 loads it; saving will ask first.");
+            self.tab_mut().foreign = Some(Foreign::Changed);
+            return;
         }
         match crate::load(Some(&path)) {
             Ok(loaded) => {
@@ -47,9 +54,41 @@ impl App {
         }
     }
 
+    /// Checks the file of the shown tab if its size or time of change differ from the last
+    /// look, which costs next to nothing; true if it did.
+    pub(super) fn poll_disk(&mut self) -> bool {
+        let tab = self.tab();
+        let Some(path) = &tab.file else {
+            return false;
+        };
+        let seen = fs::metadata(path)
+            .ok()
+            .and_then(|m| Some((m.len(), m.modified().ok()?)));
+        let now = Some((tab.id, seen));
+        if self.watched == now {
+            return false;
+        }
+        self.watched = now;
+        self.check_disk();
+        true
+    }
+
+    /// Looks at the file when it is time; returns when to look again.
+    pub(super) fn tend_watch(&mut self) -> Option<Instant> {
+        self.tab().file.as_ref()?;
+        if Instant::now() >= self.watch_due {
+            if self.poll_disk() {
+                self.redraw_later();
+            }
+            self.watch_due = Instant::now() + WATCH_INTERVAL;
+        }
+        Some(self.watch_due)
+    }
+
     /// Puts the file's content into the shown tab as one step that can be undone.
     pub(super) fn replace_content(&mut self, loaded: Loaded) {
         let tab = self.tab_mut();
+        tab.foreign = None;
         if loaded.read_only || tab.disk.read_only {
             tab.take(loaded);
             self.finder.forget_matches();

@@ -18,6 +18,21 @@ pub enum Mode {
     Split,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Foreign {
+    Changed,
+    Removed,
+}
+
+impl Foreign {
+    pub fn notice(self) -> &'static str {
+        match self {
+            Foreign::Changed => "⚠ Changed on disk: F5 loads it, Ctrl+S twice overwrites it",
+            Foreign::Removed => "⚠ The file was deleted or moved: Ctrl+S twice writes it again",
+        }
+    }
+}
+
 /// What is known about the file on disk.
 pub struct Disk {
     pub bom: bool,
@@ -39,6 +54,8 @@ pub struct Tab {
     pub disk: Disk,
     /// The start screen rather than an empty new text.
     pub welcome: bool,
+    /// Another program changed or removed the file and this text does not reflect it.
+    pub foreign: Option<Foreign>,
 }
 
 /// The path in a form in which two names of one file are equal.
@@ -62,6 +79,7 @@ impl Tab {
                 stamp: None,
             },
             welcome: false,
+            foreign: None,
         };
         tab.take(loaded);
         tab
@@ -78,6 +96,7 @@ impl Tab {
         self.editor = Editor::new(loaded.text);
         self.view_revision = 0;
         self.view_mark = None;
+        self.foreign = None;
         self.source.reset();
     }
 

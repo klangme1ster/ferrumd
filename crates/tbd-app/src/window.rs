@@ -1,4 +1,5 @@
-//! Window, input and presentation. Redraws only on events, so an idle app uses no CPU.
+//! Window, input and presentation. Redraws only on events and on changes of the shown file,
+//! for which it looks once a second; an idle app uses next to no CPU.
 
 mod dialog;
 mod finding;
@@ -10,7 +11,7 @@ use std::num::NonZeroU32;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use cosmic_text::{FontSystem, SwashCache};
 use tbd_editor::Editor;
@@ -157,6 +158,9 @@ pub struct App {
     /// Copies of unsaved texts; not kept in tests and for screenshots.
     recovery: Option<Recovery>,
     copy_due: Option<Instant>,
+    /// The tab whose file is watched and its size and time of change when last looked at.
+    watched: Option<(u64, Option<(u64, SystemTime)>)>,
+    watch_due: Instant,
     dark: bool,
     hits: Hits,
     labels: Labels,
@@ -256,6 +260,8 @@ impl App {
             memory_path: None,
             recovery: None,
             copy_due: None,
+            watched: None,
+            watch_due: Instant::now(),
             dark: args.dark,
             hits: Hits::default(),
             labels: Labels::default(),
@@ -384,11 +390,12 @@ impl App {
 
     fn layout(&self) -> Layout {
         let ((width, height), s) = (self.window_size(), self.scale());
-        let status_height = if self.mode != Mode::View || self.message.is_some() {
-            (chrome::STATUS_HEIGHT * s).round()
-        } else {
-            0.0
-        };
+        let status_height =
+            if self.mode != Mode::View || self.message.is_some() || self.tab().foreign.is_some() {
+                (chrome::STATUS_HEIGHT * s).round()
+            } else {
+                0.0
+            };
         let side = if self.sidebar.visible {
             (self.sidebar_width * s).min(width * 0.5).round()
         } else {
@@ -555,6 +562,10 @@ impl App {
         if let Some(message) = &self.message {
             return message.clone();
         }
+        let notice = self.tab().foreign.map(|f| f.notice());
+        if self.mode == Mode::View {
+            return notice.unwrap_or_default().to_owned();
+        }
         let editor = &self.tab().editor;
         let cursor = editor.cursor();
         let line = editor.line_of(cursor);
@@ -570,11 +581,15 @@ impl App {
         } else {
             "Source"
         };
-        format!(
+        let position = format!(
             "{mode}  •  line {}, column {}{modified}  •  Ctrl+E view",
             line + 1,
             column + 1
-        )
+        );
+        match notice {
+            Some(notice) => format!("{notice}  •  {position}"),
+            None => position,
+        }
     }
 
     /// Draws the whole window.
@@ -922,6 +937,7 @@ impl App {
         ) {
             Ok(stamp) => {
                 tab.disk.stamp = Some(stamp);
+                tab.foreign = None;
                 tab.editor.mark_saved();
                 if new {
                     self.sidebar.refresh();
@@ -2107,11 +2123,15 @@ impl ApplicationHandler for App {
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
         let copy_due = self.tend_copies();
+        let watch_due = self.tend_watch();
         if self.preview_due.is_some_and(|due| Instant::now() >= due) {
             self.redraw_later();
         }
         let preview_due = self.preview_due.filter(|&due| Instant::now() < due);
-        let next = [preview_due, copy_due].into_iter().flatten().min();
+        let next = [preview_due, copy_due, watch_due]
+            .into_iter()
+            .flatten()
+            .min();
         events.set_control_flow(next.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 
@@ -2189,6 +2209,7 @@ impl ApplicationHandler for App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tab::Foreign;
     use std::fs;
 
     fn app(name: &str, content: &[u8]) -> (App, PathBuf) {
@@ -2743,5 +2764,36 @@ mod tests {
         third.recover(copies);
         assert_eq!(third.tabs.len(), 1);
         assert!(!third.tab().editor.is_modified());
+    }
+
+    #[test]
+    fn changes_to_the_shown_file_are_noticed_without_any_input() {
+        let (mut app, path) = app("watch", b"one\n");
+        app.set_mode(Mode::View);
+        app.poll_disk();
+        assert!(!app.poll_disk());
+        // Unchanged here: taken over at once.
+        fs::write(&path, "from outside\n").expect("write");
+        assert!(app.poll_disk());
+        assert_eq!(app.tab().editor.text(), "from outside\n");
+
+        // With unsaved changes: a notice that stays, until it is resolved.
+        app.edit(|e| e.type_text("mine "));
+        fs::write(&path, "again from outside\n").expect("write");
+        assert!(app.poll_disk());
+        assert_eq!(app.tab().editor.text(), "mine from outside\n");
+        named(&mut app, NamedKey::ArrowDown);
+        draw(&mut app);
+        assert_eq!(app.tab().foreign, Some(Foreign::Changed));
+        assert!(app.status_text().contains("Changed on disk"));
+        assert!(app.layout().status.height > 0.0);
+        ctrl(&mut app, "s");
+        ctrl(&mut app, "s");
+        assert_eq!(app.tab().foreign, None);
+        assert_eq!(read(&path), "mine from outside\n");
+
+        fs::remove_file(&path).expect("remove");
+        app.poll_disk();
+        assert_eq!(app.tab().foreign, Some(Foreign::Removed));
     }
 }

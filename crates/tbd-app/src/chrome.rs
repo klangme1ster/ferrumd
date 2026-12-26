@@ -288,7 +288,8 @@ pub fn tab_bar(
         .iter()
         .map(|tab| {
             let mark = if tab.editor.is_modified() { "• " } else { "" };
-            let label = format!("{mark}{}", tab.name());
+            let warning = if tab.foreign.is_some() { "⚠ " } else { "" };
+            let label = format!("{warning}{mark}{}", tab.name());
             let width = (pen.width(&label) + 14.0 * s + close).min(TAB_MAX * s);
             (label, width)
         })

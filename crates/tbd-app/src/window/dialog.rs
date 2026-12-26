@@ -391,6 +391,7 @@ impl App {
         match file::save(path, tab.editor.text(), tab.disk.bom, None, force) {
             Ok(stamp) => {
                 tab.disk.stamp = Some(stamp);
+                tab.foreign = None;
                 tab.file = Some(path.to_path_buf());
                 tab.editor.mark_saved();
                 self.remember(path);
