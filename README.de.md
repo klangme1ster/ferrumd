@@ -12,11 +12,14 @@ Rechner in Ruhe, wenn du nichts tust.
 ![Quelltext und formatierter Text nebeneinander, links der Dateibaum](docs/screenshot.png)
 
 > [!NOTE]
-> Dies ist eine frühe Version (0.2.0). Entwickelt und benutzt wird das Programm unter Linux. Für
-> Windows wird es automatisch gebaut und getestet, aber von Hand wurde es dort kaum ausprobiert.
+> Dies ist eine frühe Version (0.3.0). Entwickelt und benutzt wird das Programm unter Linux. Für
+> Windows wird es automatisch gebaut und getestet, und es wurde dort kurz von Hand ausprobiert.
 > macOS ist ungetestet.
 >
 > Die Oberfläche des Programms ist englisch.
+
+Warum noch eins? Die vorhandenen Betrachter und Editoren waren mir zu langsam, zu groß oder zu
+umständlich. Ich wollte ein Programm, das sich leichtfüßig anfühlt: *snappy*.
 
 Der Name verbindet *ferrum*, lateinisch für Eisen, das ja rostet, mit *MD* für Markdown.
 

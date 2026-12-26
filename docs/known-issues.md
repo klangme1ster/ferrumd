@@ -16,3 +16,4 @@
 - 2026-12-26 | images: a changed image file is only read again together with the text | Workaround: F5.
 - 2026-12-26 | HTML blocks: only a fixed set of simple elements is shown (`html.rs`), a block with any other stays source; `<details>` cannot be closed, tables are as wide as the text, alignment on `<p>` ends with its block as in browsers | Workaround: none needed.
 - 2026-12-26 | SVG images: pictures embedded in them are not drawn; the first one with text loads the list of system fonts once more, because resvg needs a newer fontdb than cosmic-text | Workaround: none; look again when cosmic-text updates fontdb.
+- 2026-12-26 | SVG images: resvg draws no text at all if neither the wanted font nor its serif family is installed | Workaround: `choose_families` in `images.rs` points the general families to installed fonts.

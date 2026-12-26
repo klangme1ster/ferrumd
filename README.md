@@ -11,8 +11,11 @@ a fraction of a second, needs little memory and is idle when you are.
 ![Source and formatted text side by side, with the file tree on the left](docs/screenshot.png)
 
 > [!NOTE]
-> This is an early version (0.2.0). It is developed and used on Linux. On Windows it is built and
-> tested automatically, but has hardly been used by hand. macOS is untested.
+> This is an early version (0.3.0). It is developed and used on Linux. On Windows it is built and
+> tested automatically, and has been tried briefly by hand. macOS is untested.
+
+Why another one? The viewers and editors I found were too slow, too big or too cumbersome. I wanted
+a program that feels light-footed: *snappy*.
 
 The name joins *ferrum*, Latin for iron, which is what rusts, and *MD* for Markdown.
 

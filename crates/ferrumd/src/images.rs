@@ -16,6 +16,7 @@ use std::thread;
 
 use png::Transformations;
 use resvg::tiny_skia::{Pixmap, Transform};
+use resvg::usvg::fontdb::{Database, Family, Query};
 use resvg::usvg::{self, FontdbResolver};
 use zune_jpeg::JpegDecoder;
 use zune_jpeg::zune_core::colorspace::ColorSpace;
@@ -336,7 +337,50 @@ fn svg_size(tag: &str) -> (u32, u32) {
 }
 
 /// The fonts for texts in SVG images, loaded for the first of them.
-static SVG_FONTS: LazyLock<FontdbResolver> = LazyLock::new(FontdbResolver::system);
+static SVG_FONTS: LazyLock<FontdbResolver> = LazyLock::new(|| {
+    FontdbResolver::new(|| {
+        let mut fonts = Database::new();
+        fonts.load_system_fonts();
+        choose_families(&mut fonts);
+        fonts
+    })
+});
+
+/// Makes the general families of SVG images mean fonts that are installed. resvg takes the serif
+/// family for every font that is missing, and draws nothing without it. Most images are diagrams,
+/// so a font without serifs serves better there.
+fn choose_families(fonts: &mut Database) {
+    let first_of = |fonts: &Database, general: Family, names: &[&str], monospaced: bool| {
+        let known = std::iter::once(fonts.family_name(&general)).chain(names.iter().copied());
+        let installed = |name: &&str| {
+            let query = Query {
+                families: &[Family::Name(name)],
+                ..Query::default()
+            };
+            fonts.query(&query).is_some()
+        };
+        let found = known.into_iter().find(installed).map(str::to_owned);
+        found.or_else(|| {
+            let mut faces = fonts.faces();
+            let face = faces.find(|f| f.monospaced == monospaced)?;
+            Some(face.families.first()?.0.clone())
+        })
+    };
+    let sans = ["Noto Sans", "DejaVu Sans", "Liberation Sans", "Segoe UI"];
+    let mono = [
+        "Noto Sans Mono",
+        "DejaVu Sans Mono",
+        "Liberation Mono",
+        "Consolas",
+    ];
+    let mono = first_of(fonts, Family::Monospace, &mono, true);
+    let sans = first_of(fonts, Family::SansSerif, &sans, false).or_else(|| mono.clone());
+    if let Some(sans) = sans {
+        fonts.set_monospace_family(mono.unwrap_or_else(|| sans.clone()));
+        fonts.set_serif_family(sans.clone());
+        fonts.set_sans_serif_family(sans);
+    }
+}
 
 /// Draws an SVG image in a size. It cannot load other files.
 fn draw_svg(reader: impl Read, width: usize, height: usize) -> Option<Bitmap> {
@@ -726,12 +770,19 @@ pub mod tests {
         assert_eq!(read_size(&path), Some((20, 10)));
         let bitmap = draw(&path, 40, 20).expect("drawn");
         assert_eq!((bitmap.pixels[45], bitmap.pixels[65]), (0xffff_0000, 0));
-        // Letters are drawn, if there are any fonts.
-        write("<text y='9' font-family='sans-serif'>MM</text>");
-        let bitmap = draw(&path, 40, 20).expect("drawn");
-        assert!(
-            cosmic_text::FontSystem::new().db().is_empty() || bitmap.pixels.iter().any(|&p| p != 0)
-        );
+        // Letters are drawn if there are any fonts, whether the wanted one is installed or not.
+        let mut fonts = Database::new();
+        fonts.load_system_fonts();
+        for family in ["sans-serif", "monospace", "serif", "Not Installed"] {
+            write(&format!("<text y='9' font-family='{family}'>MM</text>"));
+            let bitmap = draw(&path, 40, 20).expect("drawn");
+            let visible = bitmap.pixels.iter().any(|&p| p != 0);
+            assert!(fonts.is_empty() || visible, "{family}");
+        }
+        fonts.set_sans_serif_family("gone");
+        fonts.set_serif_family("gone");
+        choose_families(&mut fonts);
+        assert!(fonts.is_empty() || fonts.family_name(&Family::Serif) != "gone");
         // Neither damage nor malice does harm.
         write("<rect");
         assert!(draw(&path, 40, 20).is_none());
