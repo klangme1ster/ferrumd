@@ -1423,3 +1423,34 @@ fn the_font_of_the_source_can_be_chosen() {
     app.apply_code_font();
     assert_eq!(family(&app), app.system_font);
 }
+
+#[test]
+fn the_help_opens_once_formatted_and_cannot_be_changed() {
+    let (mut app, _) = app("help", b"text\n");
+    app.set_mode(Mode::Source);
+    named(&mut app, NamedKey::F1);
+    assert_eq!((app.tabs.len(), app.mode), (2, Mode::View));
+    assert_eq!(app.tab().name(), "Help");
+    let text = app.tab().editor.text().to_owned();
+    // Every shortcut the menus show is explained, apart from the usual ones and that for the help.
+    let known = [
+        "Ctrl+X", "Ctrl+C", "Ctrl+V", "Ctrl+A", "Ctrl++", "Ctrl+-", "Ctrl+0", "F1",
+    ];
+    let shortcuts = MENUS
+        .iter()
+        .flat_map(|(_, entries)| entries.iter().flatten());
+    for (name, shortcut, _) in shortcuts.filter(|(_, keys, _)| !known.contains(keys)) {
+        assert!(text.contains(&keys::shown(shortcut)), "{name} {shortcut}");
+    }
+    draw(&mut app);
+    ctrl(&mut app, "s");
+    assert!(app.dialog.is_none());
+    ctrl(&mut app, "e");
+    typed(&mut app, "x");
+    assert_eq!(app.tab().editor.text(), text);
+    assert!(app.status_text().contains("cannot be changed"));
+    // Asking again shows the same tab, also from another one.
+    app.activate(0);
+    app.command(Command::Help, None);
+    assert_eq!((app.tabs.len(), app.active), (2, 1));
+}

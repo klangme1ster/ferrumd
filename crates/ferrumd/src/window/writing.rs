@@ -65,7 +65,7 @@ impl App {
     /// Changes the text as `compose` says.
     fn compose(&mut self, change: impl FnOnce(&Composer) -> Option<Change>) {
         if self.tab().disk.read_only {
-            return self.say("Not valid UTF-8: read-only");
+            return self.say(self.tab().read_only_reason());
         }
         self.tab_mut().refresh_view();
         let Some(change) = change(&self.composer()) else {

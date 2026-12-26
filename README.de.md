@@ -111,7 +111,8 @@ ferrumd neu.md                # eine neue Datei; sie entsteht beim Speichern
 ```
 
 Alles ist über das Menü **☰** oben links erreichbar (oder mit `F10`). Oben rechts schaltest du
-zwischen **Preview** (Vorschau), **Split** (geteilt) und **Source** (Quelltext) um.
+zwischen **Preview** (Vorschau), **Split** (geteilt) und **Source** (Quelltext) um. `F1` oder das
+Menü **Help** zeigt eine englische Kurzfassung des Folgenden im Programm.
 
 | Option | Wirkung |
 | --- | --- |
@@ -126,6 +127,22 @@ zwischen **Preview** (Vorschau), **Split** (geteilt) und **Source** (Quelltext) 
 | `-h`, `--help` | Hilfe anzeigen |
 
 ## Bedienung
+
+### Die Idee
+
+- **Erst lesen, überall schreiben.** Eine Datei öffnet sich formatiert, und die Tasten blättern wie in
+  einem Betrachter. Ein Klick in den Text macht ihn zum Editor, genau dort, wo du bist, ohne eigenes
+  Fenster und ohne eigene Ansicht zum Schreiben.
+- **Markdown bleibt sichtbar, wo du arbeitest.** Die Zeichen erscheinen am Cursor und sind sonst
+  verborgen. So siehst du, was du schreibst und wie es aussehen wird. Wenn dir der reine Quelltext
+  lieber ist, ist er einen Tastendruck entfernt, allein oder neben der Vorschau.
+- **Deine Datei gehört dir.** Der Text ist das Dokument: Was du nicht anfasst, bleibt bis zum letzten
+  Leerzeichen, wie es war. Geschrieben wird nur, wenn du speicherst, und Änderungen zu verwerfen
+  musst du immer ein zweites Mal bestätigen.
+- **Alles steht in einem Menü**, mit der Taste daneben. Du findest dich ohne Tasten zurecht und lernst
+  die, die du oft brauchst, nebenbei.
+- **Leicht und still.** Das Programm startet sofort, tut nichts, wenn du nichts tust, und verbindet
+  sich nie von selbst mit dem Internet. Was es schwer machen würde, bleibt draußen.
 
 ### Schreiben
 
@@ -217,6 +234,7 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 
 | Taste | Wirkung |
 | --- | --- |
+| `F1` | Hilfe |
 | `F10` | Menü |
 | `Strg+N` | neuer Text |
 | `Strg+O` / `Strg+Umschalt+O` / `Strg+R` | Datei / Ordner / zuletzt benutzte Datei öffnen |

@@ -8,6 +8,7 @@ use ferrumd_editor::Editor;
 use crate::content;
 use crate::file;
 use crate::file::{Loaded, Seen};
+use crate::keys;
 use crate::source_view::SourceView;
 use crate::view::View;
 
@@ -67,6 +68,8 @@ pub struct Tab {
     pub disk: Disk,
     /// The start screen rather than an empty new text.
     pub welcome: bool,
+    /// The help of the program, which has no file and cannot be changed.
+    pub help: bool,
     /// Another program changed or removed the file and this text does not reflect it.
     pub foreign: Option<Foreign>,
 }
@@ -98,6 +101,7 @@ impl Tab {
                 seen: None,
             },
             welcome: false,
+            help: false,
             foreign: None,
         };
         if let Some(file) = file {
@@ -105,6 +109,29 @@ impl Tab {
         }
         tab.take(loaded);
         tab
+    }
+
+    /// A tab with the help of the program.
+    pub fn help(id: u64) -> Tab {
+        let version = env!("CARGO_PKG_VERSION");
+        let text = keys::shown(include_str!("../assets/help.md"));
+        let loaded = Loaded {
+            text: format!("# FerruMD {version}\n\n{text}"),
+            read_only: true,
+            ..Loaded::default()
+        };
+        let mut tab = Tab::new(id, None, loaded);
+        tab.help = true;
+        tab
+    }
+
+    /// Why the text cannot be changed, if it is read-only.
+    pub fn read_only_reason(&self) -> &'static str {
+        if self.help {
+            "The help cannot be changed"
+        } else {
+            "Not valid UTF-8: read-only"
+        }
     }
 
     /// Names the file the text belongs to. Call it again once a new file exists.
@@ -161,7 +188,11 @@ impl Tab {
             .as_ref()
             .and_then(|path| path.file_name())
             .map_or_else(
-                || if self.welcome { "Welcome" } else { "untitled" }.to_owned(),
+                || match self {
+                    _ if self.help => "Help".to_owned(),
+                    _ if self.welcome => "Welcome".to_owned(),
+                    _ => "untitled".to_owned(),
+                },
                 |n| n.to_string_lossy().into_owned(),
             )
     }

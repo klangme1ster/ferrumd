@@ -142,6 +142,7 @@ pub enum Command {
     ZoomReset,
     /// Asks for the font of source and code.
     CodeFont,
+    Help,
 }
 
 /// A one-line text field.
@@ -1120,6 +1121,9 @@ impl App {
     /// Writes the shown text to its file, or asks for a name.
     fn save(&mut self, previous: Option<Confirm>) {
         let tab = &mut self.tabs[self.active];
+        if tab.help {
+            return self.say(self.tab().read_only_reason());
+        }
         let Some(path) = tab.file.clone() else {
             return self.open_dialog(Purpose::SaveAs);
         };
@@ -1415,7 +1419,7 @@ impl App {
     /// Runs a change of the text and keeps the cursor visible.
     fn edit(&mut self, change: impl FnOnce(&mut Editor)) {
         if self.tab().disk.read_only {
-            return self.say("Not valid UTF-8: read-only");
+            return self.say(self.tab().read_only_reason());
         }
         self.focus = Pane::Source;
         change(&mut self.tab_mut().editor);
@@ -2066,6 +2070,7 @@ impl App {
             Command::ZoomOut => self.zoom_by(self.focused_pane(), -1.0),
             Command::ZoomReset => self.set_zoom(self.focused_pane(), 1.0),
             Command::CodeFont => self.open_dialog(Purpose::CodeFont),
+            Command::Help => self.show_help(),
         }
     }
 
@@ -2090,6 +2095,17 @@ impl App {
         }
     }
 
+    /// Shows the help in its tab, always formatted.
+    fn show_help(&mut self) {
+        match self.tabs.iter().position(|tab| tab.help) {
+            Some(index) => self.activate(index),
+            None => self.add_tab(Tab::help(self.next_id)),
+        }
+        if self.mode == Mode::Source {
+            self.set_mode(Mode::View);
+        }
+    }
+
     /// What the held modifier keys mean.
     fn held(&self) -> Held {
         Held::new(self.modifiers)
@@ -2106,6 +2122,7 @@ impl App {
         let in_text = self.finder.focus.is_none();
         let in_view = in_text && self.mode == Mode::View;
         let found = match (key, letter) {
+            (Key::Named(NamedKey::F1), _) => Command::Help,
             (Key::Named(NamedKey::F5), _) => Command::Reload,
             (Key::Named(NamedKey::F3), _) if shift => Command::FindPrevious,
             (Key::Named(NamedKey::F3), _) => Command::FindNext,

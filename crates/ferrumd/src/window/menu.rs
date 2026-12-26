@@ -17,7 +17,7 @@ const fn choose(theme: &'static Theme) -> Entry {
 
 /// All menus from top to bottom. The shortcuts are only shown here; `App::shortcut` and the key
 /// handlers implement them.
-pub const MENUS: [(&str, &[Entry]); 5] = [
+pub const MENUS: [(&str, &[Entry]); 6] = [
     (
         "File",
         &[
@@ -97,6 +97,10 @@ pub const MENUS: [(&str, &[Entry]); 5] = [
             choose(&theme::ONE_DARK),
             choose(&theme::SOLARIZED_DARK),
         ],
+    ),
+    (
+        "Help",
+        &[Some(("Keys and How It Works", "F1", Command::Help))],
     ),
 ];
 

@@ -102,7 +102,8 @@ ferrumd new.md              # a file that does not exist is created when you sav
 ```
 
 Everything can be reached through the menu **☰** in the top left corner (or `F10`). The switch
-between **Preview**, **Split** and **Source** is in the top right corner.
+between **Preview**, **Split** and **Source** is in the top right corner. `F1` or the menu **Help**
+shows a short version of the following in the program.
 
 | Option | Effect |
 | --- | --- |
@@ -117,6 +118,21 @@ between **Preview**, **Split** and **Source** is in the top right corner.
 | `-h`, `--help` | show the help |
 
 ## Using it
+
+### The idea
+
+- **Read first, write anywhere.** A file opens formatted, and the keys scroll as in a viewer. A click
+  into the text makes it an editor, right where you are, without another window or mode for writing.
+- **Markdown stays visible where you work.** The markers appear at the cursor and are hidden
+  elsewhere, so you see both what you write and how it will look. If you prefer the plain source, it
+  is one key away, alone or beside the preview.
+- **Your file belongs to you.** The text is the document: what you did not touch stays as it was, to
+  the last space. It is written only when you save, and losing changes always takes a second
+  confirmation.
+- **Everything is in one menu**, with its key beside it. You need no key to find your way, and learn
+  the ones you use often in passing.
+- **Light and quiet.** The program starts at once, does nothing while you do nothing, and never
+  connects to the internet by itself. Features that would make it heavy stay out.
 
 ### Writing
 
@@ -203,6 +219,7 @@ crashes, they are opened again the next time you start it.
 
 | Key | Effect |
 | --- | --- |
+| `F1` | help |
 | `F10` | menu |
 | `Ctrl+N` | new text |
 | `Ctrl+O` / `Ctrl+Shift+O` / `Ctrl+R` | open file / folder / recent file |

@@ -55,7 +55,7 @@ Options:
   --size WxH             window or image size in pixels (default 1000x800)
   -h, --help             show this help
 
-Keys: F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+R open recent; Ctrl+N new;
+Keys: F1 help; F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+R open recent; Ctrl+N new;
 Ctrl+S save; Ctrl+Shift+S save as; F5 reload; Ctrl+W close tab; Ctrl+Q quit; Ctrl+Tab and
 Ctrl+Shift+Tab next and previous tab; Ctrl+E preview/source; Ctrl+P split view; Ctrl+J sidebar;
 Ctrl +/-/0 or Ctrl+wheel text size; Ctrl+D dark mode; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
@@ -69,7 +69,8 @@ Shift+Enter new line in the paragraph.
 Everywhere: drag selects, double click selects a word; Ctrl+A all; middle click closes a tab.";
 
 /// The start screen when no file is given.
-const WELCOME: &str = "# FerruMD\n\nStart with a file: `ferrumd notes.md`\n";
+const WELCOME: &str =
+    "# FerruMD\n\nOpen a file with `Ctrl+O` or the menu **☰**. `F1` shows the help.\n";
 
 /// The command line.
 #[derive(Clone)]
@@ -152,7 +153,7 @@ pub fn load(path: Option<&PathBuf>) -> Result<Loaded, String> {
     match path {
         Some(path) => file::load(path),
         None => Ok(Loaded {
-            text: WELCOME.to_owned(),
+            text: keys::shown(WELCOME),
             ..Loaded::default()
         }),
     }

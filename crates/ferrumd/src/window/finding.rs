@@ -439,7 +439,7 @@ impl App {
     pub(super) fn replace_one(&mut self) {
         self.go_to_source();
         if self.tab().disk.read_only {
-            return self.say("Not valid UTF-8: read-only");
+            return self.say(self.tab().read_only_reason());
         }
         let Some(Ok(search)) = self.finder.search() else {
             return;
@@ -458,7 +458,7 @@ impl App {
     pub(super) fn replace_all(&mut self) {
         self.go_to_source();
         if self.tab().disk.read_only {
-            return self.say("Not valid UTF-8: read-only");
+            return self.say(self.tab().read_only_reason());
         }
         let Some(Ok(search)) = self.finder.search() else {
             return;
