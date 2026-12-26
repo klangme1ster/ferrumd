@@ -1,7 +1,9 @@
 //! The left panel: the files below a folder, or the headings of the current document.
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use crate::folder::Results;
 
@@ -34,6 +36,8 @@ pub struct Sidebar {
     /// Hits of the last search through the folder.
     pub results: Option<Results>,
     root: PathBuf,
+    /// Time of change of each folder when it was listed.
+    listed: HashMap<PathBuf, Option<SystemTime>>,
     /// The visible part of the tree from top to bottom; folders are read when opened.
     pub entries: Vec<Entry>,
     /// Scroll position in pixels, for each list.
@@ -77,13 +81,34 @@ pub fn list(folder: &Path, depth: usize, hidden: bool) -> Vec<Entry> {
     entries
 }
 
+/// A folder's time of change moves when entries are added, removed or renamed.
+fn changed_at(folder: &Path) -> Option<SystemTime> {
+    fs::metadata(folder).and_then(|m| m.modified()).ok()
+}
+
 impl Sidebar {
+    fn read(&mut self, folder: &Path, depth: usize) -> Vec<Entry> {
+        // Looked at first, so that a change during the listing is noticed later.
+        self.listed.insert(folder.to_path_buf(), changed_at(folder));
+        list(folder, depth, false)
+    }
+
+    /// Whether entries came or went in a folder that is shown open. Costs one look per
+    /// folder; closed folders are not touched.
+    pub fn outdated(&self) -> bool {
+        let open = self.entries.iter().filter(|e| e.open).map(|e| &e.path);
+        std::iter::once(&self.root)
+            .chain(open)
+            .any(|folder| self.listed.get(folder) != Some(&changed_at(folder)))
+    }
+
     pub fn root(&self) -> &Path {
         &self.root
     }
 
     pub fn set_root(&mut self, root: PathBuf) {
-        self.entries = list(&root, 0, false);
+        self.listed.clear();
+        self.entries = self.read(&root, 0);
         self.root = root;
         self.scroll[0] = 0.0;
     }
@@ -100,8 +125,8 @@ impl Sidebar {
         let (path, depth, open) = (entry.path.clone(), entry.depth, entry.open);
         let after = index + 1;
         if open {
-            self.entries
-                .splice(after..after, list(&path, depth + 1, false));
+            let inside = self.read(&path, depth + 1);
+            self.entries.splice(after..after, inside);
         } else {
             let inside = self.entries[after..]
                 .iter()
@@ -119,7 +144,9 @@ impl Sidebar {
             .filter(|e| e.open)
             .map(|e| e.path.clone())
             .collect();
-        self.entries = list(&self.root, 0, false);
+        self.listed.clear();
+        let root = self.root.clone();
+        self.entries = self.read(&root, 0);
         let mut index = 0;
         while index < self.entries.len() {
             if open.contains(&self.entries[index].path) {
@@ -156,5 +183,30 @@ mod tests {
         assert_eq!(names(&sidebar).len(), all.len() + 1);
         sidebar.toggle(0);
         assert_eq!(names(&sidebar), ["sub", "A.txt", "b.md", "e.md"]);
+    }
+
+    #[test]
+    fn new_and_removed_files_are_noticed_in_open_folders_only() {
+        let root = std::env::temp_dir().join(format!("tbd-outdated-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("sub")).expect("folder");
+        let mut sidebar = Sidebar::default();
+        sidebar.set_root(root.clone());
+        // File systems note the time only every few milliseconds.
+        let pause = || std::thread::sleep(std::time::Duration::from_millis(30));
+        assert!(!sidebar.outdated());
+        pause();
+        fs::write(root.join("sub/a.md"), "x").expect("write");
+        assert!(!sidebar.outdated(), "a closed folder");
+        sidebar.toggle(0);
+        assert!(!sidebar.outdated());
+        pause();
+        fs::write(root.join("sub/b.md"), "x").expect("write");
+        assert!(sidebar.outdated());
+        sidebar.refresh();
+        assert_eq!(sidebar.entries.len(), 3);
+        pause();
+        fs::remove_file(root.join("sub/a.md")).expect("remove");
+        assert!(sidebar.outdated());
     }
 }

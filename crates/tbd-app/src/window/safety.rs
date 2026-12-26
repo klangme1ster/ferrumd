@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use super::App;
 use crate::file::{self, Loaded};
 use crate::recovery::{Copy, Recovery};
+use crate::sidebar::Panel;
 use crate::tab::{Foreign, Mode, Tab, identity};
 
 /// Unsaved changes reach their copy this long after the first of them.
@@ -16,6 +17,8 @@ const LARGE_COPY_DELAY: Duration = Duration::from_secs(10);
 const LARGE_TEXT: usize = 1_000_000;
 /// How often the shown file is looked at.
 const WATCH_INTERVAL: Duration = Duration::from_secs(1);
+/// New files are less urgent than changes to the text on screen.
+const TREE_INTERVAL: Duration = Duration::from_secs(5);
 
 fn absolute(path: &Path) -> PathBuf {
     identity(&std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()))
@@ -83,6 +86,21 @@ impl App {
             self.watch_due = Instant::now() + WATCH_INTERVAL;
         }
         Some(self.watch_due)
+    }
+
+    /// Reads the file tree again if it is on screen and files came or went.
+    pub(super) fn tend_tree(&mut self) -> Option<Instant> {
+        if !self.sidebar.visible || self.sidebar.panel != Panel::Files {
+            return None;
+        }
+        if Instant::now() >= self.tree_due {
+            if self.sidebar.outdated() {
+                self.sidebar.refresh();
+                self.redraw_later();
+            }
+            self.tree_due = Instant::now() + TREE_INTERVAL;
+        }
+        Some(self.tree_due)
     }
 
     /// Puts the file's content into the shown tab as one step that can be undone.

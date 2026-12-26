@@ -8,3 +8,4 @@
 - 2026-12-26 | tbd-app find in folder: runs on the window thread and stops after 2 s, 5000 files or 1000 hits; files over 4 MB and `target`/`node_modules` are skipped ("+" behind the hit count marks a search that was cut off, but not skipped files) | Workaround: open a smaller folder.
 - 2026-12-26 | tbd-app source colors: line by line; indented code blocks and code spans over several lines are not recognized | Workaround: none needed for editing.
 - 2026-12-26 | tbd-app changes by other programs: the shown file is polled once a second by size and time of change (a rewrite that keeps both is only seen on focus, tab switch or save); a file caught while another program is writing it is loaded half and again a second later; there is no merge of two versions | Workaround: Ctrl+Z restores earlier content.
+- 2026-12-26 | tbd-app file tree: open folders are looked at every 5 s by their time of change, which some network file systems report late | Workaround: F5.

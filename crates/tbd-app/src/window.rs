@@ -1,5 +1,5 @@
-//! Window, input and presentation. Redraws only on events and on changes of the shown file,
-//! for which it looks once a second; an idle app uses next to no CPU.
+//! Window, input and presentation. Redraws only on events and on changes of the shown file
+//! or the file tree, which are looked for every second or few seconds; an idle app uses next to no CPU.
 
 mod dialog;
 mod finding;
@@ -161,6 +161,7 @@ pub struct App {
     /// The tab whose file is watched and its size and time of change when last looked at.
     watched: Option<(u64, Option<(u64, SystemTime)>)>,
     watch_due: Instant,
+    tree_due: Instant,
     dark: bool,
     hits: Hits,
     labels: Labels,
@@ -262,6 +263,7 @@ impl App {
             copy_due: None,
             watched: None,
             watch_due: Instant::now(),
+            tree_due: Instant::now(),
             dark: args.dark,
             hits: Hits::default(),
             labels: Labels::default(),
@@ -2124,11 +2126,12 @@ impl ApplicationHandler for App {
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
         let copy_due = self.tend_copies();
         let watch_due = self.tend_watch();
+        let tree_due = self.tend_tree();
         if self.preview_due.is_some_and(|due| Instant::now() >= due) {
             self.redraw_later();
         }
         let preview_due = self.preview_due.filter(|&due| Instant::now() < due);
-        let next = [preview_due, copy_due, watch_due]
+        let next = [preview_due, copy_due, watch_due, tree_due]
             .into_iter()
             .flatten()
             .min();
