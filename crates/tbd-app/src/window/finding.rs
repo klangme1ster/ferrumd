@@ -409,6 +409,9 @@ impl App {
             let found = tab.view.find(&mut self.fonts, &search, forward);
             // The count only says whether there is anything to find.
             self.finder.total = usize::from(found);
+            if found && self.is_writing() {
+                self.write_selection();
+            }
             return self.follow_scroll(Pane::View);
         }
         self.refresh_matches();

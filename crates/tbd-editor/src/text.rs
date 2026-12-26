@@ -30,7 +30,7 @@ fn extends(c: char) -> bool {
 }
 
 /// The end of the cursor unit (grapheme cluster) that starts at `at`.
-pub(crate) fn next_boundary(text: &str, at: usize) -> usize {
+pub fn next_boundary(text: &str, at: usize) -> usize {
     // With the whole text as one chunk the cursor never asks for more context.
     match GraphemeCursor::new(at, text.len(), true).next_boundary(text, 0) {
         Ok(Some(next)) => next,
@@ -39,7 +39,7 @@ pub(crate) fn next_boundary(text: &str, at: usize) -> usize {
 }
 
 /// The start of the cursor unit that ends at `at`.
-pub(crate) fn previous_boundary(text: &str, at: usize) -> usize {
+pub fn previous_boundary(text: &str, at: usize) -> usize {
     match GraphemeCursor::new(at, text.len(), true).prev_boundary(text, 0) {
         Ok(Some(previous)) => previous,
         _ => 0,
@@ -66,7 +66,7 @@ fn class(c: char) -> Class {
 }
 
 /// The word, run of punctuation or run of spaces around `at`.
-pub(crate) fn word_at(text: &str, at: usize) -> Range<usize> {
+pub fn word_at(text: &str, at: usize) -> Range<usize> {
     let wanted = text[at..]
         .chars()
         .next()
@@ -82,7 +82,7 @@ pub(crate) fn word_at(text: &str, at: usize) -> Range<usize> {
 }
 
 /// Where Ctrl+Right goes: behind the next word, or over one line break.
-pub(crate) fn next_word(text: &str, at: usize) -> usize {
+pub fn next_word(text: &str, at: usize) -> usize {
     let rest = text[at..].trim_start_matches(|c| class(c) == Class::Space);
     match rest.chars().next().map(class) {
         None => text.len(),
@@ -92,11 +92,47 @@ pub(crate) fn next_word(text: &str, at: usize) -> usize {
 }
 
 /// Where Ctrl+Left goes: to the start of the previous word, or over one line break.
-pub(crate) fn previous_word(text: &str, at: usize) -> usize {
+pub fn previous_word(text: &str, at: usize) -> usize {
     let rest = text[..at].trim_end_matches(|c| class(c) == Class::Space);
     match rest.chars().next_back().map(class) {
         None => 0,
         Some(Class::Break) => previous_boundary(text, rest.len()),
         Some(kind) => rest.trim_end_matches(|c| class(c) == kind).len(),
     }
+}
+
+/// The part in which two texts differ: where it starts, and where it ends in each of them.
+/// All three are character boundaries.
+pub fn difference(old: &str, new: &str) -> (usize, usize, usize) {
+    /// Compared at once, which is much faster than byte by byte.
+    const CHUNK: usize = 256;
+    let (a, b) = (old.as_bytes(), new.as_bytes());
+    let common = a.len().min(b.len());
+    let mut start = 0;
+    while start + CHUNK <= common && a[start..start + CHUNK] == b[start..start + CHUNK] {
+        start += CHUNK;
+    }
+    while start < common && a[start] == b[start] {
+        start += 1;
+    }
+    while !(old.is_char_boundary(start) && new.is_char_boundary(start)) {
+        start -= 1;
+    }
+    let tail = |same: usize| (a.len() - same, b.len() - same);
+    let (mut same, limit) = (0, common - start);
+    while same + CHUNK <= limit {
+        let (x, y) = tail(same);
+        if a[x - CHUNK..x] != b[y - CHUNK..y] {
+            break;
+        }
+        same += CHUNK;
+    }
+    while same < limit && a[a.len() - same - 1] == b[b.len() - same - 1] {
+        same += 1;
+    }
+    while !(old.is_char_boundary(a.len() - same) && new.is_char_boundary(b.len() - same)) {
+        same -= 1;
+    }
+    let (old_end, new_end) = tail(same);
+    (start, old_end, new_end)
 }

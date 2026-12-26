@@ -7,6 +7,7 @@ mod search;
 mod text;
 
 pub use search::Search;
+pub use text::{difference, next_boundary, next_word, previous_boundary, previous_word, word_at};
 
 use std::ops::Range;
 use std::time::{Duration, Instant};
@@ -113,6 +114,11 @@ impl Editor {
     /// Where the next typed text goes.
     pub fn cursor(&self) -> usize {
         self.cursor
+    }
+
+    /// The end of the selection that stays when the cursor moves; the cursor if there is none.
+    pub fn anchor(&self) -> usize {
+        self.anchor
     }
 
     /// The selected bytes; empty if there is no selection.
@@ -485,19 +491,7 @@ impl Editor {
     /// Changes the whole text to `text` as one undo step. Only the part that differs is
     /// replaced, so the cursor stays with the text around it.
     pub fn set_text(&mut self, text: &str) {
-        let (old, new) = (self.text.as_bytes(), text.as_bytes());
-        let mut start = old.iter().zip(new).take_while(|(a, b)| a == b).count();
-        while !(self.text.is_char_boundary(start) && text.is_char_boundary(start)) {
-            start -= 1;
-        }
-        let ends = old[start..].iter().rev().zip(new[start..].iter().rev());
-        let mut same = ends.take_while(|(a, b)| a == b).count();
-        while !(self.text.is_char_boundary(old.len() - same)
-            && text.is_char_boundary(new.len() - same))
-        {
-            same -= 1;
-        }
-        let (old_end, new_end) = (old.len() - same, new.len() - same);
+        let (start, old_end, new_end) = text::difference(&self.text, text);
         if start == old_end && start == new_end {
             return;
         }

@@ -145,9 +145,12 @@ impl Tab {
     /// Formats the text again if it changed.
     pub fn refresh_view(&mut self) {
         if self.view_is_stale() {
-            let text = self.editor.text().to_owned();
-            self.view.set_document(content::build(text));
+            self.view.update(self.editor.text());
             self.view_revision = self.editor.revision();
+            if self.view.is_writing() {
+                let (anchor, cursor) = (self.editor.anchor(), self.editor.cursor());
+                self.view.write_at(anchor, cursor, true);
+            }
         }
     }
 

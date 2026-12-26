@@ -570,8 +570,7 @@ fn changes_to_the_shown_file_are_noticed_without_any_input() {
     assert_eq!(app.tab().editor.text(), "from outside\n");
     // The keys named in the message work, also from the preview.
     let message = app.message.clone().expect("message");
-    assert!(message.contains("Ctrl+E, Ctrl+Z"));
-    ctrl(&mut app, "e");
+    assert!(message.contains("Ctrl+Z"));
     ctrl(&mut app, "z");
     assert_eq!(app.tab().editor.text(), "one\n");
     app.edit(Editor::redo);
@@ -691,7 +690,7 @@ fn shortcuts_change_what_is_shown() {
     assert_eq!(app.tab().view.dark, !dark);
 
     let sidebar = app.sidebar.visible;
-    ctrl(&mut app, "b");
+    ctrl(&mut app, "j");
     assert_eq!(app.sidebar.visible, !sidebar);
     ctrl(&mut app, "+");
     assert!(app.zoom > 1.0);
@@ -939,4 +938,283 @@ fn an_edit_elsewhere_keeps_the_cursor_at_its_text() {
     fs::write(&path, "zero\none\ntwo\n").expect("write");
     app.poll_disk();
     assert_eq!(app.tab().editor.cursor(), 9);
+}
+
+/// Shows the formatted text of a new file and starts editing it at the source position `at`.
+fn writing(name: &str, content: &str, at: usize) -> (App, PathBuf) {
+    let (mut app, path) = app(name, content.as_bytes());
+    app.set_mode(Mode::View);
+    app.tab_mut().editor.set_cursor(at, false);
+    app.start_writing();
+    draw(&mut app);
+    (app, path)
+}
+
+#[test]
+fn the_formatted_text_can_be_edited() {
+    let (mut app, path) = writing("write", "# Title\n\nSome text\n", 7);
+    named(&mut app, NamedKey::Enter);
+    typed(&mut app, "new **bold**");
+    assert_eq!(
+        app.tab().editor.text(),
+        "# Title\n\nnew **bold**\n\nSome text\n"
+    );
+    // The spaces and the word before go one step each, then the paragraph.
+    ctrl(&mut app, "z");
+    ctrl(&mut app, "z");
+    ctrl(&mut app, "z");
+    assert_eq!(app.tab().editor.text(), "# Title\n\nSome text\n");
+    ctrl(&mut app, "y");
+    typed(&mut app, "- a");
+    named(&mut app, NamedKey::Enter);
+    typed(&mut app, "b");
+    named(&mut app, NamedKey::Enter);
+    named(&mut app, NamedKey::Enter);
+    typed(&mut app, "c");
+    assert_eq!(
+        app.tab().editor.text(),
+        "# Title\n\n- a\n- b\n\nc\n\nSome text\n"
+    );
+    assert!(app.status_text().contains("modified"));
+    ctrl(&mut app, "s");
+    assert_eq!(read(&path), app.tab().editor.text());
+    // In the find bar the keys are for its field, not for the text.
+    ctrl(&mut app, "f");
+    typed(&mut app, "zz");
+    ctrl(&mut app, "z");
+    assert!(!app.tab().editor.is_modified());
+    assert_ne!(app.finder.find.text(), "zz");
+    named(&mut app, NamedKey::Escape);
+    assert!(app.is_writing());
+    // Afterwards the keys scroll again.
+    named(&mut app, NamedKey::Escape);
+    typed(&mut app, "x");
+    assert!(!app.tab().editor.is_modified());
+}
+
+#[test]
+fn the_cursor_moves_by_what_is_shown() {
+    let text = "one\n\n> two\n> three\n\n|a|b|\n|-|-|\n|c|d|\n\n---\n\nend\n";
+    let (mut app, _) = writing("moves", text, 1);
+    let mut seen = Vec::new();
+    for _ in 0..6 {
+        let at = app.tab().editor.cursor();
+        seen.push(text[at..].chars().next().expect("text"));
+        named(&mut app, NamedKey::ArrowDown);
+        draw(&mut app);
+    }
+    // Two lines of a quote are one paragraph, cells keep their column, and the rule is skipped.
+    assert_eq!(seen[0], 'n');
+    assert!("two".contains(seen[1]), "{seen:?}");
+    assert_eq!(seen.len(), 6);
+    assert!(app.tab().editor.cursor() >= text.find("end").expect("end"));
+    for _ in 0..6 {
+        named(&mut app, NamedKey::ArrowUp);
+    }
+    // Back in the same column.
+    assert_eq!(app.tab().editor.cursor(), 1);
+    named(&mut app, NamedKey::End);
+    assert_eq!(app.tab().editor.cursor(), 3);
+    named(&mut app, NamedKey::Home);
+    assert_eq!(app.tab().editor.cursor(), 0);
+    press_keys(&mut app, true, &[Key::Named(NamedKey::End)]);
+    assert_eq!(app.tab().editor.cursor(), text.len() - 1);
+    press_keys(&mut app, true, &[Key::Named(NamedKey::Home)]);
+    press_keys(&mut app, true, &[Key::Named(NamedKey::ArrowRight)]);
+    assert_eq!(app.tab().editor.cursor(), 3);
+}
+
+#[test]
+fn a_click_starts_editing_and_boxes_are_checked() {
+    let source = "[go](#end) word\n\n- [ ] task\n\n# End\n";
+    let (mut app, _) = app("clicks", source.as_bytes());
+    app.set_mode(Mode::View);
+    draw(&mut app);
+    let view = app.layout().view.expect("view");
+    let left = view.x + (view.width - 820.0) / 2.0;
+    let line = view.y + 44.0;
+    // A link is followed while reading; the text beside it is edited.
+    click(&mut app, left + 5.0, line);
+    app.release();
+    assert!(!app.is_writing());
+    click(&mut app, left + 45.0, line);
+    app.release();
+    assert!(app.is_writing());
+    draw(&mut app);
+    typed(&mut app, "X");
+    assert!(app.tab().editor.text().contains("X"));
+    ctrl(&mut app, "z");
+    // While writing a click on the link is for its text.
+    click(&mut app, left + 5.0, line);
+    app.release();
+    assert!(app.tab().editor.cursor() <= 3);
+    // Two clicks select a word, here after the markers of the link are hidden again.
+    press_keys(&mut app, true, &[Key::Named(NamedKey::End)]);
+    app.last_click = None;
+    app.pointer = (f64::from(left + 45.0), f64::from(line));
+    app.press();
+    app.press();
+    app.release();
+    assert_eq!(app.tab().editor.selected(), "word");
+    ctrl(&mut app, "b");
+    assert!(app.tab().editor.text().starts_with("[go](#end) **word**\n"));
+    assert_eq!(app.tab().editor.selected(), "word");
+    ctrl(&mut app, "b");
+    assert_eq!(app.tab().editor.text(), source);
+
+    // Below the text its end is edited.
+    click(&mut app, left, line + 300.0);
+    assert_eq!(app.tab().editor.cursor(), source.len() - 1);
+
+    named(&mut app, NamedKey::Escape);
+    draw(&mut app);
+    let (x, y) = (left + 14.0, line + 40.0);
+    click(&mut app, x, y);
+    assert!(app.tab().editor.text().contains("- [x] task"));
+    assert!(!app.is_writing());
+    draw(&mut app);
+    app.last_click = None;
+    click(&mut app, x, y);
+    assert_eq!(app.tab().editor.text(), source);
+}
+
+#[test]
+fn input_methods_and_new_texts_work_in_the_formatted_view() {
+    let (mut app, _) = writing("viewime", "日本\n", 0);
+    app.input_method(Ime::Preedit("に".to_owned(), None));
+    draw(&mut app);
+    named(&mut app, NamedKey::Backspace);
+    assert!(!app.tab().editor.is_modified());
+    app.input_method(Ime::Commit("に".to_owned()));
+    assert_eq!(app.tab().editor.text(), "に日本\n");
+    ctrl(&mut app, "n");
+    assert!(app.is_writing());
+    typed(&mut app, "# Hi");
+    draw(&mut app);
+    assert_eq!(app.tab().editor.text(), "# Hi");
+    // The cursor stays where it is in the source.
+    ctrl(&mut app, "e");
+    assert_eq!((app.mode, app.tab().editor.cursor()), (Mode::Source, 4));
+}
+
+#[test]
+fn any_input_leaves_view_and_text_in_agreement() {
+    const ROUNDS: usize = 12;
+    let source = "# T *i*\n\none **b** `c` [l](u) &amp; \\* z\ntwo\n\n- a\n  - [ ] b\n- c\n\n> q\n>\n> r\n\n\
+        |x|y|\n|-|-|\n|1||\n\n```rs\ncode\n\n  more\n```\n\n---\n\n1. n\n\n<div>\nh\n</div>\n\n[^1]: note\n";
+    let keys = [
+        NamedKey::Enter,
+        NamedKey::Backspace,
+        NamedKey::Delete,
+        NamedKey::Tab,
+        NamedKey::ArrowLeft,
+        NamedKey::ArrowRight,
+        NamedKey::ArrowUp,
+        NamedKey::ArrowDown,
+        NamedKey::Home,
+        NamedKey::End,
+        NamedKey::PageUp,
+        NamedKey::PageDown,
+    ];
+    let texts = [
+        "a", " ", "*", "`", "#", "-", "|", ">", "1", ".", "[", "]", "ä", "~", "$", "<", "\\", "=",
+    ];
+    let mut state = 0x2545_f491_4f6c_dd1du64;
+    let mut below = |limit: usize| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state % limit as u64) as usize
+    };
+    let (mut app, _) = writing("monkey", "", 0);
+    // The texts come from here, not from the disk.
+    app.tab_mut().file = None;
+    for round in 0..ROUNDS {
+        let source = if round % 2 == 0 {
+            source.to_owned()
+        } else {
+            source.replace('\n', "\r\n")
+        };
+        let mut at = below(source.len());
+        while !source.is_char_boundary(at) {
+            at -= 1;
+        }
+        app.tab_mut().take(Loaded {
+            text: source.clone(),
+            ..Loaded::default()
+        });
+        app.tab_mut().editor.set_cursor(at, false);
+        app.start_writing();
+        let mut log = Vec::new();
+        for _ in 0..60 {
+            let mut held = ModifiersState::empty();
+            held.set(ModifiersState::SHIFT, below(4) == 0);
+            held.set(ModifiersState::CONTROL, below(6) == 0);
+            let (key, text) = match below(10) {
+                0..5 => (Key::Named(keys[below(keys.len())]), None),
+                5 => {
+                    held = ModifiersState::CONTROL;
+                    let letter = ["b", "i", "`", "z", "y"][below(5)];
+                    (Key::Character(letter.into()), None)
+                }
+                _ => {
+                    held = ModifiersState::empty();
+                    let text = texts[below(texts.len())];
+                    (Key::Character(text.into()), Some(text))
+                }
+            };
+            log.push(format!("{key:?} {held:?}"));
+            app.modifiers = held;
+            app.key(&key, text);
+            app.modifiers = ModifiersState::empty();
+            let tab = &mut app.tabs[app.active];
+            if tab.view.is_writing() {
+                assert_eq!(tab.view.document().source(), tab.editor.text(), "{log:?}");
+            }
+            if below(8) == 0 {
+                draw(&mut app);
+                let editor = &app.tab().editor;
+                let (text, cursor) = (editor.text(), editor.cursor());
+                assert!(app.ime_area.is_some(), "no cursor at {cursor} in {text:?}");
+            }
+        }
+        let text = app.tab().editor.text().to_owned();
+        if round % 2 == 1 && text.contains('\n') {
+            let lone = text.replace("\r\n", "").contains(['\n', '\r']);
+            assert!(!lone, "mixed line breaks after {log:?}: {text:?}");
+        }
+        for _ in 0..200 {
+            ctrl(&mut app, "z");
+        }
+        assert_eq!(app.tab().editor.text(), source, "{log:?}");
+        assert!(
+            !app.tab().editor.is_modified(),
+            "round {round} {source:?} {log:?}"
+        );
+    }
+}
+/// `cargo test --release -p tbd-app writing_time -- --ignored --nocapture`
+#[test]
+#[ignore = "measurement, not a check"]
+fn writing_time() {
+    let block = "## Head\n\nSome *text* with a [link](x) and `code`, long enough for a line.\n\n\
+        - one\n- two **bold**\n\n| a | b |\n|---|---|\n| c | d |\n\n";
+    for size in [10_000, 1_000_000, 10_000_000] {
+        let source = block.repeat(size / block.len());
+        let at = source.len() / 2 + source[source.len() / 2..].find("text").expect("text");
+        let (mut app, _) = writing(&format!("time{size}"), &source, at);
+        let mut pixels = vec![0; 1000 * 800];
+        let mut run = |name: &str, step: &mut dyn FnMut(&mut App)| {
+            let started = Instant::now();
+            for _ in 0..20 {
+                step(&mut app);
+                app.render(&mut Canvas::new(&mut pixels, 1000, 800));
+            }
+            println!("{size:>9} bytes, {name}: {:.2?}", started.elapsed() / 20);
+        };
+        run("drawing", &mut |_| {});
+        run("typing", &mut |app| typed(app, "x"));
+        run("moving", &mut |app| named(app, NamedKey::ArrowDown));
+        run("enter", &mut |app| named(app, NamedKey::Enter));
+    }
 }

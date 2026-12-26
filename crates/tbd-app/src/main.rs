@@ -4,6 +4,7 @@
 
 mod canvas;
 mod chrome;
+mod compose;
 mod content;
 mod file;
 mod folder;
@@ -48,16 +49,17 @@ Options:
   -h, --help             show this help
 
 Keys: F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+R open recent; Ctrl+N new;
-Ctrl+Shift+F find in all files of the folder;
-Ctrl+Shift+S save as; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
-in the find bar Alt+C case, Alt+W whole word, Alt+R regular expression, Ctrl+Enter
-replace all. Ctrl+E preview/source; Ctrl+P split view; Ctrl+B sidebar; Ctrl+S save; F5 reload;
-Ctrl+Tab and Ctrl+Shift+Tab next and previous tab; Ctrl+W close tab; Ctrl+Q quit;
-Ctrl +/-/0 zoom; Ctrl+D dark theme.
-View: arrows, Page Up/Down, Space, Home, End scroll; Alt+Left back.
-Source: Ctrl+Z/Ctrl+Y undo and redo; Ctrl+X/C/V clipboard; Tab/Shift+Tab indent.
-Both: drag selects, double click selects a word; Ctrl+A all. Click follows links in the view;
-middle click closes a tab.";
+Ctrl+S save; Ctrl+Shift+S save as; F5 reload; Ctrl+W close tab; Ctrl+Q quit; Ctrl+Tab and
+Ctrl+Shift+Tab next and previous tab; Ctrl+E preview/source; Ctrl+P split view; Ctrl+J sidebar;
+Ctrl +/-/0 zoom; Ctrl+D dark theme; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
+Ctrl+Shift+F find in all files of the folder; in the find bar Alt+C case, Alt+W whole word,
+Alt+R regular expression, Ctrl+Enter replace all.
+Preview: arrows, Page Up/Down, Space, Home, End scroll; Alt+Left back. A click into the text
+starts editing it, Esc ends that; Ctrl+click follows links meanwhile.
+Editing: Ctrl+Z/Ctrl+Y undo and redo; Ctrl+X/C/V clipboard; Ctrl+Shift+C copy without markers;
+Ctrl+B bold; Ctrl+I italic; Ctrl+` code; Tab/Shift+Tab indent or next/previous table cell;
+Shift+Enter new line in the paragraph.
+Everywhere: drag selects, double click selects a word; Ctrl+A all; middle click closes a tab.";
 
 /// The start screen when no file is given.
 const WELCOME: &str = "# tbd viewer\n\nStart with a file: `tbd-app notes.md`\n";

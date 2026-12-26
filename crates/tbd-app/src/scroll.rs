@@ -4,8 +4,75 @@
 //! The scroll position is a block and the pixels of it above the viewport. Anchored like this
 //! the text stays still when an estimated height is corrected.
 
+use cosmic_text::Buffer;
+
 use crate::canvas::Canvas;
 use crate::view::Theme;
+
+/// Where a byte of a line is on screen, relative to the start of the line.
+pub struct Spot {
+    pub x: f32,
+    pub y: f32,
+    pub height: f32,
+}
+
+/// Finds the position of a byte in a line of a shaped text.
+pub fn spot(buffer: &Buffer, line: usize, offset: usize) -> Spot {
+    let mut found = Spot {
+        x: 0.0,
+        y: 0.0,
+        height: buffer.metrics().line_height,
+    };
+    for run in buffer.layout_runs().filter(|r| r.line_i == line) {
+        // The last visual line that starts at or before the offset.
+        let start = run.glyphs.iter().map(|g| g.start).min().unwrap_or(0);
+        if start > offset {
+            break;
+        }
+        let mut x = run.glyphs.first().map_or(0.0, |g| g.x);
+        for glyph in run.glyphs {
+            if offset >= glyph.end {
+                x = glyph.x + glyph.w;
+            } else if offset >= glyph.start {
+                // Inside a ligature the position is shared out evenly.
+                let part = (offset - glyph.start) as f32 / (glyph.end - glyph.start) as f32;
+                x = glyph.x + glyph.w * part;
+                break;
+            }
+        }
+        found = Spot {
+            x,
+            y: run.line_top,
+            height: run.line_height,
+        };
+    }
+    found
+}
+
+/// The line of a shaped text at height `y`, and the byte of it closest to `x`.
+pub fn offset_at(buffer: &Buffer, x: f32, y: f32) -> (usize, usize) {
+    let runs: Vec<_> = buffer.layout_runs().collect();
+    let Some(index) = runs
+        .iter()
+        .position(|r| y < r.line_top + r.line_height)
+        .or(runs.len().checked_sub(1))
+    else {
+        return (0, 0);
+    };
+    let run = &runs[index];
+    for glyph in run.glyphs {
+        if x < glyph.x + glyph.w / 2.0 {
+            return (run.line_i, glyph.start);
+        }
+    }
+    let end = run.glyphs.iter().map(|g| g.end).max().unwrap_or(0);
+    let wrapped = runs.get(index + 1).is_some_and(|r| r.line_i == run.line_i);
+    // Behind the last character of a wrapped line would already be the next line.
+    match run.glyphs.last() {
+        Some(last) if wrapped => (run.line_i, last.start),
+        _ => (run.line_i, end),
+    }
+}
 
 /// Free space left and right of the text column, in logical pixels.
 pub const MARGIN: f32 = 32.0;

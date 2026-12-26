@@ -13,6 +13,7 @@ mod menu;
 mod safety;
 #[cfg(test)]
 mod tests;
+mod writing;
 
 use std::error::Error;
 use std::num::NonZeroU32;
@@ -32,6 +33,7 @@ use winit::window::{CursorIcon, Theme as SystemTheme, Window, WindowId};
 
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{self, Action, Hits, Labels, Pen};
+use crate::compose::Format;
 use crate::file::{self, Loaded, SaveError};
 use crate::links::{self, Target};
 use crate::recovery::Recovery;
@@ -50,7 +52,7 @@ const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 /// Pointer movement that turns a click into a drag.
 const DRAG_DISTANCE: f64 = 4.0;
 /// Texts up to this size are formatted again with every change in split mode.
-const LIVE_PREVIEW_LIMIT: usize = 200_000;
+const LIVE_PREVIEW_LIMIT: usize = 2_000_000;
 /// Longer texts are formatted again after this pause.
 const PREVIEW_PAUSE: Duration = Duration::from_millis(250);
 
@@ -107,6 +109,9 @@ pub enum Command {
     Cut,
     Copy,
     Paste,
+    /// Copies the selected text as it is shown, without Markdown markers.
+    CopyPlain,
+    Format(Format),
     SelectAll,
     Find,
     Replace,
@@ -433,12 +438,15 @@ impl App {
     /// Divides the window; the same function serves drawing and input.
     fn layout(&self) -> Layout {
         let ((width, height), s) = (self.window_size(), self.scale());
-        let status_height =
-            if self.mode != Mode::View || self.message.is_some() || self.tab().foreign.is_some() {
-                (chrome::STATUS_HEIGHT * s).round()
-            } else {
-                0.0
-            };
+        let status_height = if self.mode != Mode::View
+            || self.is_writing()
+            || self.message.is_some()
+            || self.tab().foreign.is_some()
+        {
+            (chrome::STATUS_HEIGHT * s).round()
+        } else {
+            0.0
+        };
         let side = if self.sidebar.visible {
             (self.sidebar_width * s).min(width * 0.5).round()
         } else {
@@ -595,7 +603,7 @@ impl App {
         if !chosen && window.theme() == Some(SystemTheme::Dark) && !self.dark {
             self.toggle_theme();
         }
-        window.set_ime_allowed(self.mode != Mode::View);
+        window.set_ime_allowed(self.mode != Mode::View || self.is_writing());
         let context = softbuffer::Context::new(window.clone())?;
         let surface = softbuffer::Surface::new(&context, window.clone())?;
         window.request_redraw();
@@ -608,7 +616,7 @@ impl App {
             return message.clone();
         }
         let notice = self.tab().foreign.map(|f| f.notice());
-        if self.mode == Mode::View {
+        if self.mode == Mode::View && !self.is_writing() {
             return notice.unwrap_or_default().to_owned();
         }
         let editor = &self.tab().editor;
@@ -621,13 +629,13 @@ impl App {
         } else {
             ""
         };
-        let mode = if self.mode == Mode::Split {
-            "Split"
-        } else {
-            "Source"
+        let (mode, hint) = match self.mode {
+            Mode::View => ("Editing", "Esc ends"),
+            Mode::Split => ("Split", "Ctrl+E view"),
+            Mode::Source => ("Source", "Ctrl+E view"),
         };
         let position = format!(
-            "{mode}  •  line {}, column {}{modified}  •  Ctrl+E view",
+            "{mode}  •  line {}, column {}{modified}  •  {hint}",
             line + 1,
             column + 1
         );
@@ -661,6 +669,10 @@ impl App {
         if let Some(area) = layout.view {
             let mut pane = canvas.pane(area);
             tab.view.draw(&mut self.fonts, &mut self.swash, &mut pane);
+            self.ime_area = tab
+                .view
+                .caret(&mut self.fonts)
+                .map(|(x, y, height)| (area.x + x, area.y + y, height));
         }
         if let Some(area) = layout.source {
             let mut pane = canvas.pane(area);
@@ -1100,7 +1112,9 @@ impl App {
         if old == Mode::View {
             let tab = self.tab();
             let top = tab.view.top_source();
-            let moved = tab.view_mark != Some(tab.view.place_marker());
+            let writing = tab.view.is_writing();
+            let moved = !writing && tab.view_mark != Some(tab.view.place_marker());
+            self.tab_mut().view.stop_writing();
             self.mode = mode;
             self.sync();
             let tab = self.tab_mut();
@@ -1111,6 +1125,9 @@ impl App {
             }
             tab.source.forget_column();
             self.focus = Pane::Source;
+            if writing {
+                self.reveal();
+            }
         } else if mode == Mode::View {
             let tab = self.tab_mut();
             let line = tab.source.top_line().min(tab.editor.line_count() - 1);
@@ -1166,14 +1183,26 @@ impl App {
 
     /// False if the text did not reach the clipboard.
     fn copy(&mut self) -> bool {
-        let text = if self.view_has_focus() {
+        // While writing it is Markdown, so that pasting it here keeps the formatting.
+        let text = if self.view_has_focus() && !self.is_writing() {
             self.tab().view.selected_text()
         } else {
             Some(self.tab().editor.selected().to_owned()).filter(|t| !t.is_empty())
         };
-        let Some(text) = text else {
-            return false;
-        };
+        text.is_some_and(|text| self.fill_clipboard(text))
+    }
+
+    /// Copies the selected text as it is shown.
+    fn copy_plain(&mut self) {
+        if self.view_has_focus()
+            && let Some(text) = self.tab().view.selected_text()
+        {
+            self.fill_clipboard(text);
+        }
+    }
+
+    /// False if the clipboard did not take the text.
+    fn fill_clipboard(&mut self, text: String) -> bool {
         let Some(clipboard) = self.clipboard() else {
             return false;
         };
@@ -1192,6 +1221,7 @@ impl App {
             return;
         };
         match clipboard.get_text() {
+            Ok(text) if self.is_writing() => self.write_text(&text),
             Ok(text) => self.edit(|editor| editor.paste(&text)),
             Err(error) => self.say(format!("Nothing to paste: {error}")),
         }
@@ -1206,6 +1236,9 @@ impl App {
         change(&mut self.tab_mut().editor);
         // A long text is formatted when typing pauses, not between keys.
         self.preview_due = None;
+        if self.mode == Mode::View {
+            return self.show_writing();
+        }
         self.tab_mut().source.forget_column();
         self.reveal();
     }
@@ -1226,6 +1259,9 @@ impl App {
     fn travel(&mut self, motion: impl FnOnce(&mut Editor)) {
         self.focus = Pane::Source;
         motion(&mut self.tab_mut().editor);
+        if self.mode == Mode::View {
+            return self.show_writing();
+        }
         self.tab_mut().source.forget_column();
         self.reveal();
     }
@@ -1529,7 +1565,17 @@ impl App {
         }
         let double = self.double_click(x, y);
         let extend = self.modifiers.shift_key();
+        if pane == Pane::View
+            && let Some(at) = self.checkbox_at(px, py)
+        {
+            self.drag = Drag::None;
+            self.toggle_checkbox(at);
+            return self.redraw_later();
+        }
         match pane {
+            Pane::View if self.mode == Mode::View && !self.tab().disk.read_only => {
+                self.press_text((px, py), double, extend);
+            }
             Pane::View => {
                 let tab = &mut self.tabs[self.active];
                 let Some(at) = tab.view.hit(&mut self.fonts, px, py) else {
@@ -1563,6 +1609,12 @@ impl App {
         self.redraw_later();
     }
 
+    /// The state in the source of the checkbox at a point of the formatted text.
+    fn checkbox_at(&mut self, x: f32, y: f32) -> Option<usize> {
+        let tab = &mut self.tabs[self.active];
+        tab.view.checkbox_at(&mut self.fonts, x, y)
+    }
+
     /// A middle click closes the tab under the pointer.
     fn middle_press(&mut self) {
         if self.menu.is_some() || self.dialog.is_some() {
@@ -1588,6 +1640,11 @@ impl App {
                 self.follow(&link);
                 self.redraw_later();
             }
+        }
+        if self.drag == Drag::Selecting(Pane::View) && self.is_writing() {
+            // Now that the pointer is up, the markers may appear.
+            self.show_writing();
+            self.redraw_later();
         }
         self.drag = Drag::None;
     }
@@ -1626,6 +1683,10 @@ impl App {
         match pane {
             Pane::View => {
                 let (px, py) = self.local(pane);
+                if self.is_writing() {
+                    self.drag_text((px, py));
+                    return self.redraw_later();
+                }
                 let tab = &mut self.tabs[self.active];
                 if let Some(at) = tab.view.hit(&mut self.fonts, px, py) {
                     tab.view.extend_selection(at);
@@ -1672,11 +1733,14 @@ impl App {
             }
         } else if let Some(pane) = self.pane_at(x, y) {
             let (px, py) = self.local(pane);
+            let on_box = pane == Pane::View && self.checkbox_at(px, py).is_some();
+            let follows = !self.is_writing() || self.modifiers.control_key();
             let tab = &mut self.tabs[self.active];
             match pane {
+                _ if on_box => CursorIcon::Pointer,
                 Pane::View if tab.view.on_scrollbar(px) => CursorIcon::Default,
                 Pane::Source if tab.source.on_scrollbar(px) => CursorIcon::Default,
-                Pane::View if tab.view.link_at(&mut self.fonts, px, py).is_some() => {
+                Pane::View if follows && tab.view.link_at(&mut self.fonts, px, py).is_some() => {
                     CursorIcon::Pointer
                 }
                 _ => CursorIcon::Text,
@@ -1723,21 +1787,30 @@ impl App {
             Command::Reload => self.reload(previous),
             Command::CloseTab => self.exit |= self.close(self.active, previous),
             Command::Quit => self.exit |= self.may_quit(previous),
-            Command::Undo if self.mode != Mode::View => self.edit(Editor::undo),
-            Command::Redo if self.mode != Mode::View => self.edit(Editor::redo),
-            Command::Undo | Command::Redo => {}
+            Command::Undo => self.edit(Editor::undo),
+            Command::Redo => self.edit(Editor::redo),
             // Cut only what has safely reached the clipboard.
             Command::Cut => {
-                if !self.tab().disk.read_only && !self.view_has_focus() && self.copy() {
-                    self.edit(Editor::delete_selection);
+                let writing = self.is_writing();
+                let can_edit = writing || !self.view_has_focus();
+                if !self.tab().disk.read_only && can_edit && self.copy() {
+                    if writing {
+                        self.write_deletion();
+                    } else {
+                        self.edit(Editor::delete_selection);
+                    }
                 }
             }
             Command::Copy => {
                 self.copy();
             }
-            Command::Paste if self.mode != Mode::View => self.paste(),
+            Command::Paste if self.mode != Mode::View || self.is_writing() => self.paste(),
             Command::Paste => {}
-            Command::SelectAll if self.view_has_focus() => self.tab_mut().view.select_all(),
+            Command::CopyPlain => self.copy_plain(),
+            Command::Format(format) => self.switch_format(format),
+            Command::SelectAll if self.view_has_focus() && !self.is_writing() => {
+                self.tab_mut().view.select_all()
+            }
             Command::SelectAll => self.travel(Editor::select_all),
             Command::Find => self.open_find(false),
             Command::Replace => self.open_find(true),
@@ -1781,7 +1854,7 @@ impl App {
     fn new_tab(&mut self) {
         self.add_tab(Tab::new(self.next_id, None, Loaded::default()));
         if self.mode == Mode::View {
-            self.set_mode(Mode::Source);
+            self.start_writing();
         }
     }
 
@@ -1791,6 +1864,9 @@ impl App {
         let command = self.modifiers.control_key() && !self.modifiers.alt_key();
         let shift = self.modifiers.shift_key();
         let tabs = self.tabs.len();
+        // These keys belong to a text field that has the focus.
+        let in_text = self.finder.focus.is_none();
+        let in_view = in_text && self.mode == Mode::View;
         let found = match (key, letter) {
             (Key::Named(NamedKey::F5), _) => Command::Reload,
             (Key::Named(NamedKey::F3), _) if shift => Command::FindPrevious,
@@ -1825,7 +1901,13 @@ impl App {
             }
             (_, "p") if self.mode == Mode::Split => Command::Source,
             (_, "p") => Command::Split,
-            (_, "b") => Command::Sidebar,
+            (_, "j") => Command::Sidebar,
+            (_, "b") if in_text => Command::Format(Format::Bold),
+            (_, "i") if in_text => Command::Format(Format::Italic),
+            (_, "`") if in_text => Command::Format(Format::Code),
+            (_, "z") if in_view && shift => Command::Redo,
+            (_, "z") if in_view => Command::Undo,
+            (_, "y") if in_view => Command::Redo,
             (_, "d") => Command::Theme,
             (_, "+" | "=") => Command::ZoomIn,
             (_, "-") => Command::ZoomOut,
@@ -1870,6 +1952,8 @@ impl App {
                 self.find_key(key, text, &letter);
             } else if self.finder.open && *key == Key::Named(NamedKey::Escape) {
                 self.close_find();
+            } else if self.is_writing() {
+                self.write_key(key, text, &letter, command);
             } else if self.mode == Mode::View {
                 self.view_key(key, &letter, command);
             } else {
@@ -2035,6 +2119,7 @@ impl App {
         }
         match key.as_ref() {
             _ if command && letter == "a" => self.tab_mut().view.select_all(),
+            _ if command && shift && letter == "c" => self.copy_plain(),
             _ if command && (letter == "c" || *key == Key::Named(NamedKey::Insert)) => {
                 self.copy();
             }
@@ -2115,8 +2200,10 @@ impl App {
     /// Input methods are wanted wherever text can be typed.
     fn update_ime(&self) {
         if let Some(screen) = &self.screen {
-            let typing =
-                self.dialog.is_some() || self.finder.focus.is_some() || self.mode != Mode::View;
+            let typing = self.dialog.is_some()
+                || self.finder.focus.is_some()
+                || self.mode != Mode::View
+                || self.is_writing();
             screen.window.set_ime_allowed(typing);
         }
     }
@@ -2143,6 +2230,18 @@ impl App {
             return;
         }
         if self.mode == Mode::View {
+            if self.is_writing() {
+                let tab = self.tab_mut();
+                tab.view.set_preedit(match &ime {
+                    Ime::Preedit(text, _) => text.clone(),
+                    _ => String::new(),
+                });
+                if let Ime::Commit(text) = ime {
+                    (self.message, self.confirm) = (None, None);
+                    self.write_text(&text);
+                }
+                self.redraw_later();
+            }
             return;
         }
         match ime {

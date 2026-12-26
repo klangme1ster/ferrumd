@@ -13,7 +13,7 @@ use tbd_editor::{Editor, LineChange};
 use crate::canvas::Canvas;
 use crate::content::Role;
 use crate::highlight::{self, Ink, LineKind};
-use crate::scroll::{self, MARGIN};
+use crate::scroll::{self, MARGIN, offset_at, spot};
 use crate::view::{Theme, color, metrics, paint_buffer};
 
 /// Widest text column in logical pixels.
@@ -55,70 +55,6 @@ pub struct SourceView {
     pub preedit: String,
     /// Matches of a search, sorted.
     pub highlights: Vec<Range<usize>>,
-}
-
-/// Where a byte of a line is on screen, relative to the start of the line.
-struct Spot {
-    x: f32,
-    y: f32,
-    height: f32,
-}
-
-/// Finds the position of a byte in a shaped line.
-fn spot(buffer: &Buffer, offset: usize) -> Spot {
-    let mut found = Spot {
-        x: 0.0,
-        y: 0.0,
-        height: buffer.metrics().line_height,
-    };
-    for run in buffer.layout_runs() {
-        // The last visual line that starts at or before the offset.
-        let start = run.glyphs.iter().map(|g| g.start).min().unwrap_or(0);
-        if start > offset {
-            break;
-        }
-        let mut x = 0.0;
-        for glyph in run.glyphs {
-            if offset >= glyph.end {
-                x = glyph.x + glyph.w;
-            } else if offset >= glyph.start {
-                // Inside a ligature the position is shared out evenly.
-                let part = (offset - glyph.start) as f32 / (glyph.end - glyph.start) as f32;
-                x = glyph.x + glyph.w * part;
-                break;
-            }
-        }
-        found = Spot {
-            x,
-            y: run.line_top,
-            height: run.line_height,
-        };
-    }
-    found
-}
-
-/// The byte of a line closest to `x` on the visual line at height `y`.
-fn offset_at(buffer: &Buffer, x: f32, y: f32) -> usize {
-    let runs: Vec<_> = buffer.layout_runs().collect();
-    let Some(index) = runs
-        .iter()
-        .position(|r| y < r.line_top + r.line_height)
-        .or(runs.len().checked_sub(1))
-    else {
-        return 0;
-    };
-    let run = &runs[index];
-    for glyph in run.glyphs {
-        if x < glyph.x + glyph.w / 2.0 {
-            return glyph.start;
-        }
-    }
-    let end = run.glyphs.iter().map(|g| g.end).max().unwrap_or(0);
-    // Behind the last character of a wrapped line would already be the next line.
-    match run.glyphs.last() {
-        Some(last) if index + 1 < runs.len() => last.start,
-        _ => end,
-    }
 }
 
 impl SourceView {
@@ -398,7 +334,7 @@ impl SourceView {
         }
         let (text, cursor) = self.shown(editor, target);
         let left = self.column().0;
-        let spot = spot(self.buffer(fonts, target, &text, theme), cursor?);
+        let spot = spot(self.buffer(fonts, target, &text, theme), 0, cursor?);
         Some((left + spot.x, y + spot.y, spot.height))
     }
 
@@ -408,6 +344,7 @@ impl SourceView {
         let (text, cursor) = self.shown(editor, target);
         let spot = spot(
             self.buffer(fonts, target, &text, theme),
+            0,
             cursor.unwrap_or(0),
         );
         let padding = self.padding();
@@ -455,7 +392,10 @@ impl SourceView {
         let range = editor.line_range(line);
         let text = editor.line(line).to_owned();
         let buffer = self.buffer(fonts, line, &text, theme);
-        range.start + offset_at(buffer, x - left, (y - top).max(0.0)).min(range.len())
+        range.start
+            + offset_at(buffer, x - left, (y - top).max(0.0))
+                .1
+                .min(range.len())
     }
 
     /// Forgets the remembered column; call after every horizontal movement or edit.
@@ -476,7 +416,7 @@ impl SourceView {
         let mut text = editor.line(line).to_owned();
         let at = editor.cursor() - editor.line_range(line).start;
         let buffer = self.buffer(fonts, line, &text, theme);
-        let start = spot(buffer, at);
+        let start = spot(buffer, 0, at);
         let x = *self.goal.get_or_insert(start.x);
         let height = start.height;
         let mut y = start.y;
@@ -510,7 +450,7 @@ impl SourceView {
             }
         }
         let range = editor.line_range(line);
-        let offset = offset_at(self.buffer(fonts, line, &text, theme), x, y + 1.0);
+        let (_, offset) = offset_at(self.buffer(fonts, line, &text, theme), x, y + 1.0);
         editor.set_cursor(range.start + offset.min(range.len()), extend);
     }
 
@@ -527,9 +467,9 @@ impl SourceView {
         let range = editor.line_range(line);
         let text = editor.line(line).to_owned();
         let buffer = self.buffer(fonts, line, &text, theme);
-        let y = spot(buffer, editor.cursor() - range.start).y;
+        let y = spot(buffer, 0, editor.cursor() - range.start).y;
         let x = if to_end { f32::MAX } else { -1.0 };
-        let offset = offset_at(buffer, x, y + 1.0);
+        let (_, offset) = offset_at(buffer, x, y + 1.0);
         editor.set_cursor(range.start + offset.min(range.len()), extend);
         self.goal = None;
     }
@@ -574,9 +514,9 @@ impl SourceView {
             }
             paint_buffer(canvas, fonts, swash, theme, buffer, (left, y), s, false);
             if let Some(cursor) = cursor {
-                let caret = spot(buffer, cursor);
+                let caret = spot(buffer, 0, cursor);
                 if preedit > 0 {
-                    let start = spot(buffer, cursor - preedit);
+                    let start = spot(buffer, 0, cursor - preedit);
                     let under = (caret.x - start.x).max(0.0);
                     canvas.rect(
                         left + start.x,
@@ -632,7 +572,7 @@ fn paint_range(
     }
     // A selected line break is shown as a short block behind the line.
     if selection.start <= line.end && selection.end > line.end {
-        let end = spot(buffer, line.len());
+        let end = spot(buffer, 0, line.len());
         let left = x + end.x.min(width);
         canvas.rect(left, y + end.y, end.height * 0.35, end.height, fill);
     }

@@ -3,13 +3,14 @@
 use super::Command;
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
+use crate::compose::Format;
 
 /// Name, shortcut and command; `None` is a separator.
 type Entry = Option<(&'static str, &'static str, Command)>;
 
 /// All menus from top to bottom. The shortcuts are only shown here; `App::shortcut` and the key
 /// handlers implement them.
-pub const MENUS: [(&str, &[Entry]); 3] = [
+pub const MENUS: [(&str, &[Entry]); 4] = [
     (
         "File",
         &[
@@ -34,6 +35,7 @@ pub const MENUS: [(&str, &[Entry]); 3] = [
             None,
             Some(("Cut", "Ctrl+X", Command::Cut)),
             Some(("Copy", "Ctrl+C", Command::Copy)),
+            Some(("Copy as Plain Text", "Ctrl+Shift+C", Command::CopyPlain)),
             Some(("Paste", "Ctrl+V", Command::Paste)),
             Some(("Select All", "Ctrl+A", Command::SelectAll)),
             None,
@@ -45,13 +47,22 @@ pub const MENUS: [(&str, &[Entry]); 3] = [
         ],
     ),
     (
+        "Format",
+        &[
+            Some(("Bold", "Ctrl+B", Command::Format(Format::Bold))),
+            Some(("Italic", "Ctrl+I", Command::Format(Format::Italic))),
+            Some(("Strikethrough", "", Command::Format(Format::Strike))),
+            Some(("Code", "Ctrl+`", Command::Format(Format::Code))),
+        ],
+    ),
+    (
         "View",
         &[
             Some(("Preview", "Ctrl+E", Command::Preview)),
             Some(("Split", "Ctrl+P", Command::Split)),
             Some(("Source", "", Command::Source)),
             None,
-            Some(("Sidebar", "Ctrl+B", Command::Sidebar)),
+            Some(("Sidebar", "Ctrl+J", Command::Sidebar)),
             Some(("Files", "", Command::Files)),
             Some(("Outline", "", Command::Outline)),
             None,

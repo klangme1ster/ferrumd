@@ -3,9 +3,12 @@
 //! Items only remember where their text is in the source. Inline Markdown is converted when
 //! an item is shaped, so large files cost little more than the part that is looked at.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
+use std::ops::Range;
 use std::rc::Rc;
 
+use tbd_editor::difference;
 use tbd_inline::features::InlineFeatures;
 use tbd_inline::lexer::{ParseOptions, tokenize};
 use tbd_inline::markdown_escape::{decode_character_reference, decode_markdown_string};
@@ -63,6 +66,95 @@ pub struct Span {
     pub link: Option<Rc<str>>,
 }
 
+/// Which bytes of a shown text come from which bytes of the source. If both ranges have the
+/// same length, they correspond byte by byte; otherwise only their ends do.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Piece {
+    pub shown: Range<usize>,
+    pub source: Range<usize>,
+}
+
+/// A text as it is shown, with the way back to the source.
+#[derive(Debug, Default)]
+pub struct Shown {
+    pub spans: Vec<Span>,
+    /// In reading order; markers that are not shown leave gaps in the source. Empty for text
+    /// that is not in the source.
+    pub pieces: Vec<Piece>,
+}
+
+impl Shown {
+    /// The text without its styles.
+    pub fn text(&self) -> String {
+        self.spans.iter().map(|s| s.text.as_str()).collect()
+    }
+
+    /// Shows text that is still being composed at a place in the text. It is not part of the
+    /// source, so the pieces no longer fit afterwards.
+    pub fn insert(&mut self, offset: usize, text: &str) {
+        let mut start = 0;
+        let mut index = 0;
+        while let Some(span) = self.spans.get(index)
+            && start + span.text.len() < offset
+        {
+            start += span.text.len();
+            index += 1;
+        }
+        let composed = Span {
+            text: text.to_owned(),
+            style: Style::UNDERLINE,
+            link: None,
+        };
+        if let Some(span) = self.spans.get_mut(index) {
+            let rest = Span {
+                text: span.text.split_off(offset - start),
+                ..span.clone()
+            };
+            self.spans.splice(index + 1..index + 1, [composed, rest]);
+        } else {
+            self.spans.push(composed);
+        }
+    }
+}
+
+/// The place in the source for a place in the shown text. Where hidden markers lie between
+/// two characters, `after` chooses the place behind them.
+pub fn to_source(pieces: &[Piece], offset: usize, after: bool) -> Option<usize> {
+    let index = if after {
+        pieces.partition_point(|p| p.shown.end <= offset)
+    } else {
+        pieces.partition_point(|p| p.shown.end < offset)
+    };
+    let Some(piece) = pieces.get(index) else {
+        return pieces.last().map(|p| p.source.end);
+    };
+    let into = offset.saturating_sub(piece.shown.start);
+    Some(if piece.shown.len() == piece.source.len() {
+        piece.source.start + into
+    } else if into > 0 && into >= piece.shown.len() {
+        piece.source.end
+    } else {
+        piece.source.start
+    })
+}
+
+/// The place in the shown text for a place in the source, or the nearest one before it.
+pub fn to_shown(pieces: &[Piece], at: usize) -> usize {
+    let index = pieces.partition_point(|p| p.source.end < at);
+    match pieces.get(index) {
+        Some(piece) if piece.source.start <= at => {
+            if piece.shown.len() == piece.source.len() {
+                piece.shown.start + at - piece.source.start
+            } else if at == piece.source.end {
+                piece.shown.end
+            } else {
+                piece.shown.start
+            }
+        }
+        _ => index.checked_sub(1).map_or(0, |i| pieces[i].shown.end),
+    }
+}
+
 /// What a text is, which decides its size and spacing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
@@ -108,6 +200,30 @@ impl Text {
         single
             .into_iter()
             .chain(separate.iter().map(|s| s.end - s.start))
+    }
+
+    /// The lines of the source this text is made of.
+    pub fn segments(&self) -> &[Segment] {
+        match self {
+            Text::Plain(..) => &[],
+            Text::Inline { segments, .. } | Text::Literal { segments, .. } => segments,
+        }
+    }
+
+    /// The source from the first to the last byte of the text; `None` if it is not from there.
+    pub fn extent(&self) -> Option<Range<usize>> {
+        let segments = self.segments();
+        Some(segments.first()?.start..segments.last()?.end)
+    }
+
+    /// Follows a change of `delta` bytes in the source before this text.
+    fn shift(&mut self, delta: isize) {
+        if let Text::Inline { segments, .. } | Text::Literal { segments, .. } = self {
+            for segment in segments {
+                segment.start = segment.start.wrapping_add_signed(delta);
+                segment.end = segment.end.wrapping_add_signed(delta);
+            }
+        }
     }
 }
 
@@ -155,56 +271,445 @@ pub struct Item {
     pub source: usize,
 }
 
+impl Item {
+    /// The texts of the item: its only one, or its table cells.
+    pub fn texts(&self) -> &[Text] {
+        match &self.kind {
+            ItemKind::Text { text, .. } => std::slice::from_ref(text),
+            ItemKind::Row { cells, .. } => cells,
+            ItemKind::Rule => &[],
+        }
+    }
+
+    /// Follows a change of `delta` bytes in the source before this item.
+    fn shift(&mut self, delta: isize) {
+        self.source = self.source.wrapping_add_signed(delta);
+        match &mut self.kind {
+            ItemKind::Text { text, .. } => text.shift(delta),
+            ItemKind::Row { cells, .. } => cells.iter_mut().for_each(|c| c.shift(delta)),
+            ItemKind::Rule => {}
+        }
+    }
+}
+
+/// A block that is not inside another one. Parsing can start at any of them.
+#[derive(Debug, Clone, PartialEq)]
+struct Section {
+    /// Where its first line starts.
+    start: usize,
+    /// Number of its first item.
+    item: usize,
+    /// It contains link definitions, which matter for the whole document.
+    defines: bool,
+}
+
 /// The source of a file and the items made from it.
 pub struct Document {
     source: String,
+    sections: Vec<Section>,
     /// Link definitions of the whole document.
     labels: Labels,
     features: InlineFeatures,
     pub items: Vec<Item>,
+    /// The item that is only there because of the cursor.
+    extra: Option<Extra>,
 }
 
+/// An item for a line that has no text of its own but the cursor in it.
+struct Extra {
+    /// Number of the item.
+    index: usize,
+    /// The rule that is shown again when the cursor leaves; `None` if the item is an addition.
+    rule: Option<Item>,
+    /// It is an empty paragraph, not a line shown as written.
+    blank: bool,
+}
+
+/// Which items were replaced, and by how many.
+pub type Replaced = (Range<usize>, usize);
+
 impl Document {
+    /// Number of the item that stands for an empty paragraph at the cursor.
+    pub fn blank(&self) -> Option<usize> {
+        self.extra.as_ref().filter(|e| e.blank).map(|e| e.index)
+    }
+
+    /// Adds an item if the cursor is in a line that shows no text otherwise: a blank one, a
+    /// rule or a link definition.
+    pub fn show_line(&mut self, cursor: usize) -> Option<Replaced> {
+        let (index, item, blank) = self.line_item(cursor)?;
+        let is_rule = |i: &Item| matches!(i.kind, ItemKind::Rule) && i.source == item.source;
+        let rule = self.items.get(index).is_some_and(is_rule);
+        let end = index + usize::from(rule);
+        let rule = self.items.splice(index..end, [item]).next();
+        self.extra = Some(Extra { index, rule, blank });
+        Some((index..end, 1))
+    }
+
+    /// Takes back what `show_line` did.
+    pub fn hide_line(&mut self) -> Option<Replaced> {
+        let Extra { index, rule, .. } = self.extra.take()?;
+        let count = usize::from(rule.is_some());
+        self.items.splice(index..index + 1, rule);
+        Some((index..index + 1, count))
+    }
+
+    /// The Markdown text.
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
     /// Converts the Markdown of a text to what is shown.
     pub fn spans(&self, text: &Text) -> Vec<Span> {
-        let plain = |text: &str, style| {
-            vec![Span {
-                text: text.to_owned(),
-                style,
-                link: None,
-            }]
+        self.shown(text, None).spans
+    }
+
+    /// Converts the Markdown of a text and keeps the way back to the source. The markers of
+    /// elements at one of the source positions `touch` (both ends of the selection) are shown.
+    pub fn shown(&self, text: &Text, touch: Option<(usize, usize)>) -> Shown {
+        let whole = |content: String, style| {
+            let shown = 0..content.len();
+            Shown {
+                pieces: vec![Piece {
+                    source: shown.clone(),
+                    shown,
+                }],
+                spans: vec![Span {
+                    text: content,
+                    style,
+                    link: None,
+                }],
+            }
         };
-        match text {
-            Text::Plain(text, style) => plain(text, *style),
-            Text::Literal { segments, style } => plain(&join(segments, &self.source), *style),
-            Text::Inline {
-                segments,
-                profile,
-                style,
-            } => {
+        let mut segments = Cow::Borrowed(text.segments());
+        let mut shown = match text {
+            Text::Plain(text, style) => {
+                return Shown {
+                    pieces: Vec::new(),
+                    ..whole(text.to_string(), *style)
+                };
+            }
+            Text::Literal { segments, style } => {
+                whole(join(segments, &self.source).into_owned(), *style)
+            }
+            Text::Inline { profile, style, .. } => {
+                // Spaces at the end are not part of a paragraph, but have to appear while
+                // they are typed.
+                if let (Some((_, cursor)), Some(last)) = (touch, segments.last().copied())
+                    && let Some(rest) = self.source.get(last.end..cursor)
+                    && !rest.is_empty()
+                    && rest.bytes().all(|b| matches!(b, b' ' | b'\t' | b'#'))
+                    && let Some(last) = segments.to_mut().last_mut()
+                {
+                    last.end = cursor;
+                }
                 let options = ParseOptions {
                     profile: *profile,
                     labels: Some(&self.labels),
                     features: self.features.clone(),
                 };
+                let joined = join(&segments, &self.source);
+                let touch = touch.map(|(a, b)| (to_joined(&segments, a), to_joined(&segments, b)));
                 let mut writer = Writer {
                     labels: &self.labels,
-                    spans: Vec::new(),
+                    source: &joined,
+                    touch: touch.unwrap_or_default(),
+                    shown: Shown::default(),
+                    length: 0,
                 };
-                let tokens = tokenize(&join(segments, &self.source), &options);
-                writer.append(&tokens, *style, None);
-                writer.spans
+                writer.append(&tokenize(&joined, &options), *style, None);
+                writer.shown
+            }
+        };
+        shown.pieces = from_joined(&segments, &shown.pieces);
+        // An empty text still has a place in the source.
+        if shown.pieces.is_empty()
+            && let Some(first) = segments.first()
+        {
+            shown.pieces.push(Piece {
+                shown: 0..0,
+                source: first.start..first.start,
+            });
+        }
+        shown
+    }
+
+    /// Looks for elements in a text with `find`, which gets its tokens and the place of the
+    /// source range `part`. The ranges it returns are changed to places in the source.
+    pub fn token_ranges<const N: usize>(
+        &self,
+        text: &Text,
+        part: &Range<usize>,
+        find: impl FnOnce(&[Token], &Range<usize>) -> Option<[Range<usize>; N]>,
+    ) -> Option<[Range<usize>; N]> {
+        let Text::Inline { profile, .. } = text else {
+            return None;
+        };
+        let segments = text.segments();
+        let joined = join(segments, &self.source);
+        let place = to_joined(segments, part.start)?..to_joined(segments, part.end)?;
+        let options = ParseOptions {
+            profile: *profile,
+            labels: Some(&self.labels),
+            features: self.features.clone(),
+        };
+        let found = find(&tokenize(&joined, &options), &place)?;
+        Some(found.map(|range| {
+            let piece = Piece {
+                shown: range.clone(),
+                source: range,
+            };
+            let pieces = from_joined(segments, &[piece]);
+            let ends = pieces.first().zip(pieces.last());
+            ends.map_or(0..0, |(a, b)| a.source.start..b.source.end)
+        }))
+    }
+
+    /// Takes over a changed text. Only the sections around the change are parsed again.
+    /// Returns which items were replaced and how many there are instead, `None` if everything
+    /// is new. What `show_line` added must be hidden before.
+    pub fn update(&mut self, text: &str) -> Option<(Range<usize>, usize)> {
+        let update = self.update_part(text);
+        if update.is_none() {
+            *self = build(text.to_owned());
+        }
+        update
+    }
+
+    /// See `update`; `None` if the change can matter for the whole document.
+    fn update_part(&mut self, text: &str) -> Option<(Range<usize>, usize)> {
+        let (start, old_end, new_end) = difference(&self.source, text);
+        if start == old_end && start == new_end {
+            return Some((0..0, 0));
+        }
+        let delta = new_end as isize - old_end as isize;
+        let sections = &self.sections;
+        // From the last section that starts on an earlier line. Whether a line starts a
+        // section can depend on the next one, so go on up to a blank line.
+        let line = line_start(&self.source, start);
+        let mut first = sections
+            .partition_point(|s| s.start < line)
+            .saturating_sub(1);
+        while first > 0
+            && !line_before(&self.source, sections[first].start)
+                .trim()
+                .is_empty()
+        {
+            first -= 1;
+        }
+        let from = if first == 0 { 0 } else { sections[first].start };
+        // Up to where an old section starts at the same place again.
+        let options = Options {
+            front_matter: from == 0,
+            ..Options::all()
+        };
+        let mut next = sections.partition_point(|s| s.start <= old_end);
+        let mut ahead = 1;
+        let mut blocks = loop {
+            let stop = sections
+                .get(next + ahead)
+                .map_or(text.len(), |s| s.start.wrapping_add_signed(delta));
+            let part = &text[from..stop];
+            let mut blocks = parse(part, &options).children;
+            let Some(section) = sections.get(next) else {
+                break blocks;
+            };
+            let same = section.start.wrapping_add_signed(delta) - from;
+            let found = blocks
+                .iter()
+                .position(|b| line_start(part, b.span.start) == same);
+            if let Some(found) = found {
+                blocks.truncate(found);
+                break blocks;
+            }
+            next = (next + ahead).min(sections.len());
+            ahead *= 2;
+        };
+        if sections[first..next].iter().any(|s| s.defines) {
+            return None;
+        }
+
+        let item = |section: usize| {
+            let section = sections.get(section);
+            section.map_or(self.items.len(), |s| s.item)
+        };
+        let replaced = item(first)..item(next);
+        let part = &text[from..];
+        let (mut items, mut fresh) = convert(part, &mut blocks, replaced.start);
+        // The first item of a document has no space above it.
+        let first_changes = replaced.start == 0 && (replaced.is_empty() || items.is_empty());
+        if fresh.iter().any(|s| s.defines) || first_changes {
+            return None;
+        }
+        for item in &mut items {
+            item.shift(from as isize);
+        }
+        for section in &mut fresh {
+            section.start += from;
+        }
+        let count = items.len();
+        let grown = count as isize - replaced.len() as isize;
+        for section in &mut self.sections[next..] {
+            section.start = section.start.wrapping_add_signed(delta);
+            section.item = section.item.wrapping_add_signed(grown);
+        }
+        if delta != 0 {
+            for item in &mut self.items[replaced.end..] {
+                item.shift(delta);
             }
         }
+        self.sections.splice(first..next, fresh);
+        self.source.clear();
+        self.source.push_str(text);
+        let is_heading = |item: &Item| {
+            matches!(
+                item.kind,
+                ItemKind::Text {
+                    role: Role::Heading(_),
+                    ..
+                }
+            )
+        };
+        let old = self.items.splice(replaced.clone(), items);
+        let headings = old.filter(is_heading).count() > 0;
+        if headings
+            || self.items[replaced.start..replaced.start + count]
+                .iter()
+                .any(is_heading)
+        {
+            self.name_headings();
+        }
+        Some((replaced, count))
     }
+
+    /// Gives every heading the name GitHub gives it, unique within the document.
+    fn name_headings(&mut self) {
+        // How often each name has been used.
+        let mut used: HashMap<String, usize> = HashMap::new();
+        for item in &mut self.items {
+            let ItemKind::Text {
+                text,
+                role: Role::Heading(_),
+            } = &item.kind
+            else {
+                continue;
+            };
+            let heading = strip_markers(&join(text.segments(), &self.source));
+            let base = slug(&decode_markdown_string(&heading));
+            let used = used.entry(base.clone()).or_insert(0);
+            let name = match *used {
+                0 => base,
+                n => format!("{base}-{n}"),
+            };
+            *used += 1;
+            item.anchor = Some(name.into());
+        }
+    }
+}
+
+/// Where the line with the byte `at` starts.
+pub fn line_start(text: &str, at: usize) -> usize {
+    let bytes = &text.as_bytes()[..at];
+    let end = bytes.iter().rposition(|b| matches!(b, b'\n' | b'\r'));
+    end.map_or(0, |i| i + 1)
+}
+
+/// The line in front of the one that starts at `at`, empty if there is none.
+pub fn line_above(text: &str, at: usize) -> Range<usize> {
+    let before = &text[..at];
+    let before = before.strip_suffix('\n').unwrap_or(before);
+    let before = before.strip_suffix('\r').unwrap_or(before);
+    line_start(before, before.len())..before.len()
+}
+
+/// The text of the line in front of the one that starts at `at`.
+pub fn line_before(text: &str, at: usize) -> &str {
+    &text[line_above(text, at)]
+}
+
+/// The place of a source position in the joined lines, `None` outside of them.
+fn to_joined(segments: &[Segment], at: usize) -> Option<usize> {
+    let mut start = 0;
+    for segment in segments {
+        let text = start + usize::from(segment.pad);
+        if (segment.start..=segment.end).contains(&at) {
+            return Some(text + at - segment.start);
+        }
+        start = text + segment.end - segment.start + 1;
+    }
+    None
+}
+
+/// Changes pieces that refer to the joined lines so that they refer to the source itself.
+fn from_joined(segments: &[Segment], pieces: &[Piece]) -> Vec<Piece> {
+    let mut out: Vec<Piece> = Vec::with_capacity(pieces.len());
+    let mut add = |shown: Range<usize>, source: Range<usize>| match out.last_mut() {
+        Some(last)
+            if last.shown.end == shown.start
+                && last.source.end == source.start
+                && last.shown.len() == last.source.len()
+                && shown.len() == source.len() =>
+        {
+            last.shown.end = shown.end;
+            last.source.end = source.end;
+        }
+        _ => out.push(Piece { shown, source }),
+    };
+    // The current segment and where its line starts and ends in the joined lines.
+    let mut index = 0;
+    let mut line = segments.first().map_or(0..0, |s| 0..joined_length(s));
+    for piece in pieces {
+        let exact = piece.shown.len() == piece.source.len();
+        let mut at = piece.source.start;
+        let mut whole: Option<Range<usize>> = None;
+        while let Some(segment) = segments.get(index) {
+            if at > line.end {
+                index += 1;
+                let length = segments.get(index).map_or(0, joined_length);
+                line = line.end + 1..line.end + 1 + length;
+                continue;
+            }
+            let text = line.start + usize::from(segment.pad);
+            // The rest of the line, or its line break together with all that is left out of
+            // the text up to the next line.
+            let (to, source) = if at < text {
+                (piece.source.end.min(text), segment.start..segment.start)
+            } else if at < line.end || piece.source.is_empty() {
+                let to = piece.source.end.min(line.end);
+                let start = segment.start + at - text;
+                (to, start..start + to - at)
+            } else {
+                let next = segments.get(index + 1);
+                (at + 1, segment.end..next.map_or(segment.end, |n| n.start))
+            };
+            if exact {
+                let shown = piece.shown.start + at - piece.source.start;
+                add(shown..shown + to - at, source.clone());
+            }
+            whole = Some(whole.map_or(source.start, |w| w.start)..source.end);
+            at = to;
+            if at >= piece.source.end {
+                break;
+            }
+        }
+        if let (false, Some(source)) = (exact, whole) {
+            add(piece.shown.clone(), source);
+        }
+    }
+    out
+}
+
+/// Bytes of a segment in the joined lines, without the line break.
+fn joined_length(segment: &Segment) -> usize {
+    usize::from(segment.pad) + segment.end - segment.start
 }
 
 /// Walks the block tree and collects items; most fields are the state at the current block.
 struct Builder<'a> {
     source: &'a str,
     items: Vec<Item>,
-    /// How often each heading name has been used.
-    slugs: HashMap<String, usize>,
+    /// Items of the document before the first one here.
+    before: usize,
     /// Name for the next item.
     anchor: Option<Box<str>>,
     /// Source position of the block being converted.
@@ -218,15 +723,13 @@ struct Builder<'a> {
     tight: bool,
 }
 
-/// Parses `source` and prepares it for display.
-pub fn build(source: String) -> Document {
-    let mut block = parse(&source, &Options::all());
-    let mut labels = Labels::new();
-    collect_labels(&block, &mut labels);
+/// Converts blocks that are not inside others to items; `before` counts those in front of
+/// them. Each block is freed once its items exist, so that the two do not add up.
+fn convert(source: &str, blocks: &mut Vec<Block>, before: usize) -> (Vec<Item>, Vec<Section>) {
     let mut builder = Builder {
-        source: &source,
+        source,
         items: Vec::new(),
-        slugs: HashMap::new(),
+        before,
         anchor: None,
         position: 0,
         indent: 0.0,
@@ -235,14 +738,34 @@ pub fn build(source: String) -> Document {
         list_depth: 0,
         tight: false,
     };
-    // Each part of the tree is freed once its items exist, so that the two do not add up.
-    for child in std::mem::take(&mut block.children) {
-        builder.block(&child);
+    let mut sections = Vec::with_capacity(blocks.len());
+    for block in std::mem::take(blocks) {
+        sections.push(Section {
+            start: line_start(source, block.span.start),
+            item: before + builder.items.len(),
+            defines: defines(&block),
+        });
+        builder.block(&block);
     }
-    let mut items = builder.items;
+    (builder.items, sections)
+}
+
+/// Whether there are link definitions in a block.
+fn defines(block: &Block) -> bool {
+    matches!(block.kind, BlockKind::LinkReferenceDefinition { .. })
+        || block.children.iter().any(defines)
+}
+
+/// Parses `source` and prepares it for display.
+pub fn build(source: String) -> Document {
+    let mut block = parse(&source, &Options::all());
+    let mut labels = Labels::new();
+    collect_labels(&block, &mut labels);
+    let (mut items, sections) = convert(&source, &mut block.children, 0);
     items.shrink_to_fit();
-    Document {
+    let mut document = Document {
         source,
+        sections,
         labels,
         features: InlineFeatures {
             footnote: true,
@@ -251,7 +774,10 @@ pub fn build(source: String) -> Document {
             ..InlineFeatures::default()
         },
         items,
-    }
+        extra: None,
+    };
+    document.name_headings();
+    document
 }
 
 /// Gathers all link definitions; the first one of a name counts.
@@ -288,10 +814,35 @@ fn strip_markers(heading: &str) -> String {
     out
 }
 
+/// The name GitHub derives from the text of a heading.
+fn slug(heading: &str) -> String {
+    heading
+        .chars()
+        .flat_map(char::to_lowercase)
+        .filter_map(|c| match c {
+            ' ' => Some('-'),
+            '-' | '_' => Some(c),
+            c => c.is_alphanumeric().then_some(c),
+        })
+        .collect()
+}
+
+/// The end of the line in which a block without text starts: where its text would be.
+fn empty_text(source: &str, block: &Block) -> Segment {
+    let rest = &source[block.span.start..];
+    let end = block.span.start + rest.find(['\n', '\r']).unwrap_or(rest.len());
+    Segment {
+        start: end,
+        end,
+        pad: 0,
+    }
+}
+
 impl Builder<'_> {
     /// Adds an item with the current indentation, bars, marker and anchor.
     fn push(&mut self, kind: ItemKind, gap: f32) {
-        let gap = if self.items.is_empty() { 0.0 } else { gap };
+        let first = self.before + self.items.len() == 0;
+        let gap = if first { 0.0 } else { gap };
         self.items.push(Item {
             kind,
             indent: self.indent,
@@ -314,26 +865,6 @@ impl Builder<'_> {
     /// Adds a text item.
     fn text(&mut self, text: Text, role: Role, gap: f32) {
         self.push(ItemKind::Text { text, role }, gap);
-    }
-
-    /// The name GitHub gives a heading, unique within the document.
-    fn slug(&mut self, heading: &str) -> Box<str> {
-        let base: String = heading
-            .chars()
-            .flat_map(char::to_lowercase)
-            .filter_map(|c| match c {
-                ' ' => Some('-'),
-                '-' | '_' => Some(c),
-                c => c.is_alphanumeric().then_some(c),
-            })
-            .collect();
-        let used = self.slugs.entry(base.clone()).or_insert(0);
-        let slug = match *used {
-            0 => base,
-            n => format!("{base}-{n}"),
-        };
-        *used += 1;
-        slug.into()
     }
 
     /// Adds text that is shown as written, in pieces that can be laid out one by one.
@@ -376,11 +907,11 @@ impl Builder<'_> {
         match &block.kind {
             BlockKind::Document => self.children(block),
             BlockKind::Paragraph => {
+                // Not where the line with the kind of an alert is.
+                self.position = block.text.first().map_or(self.position, |s| s.start);
                 self.text(inline(Style::default()), Role::Body, self.gap());
             }
             BlockKind::Heading { level, .. } => {
-                let content = block.content(self.source);
-                self.anchor = Some(self.slug(&decode_markdown_string(&strip_markers(&content))));
                 self.text(inline(Style::BOLD), Role::Heading(*level), 26.0);
             }
             BlockKind::ThematicBreak => self.push(ItemKind::Rule, 18.0),
@@ -398,6 +929,7 @@ impl Builder<'_> {
                 self.anchor = Some(format!("fn-{label}").into());
                 self.indent += INDENT;
                 self.children(block);
+                self.finish_marker(block);
                 self.indent -= INDENT;
             }
             BlockKind::Table { aligns } => self.table(block, aligns),
@@ -428,6 +960,19 @@ impl Builder<'_> {
         self.bars.pop();
     }
 
+    /// A list item or footnote without any content still shows its marker.
+    fn finish_marker(&mut self, block: &Block) {
+        if self.marker.is_some() {
+            self.position = block.span.start;
+            let empty = Text::Inline {
+                segments: [empty_text(self.source, block)].into(),
+                profile: InlineProfile::Inline,
+                style: Style::default(),
+            };
+            self.text(empty, Role::Body, self.gap());
+        }
+    }
+
     /// Converts a list; each marker goes to the first item of its list entry.
     fn list(&mut self, list: &Block, start: Option<u64>, tight: bool) {
         let outer = std::mem::replace(&mut self.tight, tight);
@@ -445,15 +990,11 @@ impl Builder<'_> {
             });
             let before = self.items.len();
             self.children(item);
-            // An item without any content still shows its marker.
-            if self.marker.is_some() {
-                let empty = Text::Plain("".into(), Style::default());
-                self.text(empty, Role::Body, self.gap());
-            }
+            self.finish_marker(item);
             // A tight list still keeps its distance from the text above it.
             if index == 0
                 && self.list_depth == 1
-                && before > 0
+                && self.before + before > 0
                 && let Some(first) = self.items.get_mut(before)
             {
                 first.gap = first.gap.max(14.0);
@@ -527,25 +1068,50 @@ fn html_style(tag: &str) -> Style {
 /// Turns inline tokens into spans.
 struct Writer<'a> {
     labels: &'a Labels,
-    spans: Vec<Span>,
+    /// The text the tokens were made from.
+    source: &'a str,
+    /// Places in it at which markers are shown.
+    touch: (Option<usize>, Option<usize>),
+    shown: Shown,
+    /// Bytes written so far.
+    length: usize,
 }
 
 impl Writer<'_> {
-    /// Adds text, joining it with the last span if both look the same.
-    fn push(&mut self, text: &str, style: Style, link: Option<&Rc<str>>) {
+    /// Adds text that stands for the bytes `from` of the source, joining it with the last span
+    /// if both look the same.
+    fn push(&mut self, text: &str, style: Style, link: Option<&Rc<str>>, from: Range<usize>) {
         if text.is_empty() {
             return;
         }
-        match self.spans.last_mut() {
+        self.shown.pieces.push(Piece {
+            shown: self.length..self.length + text.len(),
+            source: from,
+        });
+        self.length += text.len();
+        match self.shown.spans.last_mut() {
             Some(last) if last.style == style && last.link.as_ref() == link => {
                 last.text.push_str(text);
             }
-            _ => self.spans.push(Span {
+            _ => self.shown.spans.push(Span {
                 text: text.to_owned(),
                 style,
                 link: link.cloned(),
             }),
         }
+    }
+
+    /// Adds a part of the source as it is written.
+    fn raw(&mut self, style: Style, link: Option<&Rc<str>>, from: Range<usize>) {
+        let source = self.source;
+        self.push(&source[from.clone()], style, link, from);
+    }
+
+    /// Whether the cursor is in or beside a part of the source.
+    fn touches(&self, range: &Range<usize>) -> bool {
+        let inside =
+            |at: Option<usize>| at.is_some_and(|at| (range.start..=range.end).contains(&at));
+        inside(self.touch.0) || inside(self.touch.1)
     }
 
     /// The target of a link definition.
@@ -554,55 +1120,125 @@ impl Writer<'_> {
         Some(found.href.as_str().into())
     }
 
-    /// Adds the text of a link, or its address if it has none.
-    fn link_text(&mut self, children: &[Token], anchor: &str, style: Style, target: &Rc<str>) {
-        let style = style.with(Style::LINK);
-        if children.is_empty() {
-            self.push(anchor, style, Some(target));
-        } else {
-            self.append(children, style, Some(target));
+    /// Adds the content of an element, with its markers if the cursor is there.
+    fn element(
+        &mut self,
+        range: Range<usize>,
+        children: &[Token],
+        style: Style,
+        link: Option<&Rc<str>>,
+    ) {
+        let (Some(first), Some(last)) = (children.first(), children.last()) else {
+            if self.touches(&range) {
+                self.raw(style.with(Style::MUTED), link, range);
+            }
+            return;
+        };
+        let shown = self.touches(&range);
+        let content = first.range().start..last.range().end;
+        if shown {
+            self.raw(Style::MUTED, None, range.start..content.start);
+        }
+        self.append(children, style, link);
+        if shown {
+            self.raw(Style::MUTED, None, content.end..range.end);
         }
     }
 
-    /// Appends the visible text of `tokens`; Markdown markers are left out.
+    /// Adds the text of a link, or its address if it has none.
+    fn link_text(
+        &mut self,
+        range: Range<usize>,
+        children: &[Token],
+        anchor: &str,
+        style: Style,
+        target: &Rc<str>,
+    ) {
+        let style = style.with(Style::LINK);
+        if children.is_empty() && !self.touches(&range) {
+            self.push(anchor, style, Some(target), range);
+        } else {
+            self.element(range, children, style, Some(target));
+        }
+    }
+
+    /// Adds an element without inner structure: `content` with `style`, or everything as it is
+    /// written if the cursor is there. `markers` are the bytes before and behind the content.
+    fn atom(
+        &mut self,
+        range: Range<usize>,
+        markers: (usize, usize),
+        content: &str,
+        style: Style,
+        link: Option<&Rc<str>>,
+    ) {
+        let inner = range.start + markers.0..range.end.saturating_sub(markers.1);
+        if self.touches(&range) {
+            self.raw(Style::MUTED, None, range.start..inner.start);
+            self.raw(style, link, inner.start..inner.end);
+            self.raw(Style::MUTED, None, inner.end..range.end);
+        } else if content.len() == inner.len() {
+            self.push(content, style, link, inner);
+        } else {
+            self.push(content, style, link, range);
+        }
+    }
+
+    /// Appends the visible text of `tokens`. Markdown markers are left out unless the cursor is
+    /// at their element.
     fn append(&mut self, tokens: &[Token], style: Style, link: Option<&Rc<str>>) {
         for token in tokens {
+            let range = token.range();
+            let range = range.start..range.end;
             match token {
                 Token::Text { content, .. } => {
-                    self.push(&content.replace('\n', " "), style, link);
+                    self.push(&content.replace('\n', " "), style, link, range);
                 }
                 Token::Strong { children, .. } => {
-                    self.append(children, style.with(Style::BOLD), link);
+                    self.element(range, children, style.with(Style::BOLD), link);
                 }
                 Token::Em { children, .. } => {
-                    self.append(children, style.with(Style::ITALIC), link);
+                    self.element(range, children, style.with(Style::ITALIC), link);
                 }
                 Token::Del { children, .. } => {
-                    self.append(children, style.with(Style::STRIKE), link);
+                    self.element(range, children, style.with(Style::STRIKE), link);
                 }
                 Token::Mark { children, .. } => {
-                    self.append(children, style.with(Style::MARK), link);
+                    self.element(range, children, style.with(Style::MARK), link);
                 }
-                Token::InlineCode { content, .. } => {
+                Token::InlineCode {
+                    marker, content, ..
+                } => {
                     let code = content.replace('\n', " ");
                     let trimmed = code
                         .strip_prefix(' ')
                         .and_then(|c| c.strip_suffix(' '))
                         .filter(|c| !c.trim().is_empty());
-                    self.push(trimmed.unwrap_or(&code), style.with(Style::CODE), link);
+                    let shown = trimmed.unwrap_or(&code);
+                    let spaces = range.len().saturating_sub(shown.len() + 2 * marker.len());
+                    let edge = marker.len() + spaces / 2;
+                    self.atom(range, (edge, edge), shown, style.with(Style::CODE), link);
                 }
-                Token::InlineMath { content, .. } => {
-                    self.push(content, style.with(Style::CODE), link);
+                Token::InlineMath {
+                    content, marker, ..
+                } => {
+                    let edge = marker.len();
+                    self.atom(range, (edge, edge), content, style.with(Style::CODE), link);
                 }
-                Token::InlineDiff { content, .. } => self.push(content, style, link),
-                Token::Emoji { raw, .. } => self.push(raw, style, link),
-                Token::SuperSubScript { content, .. } => {
-                    self.push(content, style.with(Style::SMALL), link);
+                Token::InlineDiff { content, .. } => {
+                    self.atom(range, (0, 0), content, style, link);
+                }
+                Token::Emoji { raw, .. } => self.push(raw, style, link, range),
+                Token::SuperSubScript {
+                    content, marker, ..
+                } => {
+                    let edge = marker.len();
+                    self.atom(range, (edge, edge), content, style.with(Style::SMALL), link);
                 }
                 Token::FootnoteIdentifier { content, .. } => {
                     let target: Rc<str> = format!("#fn-{content}").into();
                     let style = style.with(Style::SMALL).with(Style::LINK);
-                    self.push(&format!("[{content}]"), style, Some(&target));
+                    self.atom(range, (0, 0), &format!("[{content}]"), style, Some(&target));
                 }
                 Token::Link {
                     children,
@@ -611,7 +1247,7 @@ impl Writer<'_> {
                     ..
                 } => {
                     let target: Rc<str> = decode_markdown_string(href).into();
-                    self.link_text(children, anchor, style, &target);
+                    self.link_text(range, children, anchor, style, &target);
                 }
                 Token::ReferenceLink {
                     children,
@@ -619,14 +1255,15 @@ impl Writer<'_> {
                     label,
                     ..
                 } => match self.reference(label) {
-                    Some(target) => self.link_text(children, anchor, style, &target),
-                    None => self.append(children, style, link),
+                    Some(target) => self.link_text(range, children, anchor, style, &target),
+                    None => self.element(range, children, style, link),
                 },
                 Token::Image { alt, .. } | Token::ReferenceImage { alt, .. } => {
-                    self.push(&format!("🖼 {alt}"), style.with(Style::MUTED), link);
+                    let style = style.with(Style::MUTED);
+                    self.atom(range, (0, 0), &format!("🖼 {alt}"), style, link);
                 }
                 Token::HtmlEscape { raw, .. } => {
-                    self.push(&decode_character_reference(raw), style, link);
+                    self.atom(range, (0, 0), &decode_character_reference(raw), style, link);
                 }
                 Token::AutoLinkExtension {
                     raw, www, email, ..
@@ -638,7 +1275,7 @@ impl Writer<'_> {
                     } else {
                         raw.as_str().into()
                     };
-                    self.push(raw, style.with(Style::LINK), Some(&target));
+                    self.push(raw, style.with(Style::LINK), Some(&target), range);
                 }
                 Token::AutoLink { raw, email, .. } => {
                     let address = raw.trim_start_matches('<').trim_end_matches('>');
@@ -647,10 +1284,19 @@ impl Writer<'_> {
                     } else {
                         address.into()
                     };
-                    self.push(address, style.with(Style::LINK), Some(&target));
+                    self.atom(
+                        range,
+                        (1, 1),
+                        address,
+                        style.with(Style::LINK),
+                        Some(&target),
+                    );
                 }
                 Token::HtmlTag { tag, .. } if tag.eq_ignore_ascii_case("br") => {
-                    self.push("\n", style, link);
+                    if self.touches(&range) {
+                        self.raw(Style::MUTED, None, range.clone());
+                    }
+                    self.push("\n", style, link, range.end..range.end);
                 }
                 // Comments and tags without a partner have no children and stay invisible.
                 Token::HtmlTag {
@@ -666,17 +1312,22 @@ impl Writer<'_> {
                         .map(Into::into);
                     let children = children.as_deref().unwrap_or_default();
                     let style = style.with(html_style(tag));
-                    self.append(children, style, target.as_ref().or(link));
+                    self.element(range, children, style, target.as_ref().or(link));
                 }
-                Token::SoftLineBreak { .. } => self.push(" ", style, link),
-                Token::HardLineBreak { .. } => self.push("\n", style, link),
+                Token::SoftLineBreak { .. } => self.push(" ", style, link, range),
+                Token::HardLineBreak { .. } => self.atom(range, (0, 0), "\n", style, link),
                 // The escaped character itself follows as text.
-                Token::Backlash { .. } | Token::TailHeader { .. } => {}
+                Token::Backlash { .. } => {
+                    if self.touches(&(range.start..range.end + 1)) {
+                        self.raw(Style::MUTED, None, range);
+                    }
+                }
+                Token::TailHeader { .. } => {}
                 Token::Header { raw, .. }
                 | Token::Hr { raw, .. }
                 | Token::CodeFence { raw, .. }
                 | Token::MultipleMath { raw, .. }
-                | Token::ReferenceDefinition { raw, .. } => self.push(raw, style, link),
+                | Token::ReferenceDefinition { raw, .. } => self.push(raw, style, link, range),
             }
         }
     }
@@ -810,5 +1461,141 @@ mod tests {
             .filter_map(|s| s.link.map(|l| l.to_string()))
             .collect();
         assert_eq!(links, ["u", "mailto:a@b.de", "http://www.e.de", "#fn-1"]);
+    }
+    /// Numbers that look random but are the same in every run.
+    struct Numbers(u64);
+
+    impl Numbers {
+        fn below(&mut self, limit: usize) -> usize {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            (self.0 % limit as u64) as usize
+        }
+    }
+
+    const FRAGMENTS: [&str; 34] = [
+        "text",
+        "\n",
+        "\n\n",
+        " ",
+        "# ",
+        "- ",
+        "1. ",
+        "> ",
+        "```\n",
+        "    ",
+        "|a|b|\n",
+        "|-|-|\n",
+        "---\n",
+        "===\n",
+        "[x]: u\n",
+        "[x]",
+        "**b**",
+        "`c`",
+        "<div>\n",
+        "$$\n",
+        "[^1]: n\n",
+        "\t",
+        "\r\n",
+        "ä",
+        "> [!TIP]\n",
+        "- [ ] ",
+        "<!--",
+        "-->",
+        "\\",
+        "&amp;",
+        "<br>",
+        "  \n",
+        "*",
+        "~~~\n",
+    ];
+
+    #[test]
+    fn updating_a_part_equals_building_everything() {
+        let mut numbers = Numbers(0x1234_5678_9abc_def1);
+        let mut partial = 0;
+        for _ in 0..400 {
+            let mut text: String = (0..numbers.below(40))
+                .map(|_| FRAGMENTS[numbers.below(FRAGMENTS.len())])
+                .collect();
+            let mut document = build(text.clone());
+            for _ in 0..12 {
+                let place = |numbers: &mut Numbers| {
+                    let mut at = numbers.below(text.len() + 1);
+                    while !text.is_char_boundary(at) {
+                        at -= 1;
+                    }
+                    at
+                };
+                let start = place(&mut numbers);
+                let end = match numbers.below(3) {
+                    0 => place(&mut numbers).max(start),
+                    _ => start,
+                };
+                let insert = FRAGMENTS[numbers.below(FRAGMENTS.len())];
+                let before = text.clone();
+                text.replace_range(start..end, insert);
+                let old = document.items.len();
+                if let Some((replaced, count)) = document.update(&text) {
+                    partial += 1;
+                    assert_eq!(document.items.len(), old - replaced.len() + count);
+                }
+                let whole = build(text.clone());
+                assert_eq!(document.source, whole.source);
+                assert_eq!(document.items, whole.items, "{before:?} -> {text:?}");
+                assert_eq!(document.sections, whole.sections, "{before:?} -> {text:?}");
+            }
+        }
+        assert!(partial > 1000, "{partial}");
+    }
+
+    #[test]
+    fn every_shown_byte_leads_back_to_the_source() {
+        let mut numbers = Numbers(0x9876_5432_1abc_def1);
+        for _ in 0..1500 {
+            let text: String = (0..numbers.below(25))
+                .map(|_| FRAGMENTS[numbers.below(FRAGMENTS.len())])
+                .collect();
+            let document = build(text.clone());
+            let cursor = numbers.below(text.len() + 1);
+            for text_part in document.items.iter().flat_map(Item::texts) {
+                for touch in [None, Some((cursor, cursor))] {
+                    let shown = document.shown(text_part, touch);
+                    let content = shown.text();
+                    let mut end = (0, 0);
+                    for piece in &shown.pieces {
+                        assert_eq!(piece.shown.start, end.0, "{text:?}");
+                        assert!(piece.source.start >= end.1, "{text:?} {:?}", shown.pieces);
+                        end = (piece.shown.end, piece.source.end);
+                        if piece.shown.len() == piece.source.len() {
+                            let as_shown = text[piece.source.clone()].replace(['\n', '\r'], " ");
+                            let expected = content[piece.shown.clone()].replace('\n', " ");
+                            assert_eq!(as_shown, expected, "{text:?}");
+                        }
+                    }
+                    if text_part.extent().is_some() {
+                        assert_eq!(end.0, content.len(), "{text:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn markers_appear_where_the_cursor_is() {
+        let source = "a **b *c*** `d` [e](f)\n";
+        let document = build(source.to_owned());
+        let shown = |at: usize| document.shown(&document.items[0].texts()[0], Some((at, at)));
+        assert_eq!(shown(0).text(), "a b c d e");
+        assert_eq!(shown(2).text(), "a **b c** d e");
+        assert_eq!(shown(7).text(), "a **b *c*** d e");
+        assert_eq!(shown(14).text(), "a b c `d` e");
+        assert_eq!(shown(22).text(), "a b c d [e](f)");
+        // From the end of "b " in front of the hidden marker of "c", and behind it.
+        let pieces = document.shown(&document.items[0].texts()[0], None).pieces;
+        assert_eq!(to_source(&pieces, 4, false), Some(6));
+        assert_eq!(to_source(&pieces, 4, true), Some(7));
+        assert_eq!(to_shown(&pieces, 7), 4);
     }
 }

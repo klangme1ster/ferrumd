@@ -12,8 +12,8 @@ use tbd_editor::Search;
 use tbd_syntax::{Alert, Align};
 
 use crate::canvas::Canvas;
-use crate::content::{Document, Item, ItemKind, Role, Span, Style};
-use crate::scroll::{self, MARGIN};
+use crate::content::{Document, Item, ItemKind, Role, Span, Style, Text};
+use crate::scroll::{self, MARGIN, Spot, offset_at, spot};
 
 /// Widest text column in logical pixels.
 const COLUMN_WIDTH: f32 = 820.0;
@@ -143,9 +143,24 @@ struct Shaped {
     height: f32,
 }
 
+/// The cursor while the formatted text is edited, as places in the source.
+#[derive(Debug, Clone, Copy)]
+struct Writing {
+    cursor: usize,
+    /// Where markers are shown. That is both ends of the selection, except while the mouse
+    /// selects: the text must not move below the pointer then.
+    touch: Option<(usize, usize)>,
+}
+
 /// The formatted document: layout, scroll position and selection.
 pub struct View {
     document: Document,
+    /// Set while the text is edited here, otherwise the view is only for reading.
+    writing: Option<Writing>,
+    /// Horizontal position that moving up and down returns to.
+    goal: Option<f32>,
+    /// Text being composed by an input method, shown at the cursor.
+    preedit: String,
     /// Where the selection started and where it ends now.
     selection: Option<(Position, Position)>,
     /// Exact where `exact` is set, otherwise estimated. Includes the gap above.
@@ -169,6 +184,9 @@ impl View {
         let count = document.items.len();
         View {
             document,
+            writing: None,
+            goal: None,
+            preedit: String::new(),
             selection: None,
             heights: vec![0.0; count],
             exact: vec![false; count],
@@ -195,6 +213,300 @@ impl View {
         *self = View::new(document);
         (self.dark, self.top, self.offset) = (dark, top, offset);
         self.resize(width, height, scale);
+    }
+
+    /// The document as it is shown.
+    pub fn document(&self) -> &Document {
+        &self.document
+    }
+
+    /// Takes over a changed text. The layout of what stayed the same is kept. While writing,
+    /// `write_at` must follow, because the places of cursor and selection are still old.
+    pub fn update(&mut self, text: &str) {
+        self.selection = None;
+        self.hide_line();
+        match self.document.update(text) {
+            Some((replaced, count)) => self.splice(replaced, count),
+            None => {
+                let count = self.items().len();
+                self.cache.clear();
+                self.exact = vec![false; count];
+                self.heights = (0..count).map(|i| self.estimate(i)).collect();
+                self.top = self.top.min(count.saturating_sub(1));
+            }
+        }
+    }
+
+    /// Follows a change of the document in which `count` items took the place of others.
+    fn splice(&mut self, replaced: Range<usize>, count: usize) {
+        let grown = count as isize - replaced.len() as isize;
+        let moved = |index: usize| index.wrapping_add_signed(grown);
+        let old = std::mem::take(&mut self.cache);
+        self.cache = old
+            .into_iter()
+            .filter(|(index, _)| !replaced.contains(index))
+            .map(|(index, shaped)| {
+                let after = index >= replaced.end;
+                (if after { moved(index) } else { index }, shaped)
+            })
+            .collect();
+        let fresh = replaced.start..replaced.start + count;
+        let heights: Vec<f32> = fresh.clone().map(|i| self.estimate(i)).collect();
+        self.heights.splice(replaced.clone(), heights);
+        self.exact.splice(replaced.clone(), fresh.map(|_| false));
+        if self.top >= replaced.end && self.top > replaced.start {
+            self.top = moved(self.top);
+        }
+        self.top = self.top.min(self.items().len().saturating_sub(1));
+    }
+
+    /// Removes what is only shown because the cursor is there.
+    fn hide_line(&mut self) {
+        if let Some((replaced, count)) = self.document.hide_line() {
+            self.splice(replaced, count);
+        }
+    }
+
+    /// Shapes the item at a source position again when it is needed next.
+    fn invalidate(&mut self, at: usize) {
+        if let Some(index) = self.document.locate(at) {
+            self.cache.remove(&index);
+            self.exact[index] = false;
+        }
+    }
+
+    /// Whether the text is being edited here.
+    pub fn is_writing(&self) -> bool {
+        self.writing.is_some()
+    }
+
+    /// Shows cursor and selection at places in the source, and with `reveal` the markers
+    /// there.
+    pub fn write_at(&mut self, anchor: usize, cursor: usize, reveal: bool) {
+        let touch = match self.writing {
+            _ if reveal => Some((anchor, cursor)),
+            Some(old) => old.touch,
+            None => None,
+        };
+        self.leave_places();
+        self.writing = Some(Writing { cursor, touch });
+        if anchor == cursor
+            && let Some((replaced, count)) = self.document.show_line(cursor)
+        {
+            self.splice(replaced, count);
+        }
+        for at in touch.into_iter().flat_map(|(a, b)| [a, b]).chain([cursor]) {
+            self.invalidate(at);
+        }
+        let place = |at| self.document.position(at, touch);
+        self.selection = place(anchor).zip(place(cursor));
+    }
+
+    /// Hides what is only shown at the old cursor.
+    fn leave_places(&mut self) {
+        self.hide_line();
+        if let Some(old) = self.writing {
+            let limit = self.document.source().len();
+            let touch = old.touch.into_iter().flat_map(|(a, b)| [a, b]);
+            for at in touch.chain([old.cursor]) {
+                self.invalidate(at.min(limit));
+            }
+        }
+    }
+
+    /// Back to reading.
+    pub fn stop_writing(&mut self) {
+        self.leave_places();
+        self.writing = None;
+        self.selection = None;
+        self.preedit.clear();
+    }
+
+    /// Shows text that is still being composed.
+    pub fn set_preedit(&mut self, text: String) {
+        self.preedit = text;
+        if let Some(writing) = self.writing {
+            self.invalidate(writing.cursor);
+        }
+    }
+
+    /// Whether an input method is composing text here.
+    pub fn is_composing(&self) -> bool {
+        !self.preedit.is_empty()
+    }
+
+    /// The source position closest to a point.
+    pub fn source_at(&mut self, fonts: &mut FontSystem, x: f32, y: f32) -> Option<usize> {
+        let at = self.hit(fonts, x, y)?;
+        self.document.source_of(at, self.touch(), false)
+    }
+
+    /// The source of the selection: where it started and where it ends now.
+    pub fn selected_source(&self) -> Option<(usize, usize)> {
+        let (start, end) = self.ordered_selection()?;
+        let source = |at, after| self.document.source_of(at, self.touch(), after);
+        source(start, true).zip(source(end, false))
+    }
+
+    /// Where markers are shown.
+    fn touch(&self) -> Option<(usize, usize)> {
+        self.writing.and_then(|w| w.touch)
+    }
+
+    /// The item and the part with the cursor, and where it is relative to the left edge of the
+    /// text column and the top of the item.
+    fn cursor_spot(&mut self, fonts: &mut FontSystem) -> Option<(Position, Spot)> {
+        let writing = self.writing?;
+        let at = self.document.position(writing.cursor, writing.touch)?;
+        self.shape(fonts, at.item);
+        let part = self.cache[&at.item].parts.get(at.part)?;
+        let offset = at.offset + self.preedit.len();
+        let starts = part.line_starts();
+        let line = starts.partition_point(|&s| s <= offset).saturating_sub(1);
+        let found = spot(&part.buffer, line, offset - starts.get(line).unwrap_or(&0));
+        let (left, top) = self.part_origin(at.item, 0.0, part);
+        let place = Spot {
+            x: left - self.column().0 + found.x,
+            y: top + found.y,
+            height: found.height,
+        };
+        Some((at, place))
+    }
+
+    /// Screen position and height of the cursor, if it is in the viewport.
+    pub fn caret(&mut self, fonts: &mut FontSystem) -> Option<(f32, f32, f32)> {
+        let (at, spot) = self.cursor_spot(fonts)?;
+        let placed = self.place(fonts);
+        let &(_, y) = placed.iter().find(|&&(index, _)| index == at.item)?;
+        let y = y + spot.y;
+        (y + spot.height > 0.0 && y < self.height)
+            .then(|| (self.column().0 + spot.x, y, spot.height))
+    }
+
+    /// Scrolls as little as needed to make the cursor visible.
+    pub fn reveal_cursor(&mut self, fonts: &mut FontSystem) {
+        let Some((at, spot)) = self.cursor_spot(fonts) else {
+            return;
+        };
+        let placed = self.place(fonts);
+        let edge = (self.padding() / 2.0).min(self.height / 4.0);
+        match placed.iter().find(|&&(index, _)| index == at.item) {
+            Some(&(_, y)) => {
+                let y = y + spot.y;
+                let below = y + spot.height + edge - self.height;
+                if y < edge {
+                    self.offset += y - edge;
+                } else if below > 0.0 {
+                    self.offset += below;
+                }
+            }
+            None if at.item < self.top => (self.top, self.offset) = (at.item, spot.y),
+            None => {
+                let rest = self.height - spot.height - edge - self.padding();
+                (self.top, self.offset) = (at.item, spot.y - rest);
+            }
+        }
+        self.clamp(fonts);
+    }
+
+    /// Forgets the horizontal position that moving up and down returns to.
+    pub fn forget_column(&mut self) {
+        self.goal = None;
+    }
+
+    /// The source position a visual line above or below the cursor. `None` at the ends.
+    pub fn line_step(&mut self, fonts: &mut FontSystem, down: bool) -> Option<usize> {
+        let (at, from) = self.cursor_spot(fonts)?;
+        let goal = *self.goal.get_or_insert(from.x);
+        let column = self.column().0;
+        let inside = |view: &View, item: usize, part: usize| {
+            let part = &view.cache[&item].parts[part];
+            let (left, top) = view.part_origin(item, 0.0, part);
+            (left - column, top)
+        };
+        let (left, top) = inside(self, at.item, at.part);
+        let part = &self.cache[&at.item].parts[at.part];
+        let lines: Vec<f32> = part.buffer.layout_runs().map(|r| r.line_top).collect();
+        let current = lines.partition_point(|&line| line <= from.y - top + 0.5);
+        let next = if down {
+            lines.get(current)
+        } else {
+            current.checked_sub(2).and_then(|i| lines.get(i))
+        };
+        let (item, part, x, y) = match next {
+            Some(&line) => (at.item, at.part, goal - left, line + 1.0),
+            None => {
+                let count = self.items().len();
+                let mut item = at.item;
+                loop {
+                    item = if down { item + 1 } else { item.checked_sub(1)? };
+                    if item >= count {
+                        return None;
+                    }
+                    let texts = self.items()[item].texts();
+                    if texts.iter().any(|t| t.extent().is_some()) {
+                        break;
+                    }
+                }
+                self.shape(fonts, item);
+                let parts = 0..self.cache[&item].parts.len();
+                let is_row = |i: usize| matches!(self.items()[i].kind, ItemKind::Row { .. });
+                let part = if is_row(at.item) && is_row(item) && parts.contains(&at.part) {
+                    at.part
+                } else {
+                    let left_of = |&p: &usize| inside(self, item, p).0 <= goal;
+                    parts.rev().find(left_of).unwrap_or(0)
+                };
+                let runs = self.cache[&item].parts[part].buffer.layout_runs();
+                let y = if down {
+                    0.0
+                } else {
+                    runs.last().map_or(0.0, |r| r.line_top)
+                };
+                (item, part, goal - inside(self, item, part).0, y + 1.0)
+            }
+        };
+        self.source_near(item, part, x, y)
+    }
+
+    /// The source of a point relative to a shaped part.
+    fn source_near(&self, item: usize, number: usize, x: f32, y: f32) -> Option<usize> {
+        let part = &self.cache[&item].parts[number];
+        let (line, offset) = offset_at(&part.buffer, x, y);
+        let to = Position {
+            item,
+            part: number,
+            offset: part.line_starts().get(line).unwrap_or(&0) + offset,
+        };
+        self.document.source_of(to, self.touch(), false)
+    }
+
+    /// The source position at an end of the cursor's visual line.
+    pub fn line_end(&mut self, fonts: &mut FontSystem, to_end: bool) -> Option<usize> {
+        let (at, spot) = self.cursor_spot(fonts)?;
+        let part = &self.cache[&at.item].parts[at.part];
+        let (_, top) = self.part_origin(at.item, 0.0, part);
+        let x = if to_end { f32::MAX } else { f32::MIN };
+        self.source_near(at.item, at.part, x, spot.y - top + 1.0)
+    }
+
+    /// Whether a height is below the last item.
+    pub fn is_below(&mut self, fonts: &mut FontSystem, y: f32) -> bool {
+        let count = self.items().len();
+        let placed = self.place(fonts);
+        let last = placed.last().filter(|&&(index, _)| index + 1 == count);
+        last.is_none_or(|&(index, top)| y >= top + self.heights[index])
+            && (last.is_some() || count == 0)
+    }
+
+    /// The state in the source of the checkbox under a point.
+    pub fn checkbox_at(&mut self, fonts: &mut FontSystem, x: f32, y: f32) -> Option<usize> {
+        let (index, top) = self.item_at(fonts, y)?;
+        let part = self.cache[&index].parts.first()?;
+        let (left, above) = self.part_origin(index, top, part);
+        let line = part.buffer.metrics().line_height;
+        let near = x >= left - 28.0 * self.scale && x < left && y >= above && y < above + line;
+        near.then(|| self.document.checkbox(index)).flatten()
     }
 
     /// Takes over the size of the pane; a new width or scale means a new layout.
@@ -314,6 +626,17 @@ impl View {
         let item = &self.items()[index];
         let width = self.item_width(item);
         let s = self.scale;
+        // Text being composed is shown at the cursor.
+        let composed = (self.writing.filter(|_| self.is_composing()))
+            .and_then(|w| self.document.position(w.cursor, w.touch))
+            .filter(|at| at.item == index);
+        let spans = |part: usize, text: &Text| {
+            let mut shown = self.document.shown(text, self.touch());
+            if let Some(at) = composed.filter(|at| at.part == part) {
+                shown.insert(at.offset, &self.preedit);
+            }
+            shown.spans
+        };
         let text_height = |buffer: &Buffer| {
             buffer
                 .layout_runs()
@@ -328,7 +651,7 @@ impl View {
                 } else {
                     0.0
                 };
-                let spans = self.document.spans(text);
+                let spans = spans(0, text);
                 let (buffer, links) =
                     self.buffer(fonts, &spans, *role, width - 2.0 * padding, None);
                 let (above, below) = code_padding(*role, s);
@@ -359,7 +682,7 @@ impl View {
                         Align::Right => Some(cosmic_text::Align::Right),
                     };
                     let inner = (column - 16.0 * s).max(10.0);
-                    let spans = self.document.spans(cell);
+                    let spans = spans(parts.len(), cell);
                     let (buffer, links) = self.buffer(fonts, &spans, Role::Body, inner, align);
                     height = height.max(text_height(&buffer));
                     parts.push(Part {
@@ -604,6 +927,8 @@ impl View {
         let placed = self.place(fonts);
         let (left, column) = self.column();
         let selected = self.ordered_selection();
+        let caret = self.caret(fonts);
+        let cursor = self.writing.and_then(|w| self.document.locate(w.cursor));
         for &(index, y) in &placed {
             let painter = Painter {
                 theme,
@@ -613,8 +938,22 @@ impl View {
                 column,
                 scale: self.scale,
                 selected: selected.map(|range| (index, range)),
+                active: cursor == Some(index),
             };
             painter.paint(canvas, fonts, swash);
+        }
+        if let Some((x, y, height)) = caret {
+            let s = self.scale;
+            let bar = (2.0 * s).round().max(1.0);
+            // Lines are higher than their text, which has the cursor beside it.
+            let inset = (height * 0.12).round();
+            canvas.rect(
+                x - bar / 2.0,
+                y + inset,
+                bar,
+                height - 2.0 * inset,
+                theme.text,
+            );
         }
         if let (Some(&(first, _)), Some(&(last, _))) = (placed.first(), placed.last()) {
             let keep = first.saturating_sub(CACHE_MARGIN)..=last + CACHE_MARGIN;
@@ -865,6 +1204,8 @@ struct Painter<'a> {
     scale: f32,
     /// The item's number and the selected range, if there is a selection.
     selected: Option<(usize, (Position, Position))>,
+    /// The cursor is in this item.
+    active: bool,
 }
 
 impl Painter<'_> {
@@ -944,7 +1285,15 @@ impl Painter<'_> {
             paint_buffer(canvas, fonts, swash, theme, &part.buffer, origin, s, false);
         }
 
-        if let Some(marker) = &item.marker {
+        // The level of a heading is shown beside it while the cursor is there.
+        let level = match item.kind {
+            ItemKind::Text {
+                role: Role::Heading(level),
+                ..
+            } if self.active && item.marker.is_none() => Some(format!("H{level}")),
+            _ => None,
+        };
+        if let Some(marker) = level.as_ref().or(item.marker.as_ref()) {
             let mut buffer = Buffer::new_empty(metrics(Role::Body, s));
             let attrs = Attrs::new()
                 .family(Family::SansSerif)
