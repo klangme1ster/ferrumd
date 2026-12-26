@@ -1,0 +1,27 @@
+# ADR 0001: Native Rust application with the Markdown text as the document
+
+## Status
+Accepted (2026-12-26). Replaces the earlier plan for a Tauri application with a TypeScript front end.
+
+## Context
+The goals are, in this order: speed and low resource use, Linux and Windows from one source,
+and minimal dependencies. The earlier plan put a WebView, a TypeScript editor and large parts of
+MarkText's JavaScript around a Rust core; it expected 130-200 MB of memory.
+
+## Decision
+1. **Native user interface** with `winit` (window, input, IME), `softbuffer` (pixels) and
+   `cosmic-text` (fonts, shaping, wrapping). Editor, menus and dialogs are our own code.
+   Rejected: keeping Tauri (memory, start time, not pure Rust); writing platform and font code
+   without any dependency (very large effort, no user-visible gain).
+2. **The Markdown source is the only document state.** The formatted view is derived from it and
+   every block knows its source range. Rejected: MarkText's block tree with a serializer, which
+   rewrites the user's Markdown on save.
+3. **Own block parser**, checked against the GFM specification examples. Rejected: `comrak`,
+   `pulldown-cmark` (MarkText extensions and partial reparsing would have to be built around them).
+
+## Consequences
+- Saving cannot change text the user did not edit.
+- Everything a WebView provides for free (selection, clipboard, accessibility, HTML rendering)
+  has to be built or decided on separately. Math, diagrams and HTML are shown as source for now.
+- The inline lexer stays a port of MarkText's; it follows MarkText, not CommonMark, where they differ.
+- Budgets for the viewer: first frame within 150 ms and at most 60 MB (PSS) for a 1 MB document.

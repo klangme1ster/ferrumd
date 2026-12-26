@@ -60,8 +60,25 @@ pub fn trim_auto_link_extent(raw: &str) -> String {
     raw[..end].to_string()
 }
 
+fn may_start_auto_link(rest: &str) -> bool {
+    if ["www.", "http", "ftp:"].iter().any(|p| rest.starts_with(p)) {
+        return true;
+    }
+    let local_part = rest
+        .bytes()
+        .take_while(|b| b.is_ascii_alphanumeric() || b"_.!#$%&'*+/=?^`{|}~-".contains(b))
+        .count();
+    local_part > 0 && rest.as_bytes().get(local_part) == Some(&b'@')
+}
+
 pub fn match_extended_auto_link(rule: &Rule, src: &str, index: usize, top: bool) -> Option<Match> {
     if !top || (index > 0 && !AUTO_LINK_BOUNDARY.contains(src.as_bytes()[index - 1] as char)) {
+        return None;
+    }
+
+    // Cheap test for the three possible starts. A failing run of the backtracking engine
+    // costs time proportional to the rest of the text, which made long paragraphs quadratic.
+    if !may_start_auto_link(src.get(index..)?) {
         return None;
     }
 

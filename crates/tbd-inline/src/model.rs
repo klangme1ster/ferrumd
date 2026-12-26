@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::offsets;
 use serde::{Deserialize, Serialize};
-use tbd_model::offsets;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TokenRange {

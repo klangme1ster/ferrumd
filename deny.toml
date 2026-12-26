@@ -4,7 +4,7 @@ confidence-threshold = 0.8
 
 [advisories]
 ignore = [
-    # proc-macro-error is unmaintained. It is a build-time proc macro pulled in only through
-    # Tauri's GTK3 bindings on Linux (glib-macros); not fixable here, revisit with a Tauri/gtk-rs update.
-    "RUSTSEC-2024-0370",
+    # ttf-parser is reported as unmaintained (no vulnerability). It comes in through
+    # cosmic-text's font database; revisit when cosmic-text or fontdb moves away from it.
+    "RUSTSEC-2026-0192",
 ]

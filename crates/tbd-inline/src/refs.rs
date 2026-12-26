@@ -4,31 +4,9 @@ use std::sync::LazyLock;
 
 use regex::{Regex, RegexBuilder};
 
-use tbd_model::State;
-
+use crate::case_folding::CASE_FOLDING;
 use crate::markdown_escape::decode_markdown_string;
 use crate::rules::REFERENCE_DEFINITION;
-
-static CASE_FOLDING: LazyLock<HashMap<char, String>> = LazyLock::new(|| {
-    let json_str = include_str!("../data/case_folding.json");
-    let parsed: serde_json::Value = match serde_json::from_str(json_str) {
-        Ok(v) => v,
-        Err(_) => return HashMap::new(),
-    };
-    let mappings = match parsed.get("mappings").and_then(|v| v.as_object()) {
-        Some(m) => m,
-        None => return HashMap::new(),
-    };
-    let mut map = HashMap::new();
-    for (k, v) in mappings {
-        if let Some(s) = v.as_str()
-            && let Some(key_char) = k.chars().next()
-        {
-            map.insert(key_char, s.to_string());
-        }
-    }
-    map
-});
 
 static COLLAPSE_WHITESPACE_RE: LazyLock<Regex> = LazyLock::new(|| {
     match RegexBuilder::new(r"[\t\n\r\f\p{Zs}]+")
@@ -51,8 +29,8 @@ pub fn normalize_label(label: &str) -> String {
     let trimmed = TRIM_SPACES_RE.replace_all(&collapsed, "");
     let mut result = String::with_capacity(trimmed.len());
     for c in trimmed.chars() {
-        if let Some(mapped) = CASE_FOLDING.get(&c) {
-            result.push_str(mapped);
+        if let Ok(at) = CASE_FOLDING.binary_search_by_key(&c, |&(from, _)| from) {
+            result.push_str(CASE_FOLDING[at].1);
         } else {
             for ch in c.to_lowercase() {
                 result.push(ch);
@@ -125,61 +103,9 @@ pub fn get_reference_definition(text: &str) -> Option<(String, ReferenceDefiniti
     ))
 }
 
-pub fn collect_labels(states: &[State]) -> Labels {
-    let mut labels = Labels::new();
-    let mut stack = vec![states.iter()];
-
-    while let Some(iter) = stack.last_mut() {
-        if let Some(state) = iter.next() {
-            if state.is_leaf() {
-                if let State::Paragraph(p) = state
-                    && let Some((label, data)) = get_reference_definition(&p.text)
-                {
-                    labels.entry(label).or_insert(data);
-                }
-            } else if let Some(children) = state.children() {
-                stack.push(children.iter());
-            }
-        } else {
-            stack.pop();
-        }
-    }
-    labels
-}
-
-pub struct ReferenceDefinitionIndex {
-    revision: Option<u64>,
-    labels: Labels,
-}
-
-impl ReferenceDefinitionIndex {
-    pub fn new() -> Self {
-        Self {
-            revision: None,
-            labels: Labels::new(),
-        }
-    }
-
-    pub fn collect(&mut self, states: &[State], revision: u64) -> &Labels {
-        if self.revision == Some(revision) {
-            return &self.labels;
-        }
-        self.labels = collect_labels(states);
-        self.revision = Some(revision);
-        &self.labels
-    }
-}
-
-impl Default for ReferenceDefinitionIndex {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tbd_model::state::{BlockQuoteState, ParagraphState};
 
     #[test]
     fn refs_normalize_label_basic() {
@@ -220,57 +146,5 @@ mod tests {
     #[test]
     fn refs_parse_reference_definition_none() {
         assert!(parse_reference_definition("not a definition").is_none());
-    }
-
-    #[test]
-    fn refs_collect_labels_first_wins() {
-        let states = vec![
-            State::Paragraph(ParagraphState {
-                text: "[a]: /url1".to_string(),
-            }),
-            State::Paragraph(ParagraphState {
-                text: "[a]: /url2".to_string(),
-            }),
-        ];
-        let labels = collect_labels(&states);
-        if let Some(data) = labels.get("a") {
-            assert_eq!(data.href, "/url1");
-        } else {
-            panic!("Expected label 'a' in collected labels");
-        }
-    }
-
-    #[test]
-    fn refs_collect_labels_nested() {
-        let states = vec![State::BlockQuote(BlockQuoteState {
-            meta: None,
-            children: vec![State::Paragraph(ParagraphState {
-                text: "[a]: /nested".to_string(),
-            })],
-        })];
-        let labels = collect_labels(&states);
-        if let Some(data) = labels.get("a") {
-            assert_eq!(data.href, "/nested");
-        } else {
-            panic!("Expected label 'a' in collected labels");
-        }
-    }
-
-    #[test]
-    fn refs_index_cache() {
-        let mut idx = ReferenceDefinitionIndex::new();
-        let states1 = vec![State::Paragraph(ParagraphState {
-            text: "[x]: /url".to_string(),
-        })];
-        let labels1 = idx.collect(&states1, 1).clone();
-
-        let states2 = vec![State::Paragraph(ParagraphState {
-            text: "[y]: /other".to_string(),
-        })];
-        let labels2 = idx.collect(&states2, 1);
-        // Same revision: the cached labels are returned, the new states are ignored.
-        assert_eq!(labels1.len(), labels2.len());
-        assert!(labels2.contains_key("x"));
-        assert!(!labels2.contains_key("y"));
     }
 }

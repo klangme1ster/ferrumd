@@ -1,17 +1,17 @@
 [workspace]
-members = [
-    "crates/tbd-model",
-    "crates/tbd-inline",
-    "crates/tbd-markdown",
-    "crates/tbd-editor",
-    "crates/tbd-core-wasm",
-    "crates/tbd-workspace",
-    "crates/tbd-platform",
-    "xtask",
-    "src-tauri",
-]
-resolver = "2"
+members = ["crates/tbd-syntax", "crates/tbd-inline", "crates/tbd-app"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
 
 [workspace.lints.clippy]
 unwrap_used = "deny"
 dbg_macro = "deny"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

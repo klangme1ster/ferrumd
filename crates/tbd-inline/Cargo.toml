@@ -1,21 +1,18 @@
 [package]
 name = "tbd-inline"
-version = "0.1.0"
-edition = "2024"
-license = "MIT"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 regex = "1"
 fancy-regex = "0.20"
-tbd-model = { path = "../tbd-model" }
-
-[features]
-testing = ["tbd-model/testing"]
 
 [dev-dependencies]
-tbd-model = { path = "../tbd-model", features = ["testing"] }
+proptest = "1"
+similar = "2"
 
 [lints]
 workspace = true

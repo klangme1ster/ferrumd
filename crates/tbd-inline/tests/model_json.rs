@@ -1,7 +1,10 @@
-#[cfg(feature = "testing")]
+#[path = "support/golden.rs"]
+#[allow(dead_code)]
+mod golden;
+
 mod tests {
+    use crate::golden::{golden_ids, load_golden};
     use tbd_inline::model::Token;
-    use tbd_model::testing::{golden_ids, load_golden};
 
     #[test]
     fn model_json_goldens_round_trip() {

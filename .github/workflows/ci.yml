@@ -16,61 +16,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
-
-      - name: Verify the pinned upstream
-        run: cargo run -p xtask -- upstream verify
-
-      - name: Check golden fixtures
-        run: cargo run -p xtask -- golden check
-
-      - name: Install Linux system packages
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup show
-
-      - name: Install wasm-bindgen CLI (version from Cargo.lock)
-        shell: bash
-        run: |
-          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
-          cargo install wasm-bindgen-cli --version "$version" --locked
-
-      - name: Install cargo-deny
-        run: cargo install cargo-deny --locked
-
+      - run: rustup show
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
-      - run: cargo run -p xtask -- check-deps
-      - run: cargo run -p xtask -- check-wasm
-      - run: cargo deny check
-
-      - name: Build the WASM package
-        run: cargo run -p xtask -- build-wasm
-
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: web/package.json
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - run: pnpm -C web install --frozen-lockfile
-      - run: pnpm -C web typecheck
-      - run: pnpm -C web test
-
-      - name: Install Playwright browsers (Linux, with system dependencies)
-        if: runner.os == 'Linux'
-        run: pnpm -C web exec playwright install --with-deps chromium webkit
-      - name: Install Playwright browsers (Windows)
-        if: runner.os == 'Windows'
-        run: pnpm -C web exec playwright install chromium webkit
-      - run: pnpm -C web e2e
-
-      - name: Build the Tauri app (debug, Linux only)
-        if: runner.os == 'Linux'
-        run: pnpm -C web tauri build --debug
+      - run: cargo build --release
+      - if: runner.os == 'Linux'
+        uses: EmbarkStudios/cargo-deny-action@v2

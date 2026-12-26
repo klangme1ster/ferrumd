@@ -1,1 +1,22 @@
-AGENTS.md
+# tbd: a fast Markdown viewer/editor in pure Rust (MarkText as the model)
+
+Priorities: 1. speed and low resource use, 2. Linux and Windows (macOS optional), 3. as few dependencies as possible.
+Architecture and decisions: docs/adr/0001-native-rust-text-first.md.
+
+## Layout
+- `crates/tbd-syntax`: block parser, no dependencies. Describes the source, never copies it.
+- `crates/tbd-inline`: inline lexer, ported from MarkText.
+- `crates/tbd-app`: viewer (winit, softbuffer, cosmic-text).
+- `upstream/marktext`: read-only reference (submodule). `fixtures/golden`: upstream inline tokens.
+
+## Checks
+`cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`,
+`cargo clippy --target x86_64-pc-windows-msvc --workspace -- -D warnings`, `cargo deny check`.
+Performance: `tbd-app --timing FILE`, and the examples `parse_time` and `lex_time` (release).
+
+## Rules
+- The Markdown source is the only document state. Offsets are UTF-8 bytes; never index by char count.
+- New dependencies need the owner's approval (size, speed, RAM, license).
+- Ported files carry `// Ported from marktext/marktext@a520bef <path> (MIT).`
+- Never edit files under `upstream/` or `fixtures/golden/`. Never weaken or delete a test to make it pass.
+- No `unwrap()` outside tests.

@@ -1,16 +1,17 @@
-#![cfg(feature = "testing")]
-
-#[path = "../../../xtask/src/deviations.rs"]
+#[path = "support/deviations.rs"]
 #[allow(dead_code)]
 mod deviations;
+#[path = "support/golden.rs"]
+#[allow(dead_code)]
+mod golden;
 
 use std::path::Path;
 
+use golden::{golden_ids, load_golden};
 use serde_json::Value;
 use tbd_inline::features::InlineFeatures;
 use tbd_inline::lexer::{ParseOptions, tokenize};
 use tbd_inline::profiles::InlineProfile;
-use tbd_model::testing::{golden_ids, load_golden};
 
 fn profile_from_name(name: &str) -> InlineProfile {
     match name {
