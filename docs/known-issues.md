@@ -19,3 +19,4 @@
 - 2026-12-26 | SVG images: resvg draws no text at all if neither the wanted font nor its serif family is installed | Workaround: `choose_families` in `images.rs` points the general families to installed fonts.
 - 2026-12-26 | macOS: files cannot be opened from the Finder, because winit 0.30 does not pass such requests on; there is no menu bar of the program's own | Workaround: Cmd+O or the command line.
 - 2026-12-26 | Wayland: the place of the window is not kept, because the protocol neither tells nor takes it | Workaround: `env -u WAYLAND_DISPLAY ferrumd` (XWayland).
+- 2026-12-26 | Wayland: files dropped on the window do not arrive, because winit 0.30 has drag and drop only for X11, Windows and macOS | Workaround: Ctrl+O, or `env -u WAYLAND_DISPLAY ferrumd` (XWayland).

@@ -9,7 +9,7 @@ use super::{App, Input};
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
 use crate::file::{self, SaveError};
-use crate::sidebar::{self, Entry, Panel};
+use crate::sidebar::{self, Entry};
 use crate::tab::identity;
 
 /// The entry that gives the choice of the font back to the system.
@@ -388,10 +388,7 @@ impl App {
                     self.dialog = Some(dialog);
                 }
             }
-            Purpose::OpenFolder => {
-                self.sidebar.set_root(identity(&path));
-                (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Files);
-            }
+            Purpose::OpenFolder => self.show_folder(&path),
             Purpose::CodeFont => {
                 let name = path.to_string_lossy().into_owned();
                 self.memory.code_font = (name != DEFAULT_FONT).then_some(name);

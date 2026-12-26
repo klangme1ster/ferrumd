@@ -187,6 +187,9 @@ bleibt nur die Größe erhalten, denn Wayland verrät keinem Programm, wo sein F
 `env -u WAYLAND_DISPLAY ferrumd` läuft das Programm über XWayland und merkt sich auch den Platz,
 wirkt auf skalierten Bildschirmen aber vielleicht weniger scharf.
 
+Dateien, die du auf das Fenster ziehst, öffnen sich in Tabs, ein Ordner in der Seitenleiste. Unter
+Wayland geht das noch nicht.
+
 Der Dateibaum zeigt Ordner und Dateien mit den Endungen `.md`, `.markdown`, `.mdown`, `.mkd` und
 `.txt`. Neue Dateien erscheinen nach wenigen Sekunden.
 

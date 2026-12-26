@@ -1232,6 +1232,28 @@ impl App {
         false
     }
 
+    /// Something was dropped on the window: a file is opened in a tab, a folder in the sidebar.
+    fn dropped(&mut self, path: PathBuf) {
+        (self.menu, self.dialog, self.confirm) = (None, None, None);
+        if path.is_dir() {
+            self.show_folder(&path);
+        } else if file::is_binary(&path) {
+            let name = path.file_name().unwrap_or(path.as_os_str());
+            self.say(format!("Not a text file: {}", name.to_string_lossy()));
+        } else {
+            self.message = None;
+            self.open_file(path);
+        }
+        self.update_ime();
+        self.redraw_later();
+    }
+
+    /// Shows a folder in the sidebar.
+    fn show_folder(&mut self, folder: &Path) {
+        self.sidebar.set_root(identity(folder));
+        (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Files);
+    }
+
     /// Writes the shown text to its file, or asks for a name.
     fn save(&mut self, previous: Option<Confirm>) {
         let tab = &mut self.tabs[self.active];
@@ -2790,6 +2812,8 @@ impl ApplicationHandler for App {
                 button: MouseButton::Middle,
                 ..
             } => self.middle_press(),
+            // One event per file.
+            WindowEvent::DroppedFile(path) => self.dropped(path),
             _ => {}
         }
         if self.exit {

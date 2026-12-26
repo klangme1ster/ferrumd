@@ -2,7 +2,7 @@
 
 use std::fs::{self, File, OpenOptions};
 use std::hash::{DefaultHasher, Hasher};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -158,6 +158,14 @@ pub fn save(
         let _ = folder.sync_all();
     }
     Ok(fingerprint(&bytes))
+}
+
+/// Whether a file starts like something other than a text, such as an image or a program: those
+/// contain zero bytes. False if it cannot be read, which opening it reports better.
+pub fn is_binary(path: &Path) -> bool {
+    let mut head = Vec::new();
+    let read = File::open(path).and_then(|file| file.take(4096).read_to_end(&mut head));
+    read.is_ok() && head.contains(&0)
 }
 
 #[cfg(test)]

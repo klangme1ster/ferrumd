@@ -1517,3 +1517,25 @@ fn the_files_of_the_last_run_are_open_again() {
     assert_eq!(start(vec![first.clone()]).tabs.len(), 1);
     let _ = fs::remove_dir(file("c.md"));
 }
+
+#[test]
+fn dropped_files_and_folders_are_opened() {
+    let (mut app, path) = app("drop", b"first\n");
+    let file = |name: &str| path.with_file_name(name);
+    fs::write(file("b.md"), "second\n").expect("write");
+    fs::write(file("notes"), "no ending\n").expect("write");
+    fs::write(file("c.png"), b"\x89PNG\0\0").expect("write");
+    app.open_dialog(Purpose::OpenFile);
+    for name in ["b.md", "notes", "c.png", "a.md"] {
+        app.dropped(file(name));
+    }
+    let names: Vec<String> = app.tabs.iter().map(Tab::name).collect();
+    assert_eq!(names, ["a.md", "b.md", "notes"]);
+    assert!(app.dialog.is_none() && app.active == 0);
+    app.dropped(file("c.png"));
+    assert!(app.status_text().contains("Not a text file: c.png"));
+    let folder = path.parent().expect("folder");
+    app.dropped(folder.to_path_buf());
+    assert_eq!(app.sidebar.root(), identity(folder));
+    assert!(app.sidebar.visible);
+}
