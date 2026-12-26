@@ -1,0 +1,221 @@
+# tbd
+
+**English** | [Deutsch](README.de.md)
+
+A fast Markdown viewer and editor for Linux and Windows, written in pure Rust and modelled on
+[MarkText](https://github.com/marktext/marktext). No browser engine, no JavaScript: it starts in
+a fraction of a second, needs little memory and is idle when you are.
+
+![Source and formatted text side by side, with the file tree on the left](docs/screenshot.png)
+
+> [!NOTE]
+> This is an early version (0.1.0), and "tbd" is a working title. It is developed and used on
+> Linux. On Windows it is built and tested automatically, but has hardly been used by hand.
+> macOS is untested.
+
+## Features
+
+- **Three views**: formatted preview, Markdown source, or both side by side
+- **Tabs**, a **file tree** and an **outline** of the headings
+- **Find and replace** in the text and **find in all files** of a folder, also with regular
+  expressions
+- **Your Markdown stays as you wrote it**: the program never reformats a file, and writes it only
+  when you save
+- **Copies of unsaved texts** that survive a crash
+- **Notices changes by other programs** and shows them at once
+- Light and dark theme, zoom
+
+The preview understands GitHub Flavored Markdown (tables, task lists, strikethrough, bare links)
+as well as footnotes, alerts such as `> [!TIP]`, `==highlights==` and front matter.
+
+### Not supported yet
+
+- **Images** are not shown, only their description: `🖼 text`.
+- **Math, diagrams and HTML blocks** appear as source text.
+- Superscript and subscript are smaller, but not raised or lowered.
+- Code blocks have no syntax colors.
+- The preview cannot be edited; writing happens in the source.
+- There is no export to HTML or PDF, and no spell checker.
+- In the source view the cursor is misplaced in right-to-left text.
+
+## Installation
+
+There are no ready-made packages yet. To build the program you need
+[Rust](https://rustup.rs) (`rustup` fetches the right version by itself) and a C toolchain for
+linking: `build-essential` on Debian, Ubuntu and Mint, or the
+[Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with
+"Desktop development with C++" on Windows.
+
+```sh
+git clone https://github.com/klangme1ster/marktext-le.git
+cd marktext-le
+cargo build --release
+```
+
+The program is then a single file, `target/release/tbd-app` (`tbd-app.exe` on Windows), of about
+8 MB. Copy it wherever you like, or run `cargo install --path crates/tbd-app` to put it into
+Cargo's folder for programs.
+
+On Linux it runs under Wayland and X11 and uses libraries every desktop has (`libxkbcommon`,
+`libwayland-client` or `libX11`). Copy and paste goes through X11, so under Wayland it needs
+XWayland.
+
+## Getting started
+
+```sh
+tbd-app notes.md            # one file
+tbd-app a.md b.md           # several files, each in its own tab
+tbd-app ~/Notes             # a folder, shown in the sidebar
+tbd-app --split notes.md    # source and preview side by side
+tbd-app new.md              # a file that does not exist is created when you save
+```
+
+Everything can be reached through the menu **☰** in the top left corner (or `F10`). The switch
+between **Preview**, **Split** and **Source** is in the top right corner.
+
+| Option | Effect |
+| --- | --- |
+| `--edit` | start in source mode (implied for a file that does not exist) |
+| `--split` | start with source and preview side by side |
+| `--sidebar` | start with the sidebar (implied by a folder) |
+| `--dark` | start with the dark theme |
+| `--size WxH` | window or image size in pixels, 1000x800 by default |
+| `--screenshot OUT.ppm` | render the window to an image without opening it |
+| `--timing` | print the time to the first frame and the memory use, then exit |
+| `-h`, `--help` | show the help |
+
+## Using it
+
+### Files and folders
+
+*Open File*, *Open Folder* and *Save As* share one dialog: type a path or choose from the list.
+`Tab` completes a name, the arrow keys select, `Enter` opens. *Open Recent* lists the last 30
+files; type any part of the path to narrow the list.
+
+The file tree shows folders and files ending in `.md`, `.markdown`, `.mdown`, `.mkd` or `.txt`.
+New files appear after a few seconds.
+
+Files that are not valid UTF-8 can be read but not changed, so that they are not damaged.
+
+### Links
+
+A click in the preview follows a link. Links to local text files open in a tab, links to a
+heading scroll there, and web and mail addresses open in your usual program. Anything else is
+not opened, for safety. `Alt+Left` goes back.
+
+### Find and replace
+
+`Ctrl+F` opens the find bar, `Ctrl+H` adds the field for the replacement. In the bar:
+
+| Key | Effect |
+| --- | --- |
+| `Enter` / `Shift+Enter` | next / previous match |
+| `Tab` | switch between the two fields |
+| `Enter` in the replacement field | replace this match |
+| `Ctrl+Enter` | replace all matches; one `Ctrl+Z` takes it back |
+| `Alt+C` | match upper and lower case |
+| `Alt+W` | whole words only |
+| `Alt+R` | regular expression |
+| `Esc` | close the bar |
+
+In the replacement for a regular expression, `$1` or `${name}` stands for a group. The
+[syntax](https://docs.rs/regex/latest/regex/#syntax) has no look-around and no back-references;
+in return, no pattern can freeze the program.
+
+`Ctrl+Shift+F` searches all text files of the open folder. It stops after 2 seconds, 5000 files
+or 1000 matches (a `+` behind the count tells you) and leaves out hidden files, folders named
+`target` or `node_modules`, and files over 4 MB.
+
+### When another program changes a file
+
+The file you are looking at is checked once a second.
+
+- **Without unsaved changes** the new content is loaded. `Ctrl+Z` in the source brings
+  the old one back.
+- **With unsaved changes** nothing is overwritten. A `⚠` notice stays until you decide:
+  `Ctrl+S` twice keeps your version, `F5` twice loads the other one.
+
+### Unsaved texts
+
+Closing a tab or the window with unsaved changes needs a second confirmation. Until you save,
+copies of the texts are written a few seconds after you type. If the program or the computer
+crashes, they are opened again the next time you start it.
+
+## Keys
+
+| Key | Effect |
+| --- | --- |
+| `F10` | menu |
+| `Ctrl+N` | new text |
+| `Ctrl+O` / `Ctrl+Shift+O` / `Ctrl+R` | open file / folder / recent file |
+| `Ctrl+S` / `Ctrl+Shift+S` | save / save as |
+| `F5` | load the file again |
+| `Ctrl+W` or middle click | close tab |
+| `Ctrl+Q` | quit |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | next / previous tab, also `Ctrl+Page Down` / `Ctrl+Page Up` |
+| `Ctrl+E` | switch between preview and source |
+| `Ctrl+P` | split view on and off |
+| `Ctrl+B` | sidebar |
+| `Ctrl+D` | dark theme |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | zoom in / out / reset |
+| `Ctrl+F` / `Ctrl+H` / `Ctrl+Shift+F` | find / replace / find in folder |
+| `F3` / `Shift+F3` | next / previous match |
+| `Alt+Left` | back, after following a link (in the preview) |
+| `Ctrl+Z` / `Ctrl+Y` | undo / redo, also `Ctrl+Shift+Z` |
+| `Ctrl+X` / `Ctrl+C` / `Ctrl+V` / `Ctrl+A` | cut / copy / paste / select all |
+| `Tab` / `Shift+Tab` | indent / unindent (in the source) |
+
+Drag the edge of the sidebar or the line between the two views to resize them.
+
+## Where things are stored
+
+| | Linux | Windows |
+| --- | --- | --- |
+| Settings, recent files | `~/.local/state/tbd/state` | `%APPDATA%\tbd\state` |
+| Copies of unsaved texts | `~/.local/state/tbd/recovery` | `%APPDATA%\tbd\recovery` |
+
+If `XDG_STATE_HOME` is set, it takes the place of `~/.local/state`. The settings are the theme,
+the zoom, the sidebar and the widths; delete the file to reset them. The program itself makes no
+network connections.
+
+## Speed
+
+Measured with the release build on the developer's Linux computer; use `--timing` for your own.
+
+| File | First frame | Memory (PSS) | One keystroke |
+| --- | --- | --- | --- |
+| small | about 70 ms | 14 MB | 0.6 ms |
+| 1 MB | about 80 ms | 40 MB | 0.6 ms |
+| 10 MB | about 350 ms | 290 MB | 0.9 ms |
+
+The large files consist mostly of short list items, which is an unfavorable case. In split view,
+the preview of a text over 200 KB follows shortly after you stop typing.
+
+## Development
+
+| Crate | Content |
+| --- | --- |
+| `crates/tbd-syntax` | block parser without dependencies |
+| `crates/tbd-inline` | parser for emphasis, links and so on, ported from MarkText |
+| `crates/tbd-editor` | text, cursor, undo and search without a user interface |
+| `crates/tbd-app` | the program |
+
+```sh
+git submodule update --init          # MarkText, whose test data one of the tests needs
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo doc --workspace --no-deps --document-private-items --open
+```
+
+The reasons behind the architecture are in
+[docs/adr/0001-native-rust-text-first.md](docs/adr/0001-native-rust-text-first.md), known
+problems in [docs/known-issues.md](docs/known-issues.md).
+
+## License and thanks
+
+[MIT](LICENSE). The inline parser is a port from [MarkText](https://github.com/marktext/marktext)
+by Luo Ran and the MarkText contributors, also under the MIT license. This project is independent
+of MarkText. Windows, text and clipboard rest on [winit](https://github.com/rust-windowing/winit),
+[softbuffer](https://github.com/rust-windowing/softbuffer),
+[cosmic-text](https://github.com/pop-os/cosmic-text) and
+[arboard](https://github.com/1Password/arboard).
