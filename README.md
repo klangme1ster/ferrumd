@@ -29,6 +29,7 @@ The name joins *ferrum*, Latin for iron, which is what rusts, and *MD* for Markd
   expressions
 - **Your Markdown stays as you wrote it**: the program never reformats a file, and writes it only
   when you save
+- **Continues where you stopped**: the files of the last run are open again
 - **Copies of unsaved texts** that survive a crash
 - **Notices changes by other programs** and shows them at once
 - **Eleven themes**, light and dark, among them One, Ayu, Solarized and those of VS Code
@@ -163,6 +164,11 @@ any other text. Markdown is recognized while you type:
 `Tab` completes a name, the arrow keys select, `Enter` opens. *Open Recent* lists the last 30
 files; type any part of the path to narrow the list.
 
+Started without a file or folder, the program opens the files of the last run again, with the same
+tab in front. If you name files at the start, only those are open, and they are the ones it
+remembers next. If several windows are open, the one used last to open or save a file, or closed
+last, counts.
+
 The file tree shows folders and files ending in `.md`, `.markdown`, `.mdown`, `.mkd` or `.txt`.
 New files appear after a few seconds.
 
@@ -277,11 +283,11 @@ setting of your system decides at the start which of them is shown.
 
 | | Linux | Windows | macOS |
 | --- | --- | --- | --- |
-| Settings, recent files | `~/.local/state/ferrumd/state` | `%APPDATA%\ferrumd\state` | `~/Library/Application Support/ferrumd/state` |
+| Settings, open and recent files | `~/.local/state/ferrumd/state` | `%APPDATA%\ferrumd\state` | `~/Library/Application Support/ferrumd/state` |
 | Copies of unsaved texts | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` | `~/Library/Application Support/ferrumd/recovery` |
 
 If `XDG_STATE_HOME` is set, it takes the place of `~/.local/state` on Linux. The settings are the themes,
-the text sizes, the font, the sidebar and the widths; delete the file to reset them. The program itself makes no
+the text sizes, the font, the sidebar and the widths; delete the file to reset them and to forget the files. The program itself makes no
 network connections.
 
 ## Speed

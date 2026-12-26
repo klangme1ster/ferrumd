@@ -33,6 +33,7 @@ Der Name verbindet *ferrum*, lateinisch für Eisen, das ja rostet, mit *MD* für
   regulären Ausdrücken
 - **Dein Markdown bleibt, wie du es geschrieben hast**: Das Programm formatiert keine Datei um
   und schreibt sie nur, wenn du speicherst
+- **Macht dort weiter, wo du aufgehört hast**: Die Dateien vom letzten Mal sind wieder geöffnet
 - **Kopien ungespeicherter Texte**, die einen Absturz überstehen
 - **Bemerkt Änderungen durch andere Programme** und zeigt sie sofort
 - **Elf Designs**, helle und dunkle, darunter One, Ayu, Solarized und die von VS Code
@@ -176,6 +177,11 @@ denselben Dialog: Tippe einen Pfad oder wähle aus der Liste. `Tab` ergänzt ein
 Pfeiltasten wählen aus, `Enter` öffnet. *Open Recent* zeigt die letzten 30 Dateien; tippe einen
 beliebigen Teil des Pfads, um die Liste einzugrenzen.
 
+Ohne Datei oder Ordner gestartet, öffnet das Programm wieder die Dateien vom letzten Mal, mit
+demselben Tab im Vordergrund. Nennst du beim Start Dateien, sind nur diese geöffnet, und sie sind es
+dann auch, die es sich für das nächste Mal merkt. Bei mehreren Fenstern zählt das, in dem zuletzt
+eine Datei geöffnet oder gespeichert oder das zuletzt geschlossen wurde.
+
 Der Dateibaum zeigt Ordner und Dateien mit den Endungen `.md`, `.markdown`, `.mdown`, `.mkd` und
 `.txt`. Neue Dateien erscheinen nach wenigen Sekunden.
 
@@ -293,11 +299,12 @@ gewechselt hast, entscheidet beim Start die Einstellung deines Systems, welches 
 
 | | Linux | Windows | macOS |
 | --- | --- | --- | --- |
-| Einstellungen, zuletzt benutzte Dateien | `~/.local/state/ferrumd/state` | `%APPDATA%\ferrumd\state` | `~/Library/Application Support/ferrumd/state` |
+| Einstellungen, offene und zuletzt benutzte Dateien | `~/.local/state/ferrumd/state` | `%APPDATA%\ferrumd\state` | `~/Library/Application Support/ferrumd/state` |
 | Kopien ungespeicherter Texte | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` | `~/Library/Application Support/ferrumd/recovery` |
 
 Ist `XDG_STATE_HOME` gesetzt, tritt es unter Linux an die Stelle von `~/.local/state`. Zu den Einstellungen
-gehören Designs, Schriftgrößen, Schriftart, Seitenleiste und Breiten; lösche die Datei, um sie zurückzusetzen. Das
+gehören Designs, Schriftgrößen, Schriftart, Seitenleiste und Breiten; lösche die Datei, um sie zurückzusetzen und
+die gemerkten Dateien zu vergessen. Das
 Programm selbst baut keine Netzwerkverbindungen auf.
 
 ## Geschwindigkeit

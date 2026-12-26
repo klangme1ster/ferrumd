@@ -342,6 +342,7 @@ impl App {
                 let open: Vec<_> = self
                     .tabs
                     .iter()
+                    .filter(|t| !t.waiting)
                     .filter_map(|t| Some((t.place.as_ref()?, t.editor.text())))
                     .collect();
                 let results = folder::search(self.sidebar.root(), &search, |path| {

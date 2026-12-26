@@ -4,7 +4,7 @@ FerruMD is a light-footed viewer and editor for Markdown. The menu **☰** (`F10
 
 - **Read first, write anywhere.** A file opens formatted, and the keys scroll. Click into the text to edit it right there; `Esc` returns to reading.
 - **Markdown stays visible where you work.** Markers such as `**` appear when the cursor reaches them. For the whole source, choose **Source** or **Split** in the top right corner.
-- **Your file belongs to you.** It is written only when you save, and never reformatted. Unsaved texts survive a crash.
+- **Your file belongs to you.** It is written only when you save, and never reformatted. Unsaved texts survive a crash, and the files of the last run are open again at the next start.
 - **Quiet.** No connections to the internet, and nothing to do for your computer while you do nothing.
 
 ## Keys

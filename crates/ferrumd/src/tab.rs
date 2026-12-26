@@ -70,6 +70,8 @@ pub struct Tab {
     pub welcome: bool,
     /// The help of the program, which has no file and cannot be changed.
     pub help: bool,
+    /// The file was open in the last run and is only read when the tab is shown.
+    pub waiting: bool,
     /// Another program changed or removed the file and this text does not reflect it.
     pub foreign: Option<Foreign>,
 }
@@ -102,6 +104,7 @@ impl Tab {
             },
             welcome: false,
             help: false,
+            waiting: false,
             foreign: None,
         };
         if let Some(file) = file {
@@ -125,10 +128,22 @@ impl Tab {
         tab
     }
 
+    /// A tab for a file that is read when it is first shown. `place` is its identity.
+    pub fn waiting(id: u64, place: PathBuf) -> Tab {
+        let mut tab = Tab::new(id, None, Loaded::default());
+        tab.view.set_folder(place.parent());
+        tab.file = Some(place.clone());
+        tab.place = Some(place);
+        tab.waiting = true;
+        tab
+    }
+
     /// Why the text cannot be changed, if it is read-only.
     pub fn read_only_reason(&self) -> &'static str {
         if self.help {
             "The help cannot be changed"
+        } else if self.waiting {
+            "The file could not be read"
         } else {
             "Not valid UTF-8: read-only"
         }
@@ -154,6 +169,7 @@ impl Tab {
         self.view_revision = 0;
         self.view_mark = None;
         self.foreign = None;
+        self.waiting = false;
         self.source.reset();
     }
 

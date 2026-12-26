@@ -282,6 +282,7 @@ pub fn run(
     {
         let copies = path.with_file_name("recovery");
         app.restore_memory(path);
+        app.reopen();
         app.recover(copies);
     }
     let ran = events.run_app(&mut app);
@@ -467,7 +468,59 @@ impl App {
         }
     }
 
-    /// Writes the settings and recent files.
+    /// Opens the files of the last run again, unless the command line names what to open. Only the
+    /// shown one is read now, so that many files do not slow down the start.
+    fn reopen(&mut self) {
+        if !self.args.files.is_empty() || self.args.folder.is_some() {
+            return;
+        }
+        let mut files = std::mem::take(&mut self.memory.open);
+        files.retain(|file| file.is_file());
+        if files.is_empty() {
+            return;
+        }
+        let shown = files
+            .iter()
+            .position(|file| Some(file) == self.memory.shown.as_ref())
+            .unwrap_or(0);
+        let folder = self.memory.folder.clone().filter(|folder| folder.is_dir());
+        if let Some(folder) = folder.or_else(|| files[shown].parent().map(Into::into)) {
+            self.sidebar.set_root(folder);
+        }
+        self.tabs.clear();
+        for file in files {
+            self.tabs.push(Tab::waiting(self.next_id, file));
+            self.next_id += 1;
+        }
+        self.active = shown;
+        self.activate(shown);
+    }
+
+    /// Reads the file of the shown tab if it still waits for that.
+    fn read_waiting(&mut self) {
+        let tab = &mut self.tabs[self.active];
+        if !tab.waiting {
+            return;
+        }
+        match load(tab.file.as_ref()) {
+            Ok(loaded) => {
+                let (gone, read_only) = (loaded.stamp.is_none(), loaded.read_only);
+                tab.take(loaded);
+                if gone {
+                    self.say("That file does not exist any more");
+                } else if read_only {
+                    self.say(self.tab().read_only_reason());
+                }
+            }
+            Err(message) => {
+                // An empty text must not be saved over a file that could not be read.
+                tab.disk.read_only = true;
+                self.say(message);
+            }
+        }
+    }
+
+    /// Writes the settings, the open and the recent files.
     fn store_memory(&mut self) {
         let Some(path) = &self.memory_path else {
             return;
@@ -480,6 +533,13 @@ impl App {
         self.memory.files = Some(self.sidebar.panel != Panel::Outline);
         self.memory.outline = Some(self.sidebar.outline);
         self.memory.lists = Some(self.sidebar.share);
+        let on_disk = |tab: &Tab| {
+            let known = tab.waiting || tab.disk.stamp.is_some();
+            tab.place.clone().filter(|_| known)
+        };
+        self.memory.open = self.tabs.iter().filter_map(on_disk).collect();
+        self.memory.shown = on_disk(self.tab());
+        self.memory.folder = Some(self.sidebar.root().to_path_buf());
         // Forgetting the history is no reason to disturb anyone.
         let _ = self.memory.save(path);
     }
@@ -1046,6 +1106,7 @@ impl App {
             self.active = index;
             self.confirm = None;
         }
+        self.read_waiting();
         self.drag = Drag::None;
         self.preview_due = None;
         let (theme, mode) = (self.theme(), self.mode);
@@ -1121,7 +1182,7 @@ impl App {
     /// Writes the shown text to its file, or asks for a name.
     fn save(&mut self, previous: Option<Confirm>) {
         let tab = &mut self.tabs[self.active];
-        if tab.help {
+        if tab.help || tab.waiting {
             return self.say(self.tab().read_only_reason());
         }
         let Some(path) = tab.file.clone() else {

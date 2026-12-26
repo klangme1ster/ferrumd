@@ -1,4 +1,4 @@
-//! What is remembered between runs: recently opened files and the window settings.
+//! What is remembered between runs: open and recently opened files and the window settings.
 //!
 //! The file holds one `key value` line per entry. Unknown and damaged lines are ignored.
 
@@ -16,6 +16,11 @@ pub const RECENT_LIMIT: usize = 30;
 pub struct State {
     /// Newest first.
     pub recent: Vec<PathBuf>,
+    /// The files that were open, in the order of their tabs, and the one that was shown.
+    pub open: Vec<PathBuf>,
+    pub shown: Option<PathBuf>,
+    /// The folder of the sidebar.
+    pub folder: Option<PathBuf>,
     /// Whether the user chose light or dark; without a choice the system decides.
     pub dark: Option<bool>,
     pub light_theme: Option<&'static Theme>,
@@ -68,6 +73,9 @@ impl State {
                 "recent" if state.recent.len() < RECENT_LIMIT => {
                     state.recent.push(PathBuf::from(value));
                 }
+                "open" => state.open.push(PathBuf::from(value)),
+                "shown" => state.shown = Some(PathBuf::from(value)),
+                "folder" => state.folder = Some(PathBuf::from(value)),
                 "dark" => state.dark = value.parse().ok(),
                 "light_theme" => state.light_theme = Theme::find(value).filter(|t| !t.dark),
                 "dark_theme" => state.dark_theme = Theme::find(value).filter(|t| t.dark),
@@ -95,10 +103,14 @@ impl State {
             out.push_str(&value);
             out.push('\n');
         };
-        for path in &self.recent {
+        let recent = self.recent.iter().map(|path| ("recent", path));
+        let open = self.open.iter().map(|path| ("open", path));
+        let shown = self.shown.iter().map(|path| ("shown", path));
+        let folder = self.folder.iter().map(|path| ("folder", path));
+        for (key, path) in recent.chain(open).chain(shown).chain(folder) {
             // A name that does not fit on a line is not remembered.
             if let Some(path) = path.to_str().filter(|p| !p.contains(['\n', '\r'])) {
-                line("recent", path.to_owned());
+                line(key, path.to_owned());
             }
         }
         if let Some(dark) = self.dark {
@@ -175,6 +187,9 @@ mod tests {
             dark_theme: Theme::find("Ayu Mirage"),
             split: Some(0.3),
             outline: Some(false),
+            open: vec!["/c.md".into(), "/a b.md".into()],
+            shown: Some("/a b.md".into()),
+            folder: Some("/some folder".into()),
             code_font: Some("DejaVu Sans Mono".to_owned()),
             ..State::default()
         };

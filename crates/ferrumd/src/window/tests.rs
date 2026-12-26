@@ -1454,3 +1454,59 @@ fn the_help_opens_once_formatted_and_cannot_be_changed() {
     app.command(Command::Help, None);
     assert_eq!((app.tabs.len(), app.active), (2, 1));
 }
+
+#[test]
+fn the_files_of_the_last_run_are_open_again() {
+    let (mut app, first) = app("session", b"first\n");
+    let file = |name: &str| first.with_file_name(name);
+    let store = file("state");
+    let _ = fs::remove_file(&store);
+    for name in ["b.md", "c.md", "gone.md"] {
+        fs::write(file(name), name).expect("write");
+    }
+    app.restore_memory(store.clone());
+    for name in ["b.md", "c.md", "gone.md"] {
+        assert!(app.open_file(file(name)));
+    }
+    app.new_tab();
+    app.activate(1);
+    app.store_memory();
+    fs::remove_file(file("gone.md")).expect("remove");
+
+    let start = |files: Vec<PathBuf>| {
+        let args = Args {
+            files,
+            ..app.args.clone()
+        };
+        let loaded = load(args.files.first()).expect("load");
+        let mut next = App::new(Instant::now(), args, loaded, FontSystem::new());
+        next.restore_memory(store.clone());
+        next.reopen();
+        next
+    };
+    let mut next = start(Vec::new());
+    let names: Vec<String> = next.tabs.iter().map(Tab::name).collect();
+    assert_eq!((names.join(" "), next.active), ("a.md b.md c.md".into(), 1));
+    assert_eq!(next.tab().editor.text(), "b.md");
+    // The others are read when they are shown, without a change to undo.
+    assert!(next.tabs[0].waiting && next.tabs[0].editor.text().is_empty());
+    next.store_memory();
+    assert_eq!(State::load(&store).open.len(), 3);
+    next.activate(0);
+    assert_eq!(next.tab().editor.text(), "first\n");
+    assert!(!next.tab().waiting && next.message.is_none());
+    next.edit(Editor::undo);
+    assert_eq!(next.tab().editor.text(), "first\n");
+    draw(&mut next);
+    // One that has become unreadable is never overwritten.
+    fs::remove_file(file("c.md")).expect("remove");
+    fs::create_dir_all(file("c.md")).expect("folder");
+    next.activate(2);
+    next.edit(|e| e.type_text("x"));
+    assert_eq!((next.tab().editor.text(), next.tab().waiting), ("", true));
+    next.save(None);
+    assert!(next.status_text().contains("could not be read"));
+    // A file on the command line is what the user wants to see now.
+    assert_eq!(start(vec![first.clone()]).tabs.len(), 1);
+    let _ = fs::remove_dir(file("c.md"));
+}
