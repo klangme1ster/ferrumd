@@ -3,7 +3,10 @@
 //! The text is kept byte for byte as it was loaded; only what the user changes is changed.
 
 mod markdown;
+mod search;
 mod text;
+
+pub use search::Search;
 
 use std::ops::Range;
 use std::time::{Duration, Instant};
@@ -413,6 +416,13 @@ impl Editor {
                 edit.after = (start, end);
             }
         }
+    }
+
+    /// Replaces a range as one undo step, byte for byte as given.
+    pub fn replace(&mut self, range: Range<usize>, insert: &str) {
+        let (start, end) = (self.snap(range.start), self.snap(range.end));
+        let cursor = start + insert.len();
+        self.apply(start..end.max(start), insert, cursor, Kind::Other);
     }
 
     pub fn undo(&mut self) {
