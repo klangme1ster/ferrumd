@@ -27,7 +27,8 @@ Rechner in Ruhe, wenn du nichts tust.
   und schreibt sie nur, wenn du speicherst
 - **Kopien ungespeicherter Texte**, die einen Absturz überstehen
 - **Bemerkt Änderungen durch andere Programme** und zeigt sie sofort
-- Helles und dunkles Design, Zoom
+- **Elf Designs**, helle und dunkle, darunter One, Ayu, Solarized und die von VS Code
+- Zoom
 
 Die Vorschau versteht GitHub Flavored Markdown (Tabellen, Aufgabenlisten, Durchstreichung,
 einfache Webadressen) und dazu Fußnoten, Hinweiskästen wie `> [!TIP]`, `==Hervorhebungen==` und
@@ -85,6 +86,7 @@ zwischen **Preview** (Vorschau), **Split** (geteilt) und **Source** (Quelltext) 
 | `--split` | mit Quelltext und Vorschau nebeneinander starten |
 | `--sidebar` | mit Seitenleiste starten (gilt von selbst bei einem Ordner) |
 | `--dark` | mit dunklem Design starten |
+| `--theme NAME` | mit diesem Design aus dem Menü starten, zum Beispiel `"One Dark"` |
 | `--size WxH` | Größe von Fenster oder Bild in Pixeln, sonst 1000x800 |
 | `--screenshot OUT.ppm` | das Fenster als Bild speichern, ohne es zu öffnen |
 | `--timing` | Zeit bis zum ersten Bild und Speicherbedarf ausgeben, dann beenden |
@@ -188,7 +190,7 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 | `Strg+E` | zwischen Vorschau und Quelltext wechseln |
 | `Strg+P` | geteilte Ansicht ein und aus |
 | `Strg+J` | Seitenleiste |
-| `Strg+D` | dunkles Design |
+| `Strg+D` | zwischen hellem und dunklem Design wechseln |
 | `Strg++` / `Strg+-` / `Strg+0` | größer / kleiner / Normalgröße |
 | `Strg+F` / `Strg+H` / `Strg+Umschalt+F` | suchen / ersetzen / im Ordner suchen |
 | `F3` / `Umschalt+F3` | nächster / voriger Treffer |
@@ -204,6 +206,12 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 Die Breiten änderst du, indem du den Rand der Seitenleiste oder die Linie zwischen den beiden
 Ansichten ziehst.
 
+### Designs
+
+Das Menü **Theme** bietet fünf helle und sechs dunkle Designs. Das Programm merkt sich je eines;
+`Strg+D` wechselt zwischen den beiden. Solange du nicht selbst von Hell nach Dunkel oder zurück
+gewechselt hast, entscheidet beim Start die Einstellung deines Systems, welches erscheint.
+
 ## Wo was gespeichert wird
 
 | | Linux | Windows |
@@ -212,7 +220,7 @@ Ansichten ziehst.
 | Kopien ungespeicherter Texte | `~/.local/state/tbd/recovery` | `%APPDATA%\tbd\recovery` |
 
 Ist `XDG_STATE_HOME` gesetzt, tritt es an die Stelle von `~/.local/state`. Zu den Einstellungen
-gehören Design, Zoom, Seitenleiste und Breiten; lösche die Datei, um sie zurückzusetzen. Das
+gehören Designs, Zoom, Seitenleiste und Breiten; lösche die Datei, um sie zurückzusetzen. Das
 Programm selbst baut keine Netzwerkverbindungen auf.
 
 ## Geschwindigkeit
@@ -250,6 +258,10 @@ Die Gründe für den Aufbau stehen in
 Probleme in [docs/known-issues.md](docs/known-issues.md) (beides auf Englisch).
 
 ## Lizenz und Dank
+
+Die Designs One, Ayu, Solarized und Light/Dark Modern folgen den Originalen von GitHub, Ike Ku,
+Ethan Schoonover und Microsoft; deren Lizenzen stehen in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 [MIT](LICENSE). Der Inline-Parser ist eine Portierung aus
 [MarkText](https://github.com/marktext/marktext) von Luo Ran und den MarkText-Mitwirkenden,

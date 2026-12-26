@@ -16,6 +16,7 @@ mod sidebar;
 mod source_view;
 mod state;
 mod tab;
+mod theme;
 mod view;
 mod window;
 
@@ -31,6 +32,7 @@ use cosmic_text::FontSystem;
 
 use crate::canvas::Canvas;
 use crate::file::Loaded;
+use crate::theme::{THEMES, Theme};
 
 /// The help text. README.md and README.de.md describe the same options and keys.
 const USAGE: &str = "\
@@ -43,6 +45,7 @@ Options:
   --split                start with source and formatted view side by side
   --sidebar              start with the sidebar (implied by a folder)
   --dark                 start with the dark theme
+  --theme NAME           start with this theme of the menu, for example 'One Dark'
   --timing               print the time to the first frame and the memory use, then exit
   --screenshot OUT.ppm   render the window to an image without opening it
   --size WxH             window or image size in pixels (default 1000x800)
@@ -51,7 +54,7 @@ Options:
 Keys: F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+R open recent; Ctrl+N new;
 Ctrl+S save; Ctrl+Shift+S save as; F5 reload; Ctrl+W close tab; Ctrl+Q quit; Ctrl+Tab and
 Ctrl+Shift+Tab next and previous tab; Ctrl+E preview/source; Ctrl+P split view; Ctrl+J sidebar;
-Ctrl +/-/0 zoom; Ctrl+D dark theme; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
+Ctrl +/-/0 zoom; Ctrl+D dark mode; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
 Ctrl+Shift+F find in all files of the folder; in the find bar Alt+C case, Alt+W whole word,
 Alt+R regular expression, Ctrl+Enter replace all.
 Preview: arrows, Page Up/Down, Space, Home, End scroll; Alt+Left back. A click into the text
@@ -73,6 +76,8 @@ pub struct Args {
     pub split: bool,
     pub sidebar: bool,
     pub dark: bool,
+    /// Goes before `dark`.
+    pub theme: Option<&'static Theme>,
     pub timing: bool,
     pub screenshot: Option<PathBuf>,
     /// Width and height in pixels.
@@ -88,6 +93,7 @@ fn parse_args(mut input: impl Iterator<Item = OsString>) -> Result<Option<Args>,
         split: false,
         sidebar: false,
         dark: false,
+        theme: None,
         timing: false,
         screenshot: None,
         size: (1000, 800),
@@ -99,6 +105,14 @@ fn parse_args(mut input: impl Iterator<Item = OsString>) -> Result<Option<Args>,
             Some("--split") => args.split = true,
             Some("--sidebar") => args.sidebar = true,
             Some("--dark") => args.dark = true,
+            Some("--theme") => {
+                let name = input.next().ok_or("--theme needs a name")?;
+                let theme = name.to_str().and_then(Theme::find);
+                args.theme = Some(theme.ok_or_else(|| {
+                    let names = THEMES.map(|theme| theme.name).join(", ");
+                    format!("--theme needs one of: {names}")
+                })?);
+            }
             Some("--timing") => args.timing = true,
             Some("--screenshot") => {
                 let path = input.next().ok_or("--screenshot needs a path")?;
@@ -213,9 +227,13 @@ mod tests {
             (args.size, args.screenshot),
             ((300, 200), Some("out.ppm".into()))
         );
+        let named = parse("--theme DARK").expect("valid").expect("no help");
+        assert_eq!(named.theme.map(|theme| theme.name), Some("Dark"));
         assert!(parse("a.md --help").expect("valid").is_none());
         for wrong in [
             "--nonsense",
+            "--theme",
+            "--theme nonsense",
             "--size",
             "--size 0x5",
             "--size 9000x5",

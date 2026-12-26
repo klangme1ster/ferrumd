@@ -7,7 +7,7 @@
 use cosmic_text::Buffer;
 
 use crate::canvas::Canvas;
-use crate::view::Theme;
+use crate::theme::Theme;
 
 /// Where a byte of a line is on screen, relative to the start of the line.
 pub struct Spot {

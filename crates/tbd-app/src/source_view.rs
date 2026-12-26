@@ -14,7 +14,8 @@ use crate::canvas::Canvas;
 use crate::content::Role;
 use crate::highlight::{self, Ink, LineKind};
 use crate::scroll::{self, MARGIN, offset_at, spot};
-use crate::view::{Theme, color, metrics, paint_buffer};
+use crate::theme::Theme;
+use crate::view::{color, metrics, paint_buffer};
 
 /// Widest text column in logical pixels.
 const COLUMN_WIDTH: f32 = 900.0;
@@ -581,7 +582,7 @@ fn paint_range(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::view::LIGHT;
+    use crate::theme::LIGHT;
 
     fn setup(text: &str) -> (FontSystem, Editor, SourceView) {
         let mut editor = Editor::new(text.to_owned());

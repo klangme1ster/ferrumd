@@ -40,6 +40,7 @@ use crate::recovery::Recovery;
 use crate::sidebar::{Panel, Sidebar};
 use crate::state::{self, State};
 use crate::tab::{Mode, Tab, identity};
+use crate::theme::{DARK, LIGHT, Theme};
 use crate::{Args, load};
 
 use self::dialog::{Dialog, Purpose};
@@ -124,7 +125,9 @@ pub enum Command {
     Sidebar,
     Files,
     Outline,
+    /// Switches between the light and the dark theme.
     Theme,
+    UseTheme(&'static Theme),
     ZoomIn,
     ZoomOut,
     ZoomReset,
@@ -143,6 +146,12 @@ pub enum Input {
 enum Pane {
     Source,
     View,
+}
+
+/// Puts `theme` in the place of the light or the dark one of `themes`.
+fn pair(theme: &'static Theme, mut themes: [&'static Theme; 2]) -> [&'static Theme; 2] {
+    themes[usize::from(theme.dark)] = theme;
+    themes
 }
 
 /// The window and the memory that is shown in it.
@@ -189,7 +198,10 @@ pub struct App {
     /// When to look at the shown file and at the file tree again.
     watch_due: Instant,
     tree_due: Instant,
+    /// Whether the dark one of `themes` is shown.
     dark: bool,
+    /// The light and the dark theme between which `toggle_theme` switches.
+    themes: [&'static Theme; 2],
     /// What can be clicked in the last frame.
     hits: Hits,
     /// Shaped texts of the frame around the document.
@@ -300,7 +312,10 @@ impl App {
             copy_due: None,
             watch_due: Instant::now(),
             tree_due: Instant::now(),
-            dark: args.dark,
+            dark: args.theme.map_or(args.dark, |theme| theme.dark),
+            themes: args
+                .theme
+                .map_or([&LIGHT, &DARK], |theme| pair(theme, [&LIGHT, &DARK])),
             hits: Hits::default(),
             labels: Labels::default(),
             message: None,
@@ -360,7 +375,14 @@ impl App {
     fn restore_memory(&mut self, path: PathBuf) {
         let memory = State::load(&path);
         self.memory_path = Some(path);
-        self.dark |= memory.dark == Some(true);
+        for theme in [memory.light_theme, memory.dark_theme] {
+            self.themes = theme.map_or(self.themes, |theme| pair(theme, self.themes));
+        }
+        if let Some(theme) = self.args.theme {
+            self.themes = pair(theme, self.themes);
+        } else {
+            self.dark |= memory.dark == Some(true);
+        }
         if let Some(sidebar) = memory.sidebar {
             self.sidebar.visible |= sidebar;
         }
@@ -368,8 +390,7 @@ impl App {
         self.split = memory.split.unwrap_or(self.split);
         self.zoom = memory.zoom.unwrap_or(self.zoom);
         self.memory = memory;
-        let dark = self.dark;
-        self.tab_mut().view.set_dark(dark);
+        self.apply_theme();
         for tab in self.tabs.iter().filter(|t| t.disk.stamp.is_some()) {
             if let Some(place) = &tab.place {
                 self.memory.remember(place.clone());
@@ -599,7 +620,7 @@ impl App {
             .with_title(self.title.clone())
             .with_inner_size(PhysicalSize::new(self.args.size.0, self.args.size.1));
         let window = Rc::new(events.create_window(attributes)?);
-        let chosen = self.memory.dark.is_some();
+        let chosen = self.memory.dark.is_some() || self.args.theme.is_some();
         if !chosen && window.theme() == Some(SystemTheme::Dark) && !self.dark {
             self.toggle_theme();
         }
@@ -776,6 +797,7 @@ impl App {
         if self.dark {
             checked.push(Command::Theme);
         }
+        checked.push(Command::UseTheme(self.theme()));
         checked
     }
 
@@ -888,9 +910,9 @@ impl App {
         }
         self.drag = Drag::None;
         self.preview_due = None;
-        let (dark, mode) = (self.dark, self.mode);
+        let (theme, mode) = (self.theme(), self.mode);
         let tab = self.tab_mut();
-        tab.view.set_dark(dark);
+        tab.view.set_theme(theme);
         tab.source.restyle();
         if mode != Mode::Source {
             tab.refresh_view();
@@ -1155,10 +1177,36 @@ impl App {
     /// Switches between light and dark. Other tabs follow when they are shown.
     fn toggle_theme(&mut self) {
         self.dark = !self.dark;
-        let dark = self.dark;
+        self.apply_theme();
+    }
+
+    /// The colors in use.
+    fn theme(&self) -> &'static Theme {
+        self.themes[usize::from(self.dark)]
+    }
+
+    /// Shows the current tab in the chosen theme.
+    fn apply_theme(&mut self) {
+        let theme = self.theme();
         let tab = self.tab_mut();
-        tab.view.set_dark(dark);
+        tab.view.set_theme(theme);
         tab.source.restyle();
+    }
+
+    /// Shows and remembers a theme the user picked. As long as it does not go against the
+    /// system's light or dark setting, that setting stays in charge.
+    fn use_theme(&mut self, theme: &'static Theme) {
+        if theme.dark != self.dark {
+            self.dark = theme.dark;
+            self.memory.dark = Some(theme.dark);
+        }
+        self.themes = pair(theme, self.themes);
+        if theme.dark {
+            self.memory.dark_theme = Some(theme);
+        } else {
+            self.memory.light_theme = Some(theme);
+        }
+        self.apply_theme();
     }
 
     /// Whether keys like Ctrl+C and Ctrl+A act on the formatted text.
@@ -1830,6 +1878,7 @@ impl App {
                 self.toggle_theme();
                 self.memory.dark = Some(self.dark);
             }
+            Command::UseTheme(theme) => self.use_theme(theme),
             Command::OpenRecent => self.open_dialog(Purpose::Recent),
             Command::ZoomIn => self.set_zoom(self.zoom * 1.1),
             Command::ZoomOut => self.set_zoom(self.zoom / 1.1),

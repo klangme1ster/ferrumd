@@ -6,6 +6,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::theme::Theme;
+
 /// Files that are remembered.
 pub const RECENT_LIMIT: usize = 30;
 
@@ -14,8 +16,10 @@ pub const RECENT_LIMIT: usize = 30;
 pub struct State {
     /// Newest first.
     pub recent: Vec<PathBuf>,
-    /// The theme the user chose; without a choice the system decides.
+    /// Whether the user chose light or dark; without a choice the system decides.
     pub dark: Option<bool>,
+    pub light_theme: Option<&'static Theme>,
+    pub dark_theme: Option<&'static Theme>,
     pub sidebar: Option<bool>,
     pub sidebar_width: Option<f32>,
     /// Share of the source pane in split mode.
@@ -54,6 +58,8 @@ impl State {
                     state.recent.push(PathBuf::from(value));
                 }
                 "dark" => state.dark = value.parse().ok(),
+                "light_theme" => state.light_theme = Theme::find(value).filter(|t| !t.dark),
+                "dark_theme" => state.dark_theme = Theme::find(value).filter(|t| t.dark),
                 "sidebar" => state.sidebar = value.parse().ok(),
                 "sidebar_width" => state.sidebar_width = number(value, 140.0, 600.0),
                 "split" => state.split = number(value, 0.15, 0.85),
@@ -81,6 +87,14 @@ impl State {
         }
         if let Some(dark) = self.dark {
             line("dark", dark.to_string());
+        }
+        for (key, theme) in [
+            ("light_theme", self.light_theme),
+            ("dark_theme", self.dark_theme),
+        ] {
+            if let Some(theme) = theme {
+                line(key, theme.name.to_owned());
+            }
         }
         if let Some(sidebar) = self.sidebar {
             line("sidebar", sidebar.to_string());
@@ -130,6 +144,8 @@ mod tests {
         let path = folder.join("tbd/state");
         let mut state = State {
             dark: Some(true),
+            light_theme: Theme::find("One Light"),
+            dark_theme: Theme::find("Ayu Mirage"),
             split: Some(0.3),
             ..State::default()
         };
@@ -144,6 +160,10 @@ mod tests {
         assert_eq!(State::load(&path), state);
         let damaged = State::parse("zoom 99\nsplit x\nnonsense\nsidebar true");
         assert_eq!(damaged.sidebar, Some(true));
+        // A file of an older version knows only light and dark.
+        let old = State::parse("dark true\nlight_theme Dark\ndark_theme gone");
+        assert_eq!(old.dark, Some(true));
+        assert_eq!((old.light_theme, old.dark_theme), (None, None));
         assert_eq!((damaged.zoom, damaged.split), (None, None));
     }
 }

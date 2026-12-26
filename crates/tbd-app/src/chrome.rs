@@ -10,7 +10,8 @@ use crate::canvas::{Canvas, Rect};
 use crate::folder::Row;
 use crate::sidebar::{Panel, Sidebar};
 use crate::tab::{Mode, Tab};
-use crate::view::{Theme, color, paint_buffer};
+use crate::theme::Theme;
+use crate::view::{color, paint_buffer};
 use crate::window::{Command, Input, Toggle};
 
 /// Height of the tab bar and of each row of the find bar, in logical pixels.

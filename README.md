@@ -24,7 +24,8 @@ a fraction of a second, needs little memory and is idle when you are.
   when you save
 - **Copies of unsaved texts** that survive a crash
 - **Notices changes by other programs** and shows them at once
-- Light and dark theme, zoom
+- **Eleven themes**, light and dark, among them One, Ayu, Solarized and those of VS Code
+- Zoom
 
 The preview understands GitHub Flavored Markdown (tables, task lists, strikethrough, bare links)
 as well as footnotes, alerts such as `> [!TIP]`, `==highlights==` and front matter.
@@ -80,6 +81,7 @@ between **Preview**, **Split** and **Source** is in the top right corner.
 | `--split` | start with source and preview side by side |
 | `--sidebar` | start with the sidebar (implied by a folder) |
 | `--dark` | start with the dark theme |
+| `--theme NAME` | start with this theme of the menu, for example `"One Dark"` |
 | `--size WxH` | window or image size in pixels, 1000x800 by default |
 | `--screenshot OUT.ppm` | render the window to an image without opening it |
 | `--timing` | print the time to the first frame and the memory use, then exit |
@@ -178,7 +180,7 @@ crashes, they are opened again the next time you start it.
 | `Ctrl+E` | switch between preview and source |
 | `Ctrl+P` | split view on and off |
 | `Ctrl+J` | sidebar |
-| `Ctrl+D` | dark theme |
+| `Ctrl+D` | switch between the light and the dark theme |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | zoom in / out / reset |
 | `Ctrl+F` / `Ctrl+H` / `Ctrl+Shift+F` | find / replace / find in folder |
 | `F3` / `Shift+F3` | next / previous match |
@@ -193,6 +195,12 @@ crashes, they are opened again the next time you start it.
 
 Drag the edge of the sidebar or the line between the two views to resize them.
 
+### Themes
+
+The menu **Theme** offers five light and six dark themes. The program remembers one of each kind;
+`Ctrl+D` switches between the two. Until you switch from light to dark or back yourself, the
+setting of your system decides at the start which of them is shown.
+
 ## Where things are stored
 
 | | Linux | Windows |
@@ -200,7 +208,7 @@ Drag the edge of the sidebar or the line between the two views to resize them.
 | Settings, recent files | `~/.local/state/tbd/state` | `%APPDATA%\tbd\state` |
 | Copies of unsaved texts | `~/.local/state/tbd/recovery` | `%APPDATA%\tbd\recovery` |
 
-If `XDG_STATE_HOME` is set, it takes the place of `~/.local/state`. The settings are the theme,
+If `XDG_STATE_HOME` is set, it takes the place of `~/.local/state`. The settings are the themes,
 the zoom, the sidebar and the widths; delete the file to reset them. The program itself makes no
 network connections.
 
@@ -238,6 +246,9 @@ The reasons behind the architecture are in
 problems in [docs/known-issues.md](docs/known-issues.md).
 
 ## License and thanks
+
+The themes One, Ayu, Solarized and Light/Dark Modern follow the originals by GitHub, Ike Ku, Ethan
+Schoonover and Microsoft; [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) has their licenses.
 
 [MIT](LICENSE). The inline parser is a port from [MarkText](https://github.com/marktext/marktext)
 by Luo Ran and the MarkText contributors, also under the MIT license. This project is independent

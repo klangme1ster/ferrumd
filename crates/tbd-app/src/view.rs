@@ -9,11 +9,12 @@ use cosmic_text::{
     SwashContent, Weight,
 };
 use tbd_editor::Search;
-use tbd_syntax::{Alert, Align};
+use tbd_syntax::Align;
 
 use crate::canvas::Canvas;
 use crate::content::{Document, Item, ItemKind, Role, Span, Style, Text};
 use crate::scroll::{self, MARGIN, Spot, offset_at, spot};
+use crate::theme::{LIGHT, Theme};
 
 /// Widest text column in logical pixels.
 const COLUMN_WIDTH: f32 = 820.0;
@@ -21,50 +22,6 @@ const COLUMN_WIDTH: f32 = 820.0;
 const BODY_SIZE: f32 = 16.0;
 /// Shaped items kept on each side of the viewport.
 const CACHE_MARGIN: usize = 100;
-
-/// Colors as `0x00RRGGBB`.
-pub struct Theme {
-    pub background: u32,
-    pub text: u32,
-    /// Less important text and markers.
-    pub muted: u32,
-    pub link: u32,
-    /// Background of code, bars and the sidebar.
-    pub panel: u32,
-    /// Background of highlighted text and search matches.
-    pub mark: u32,
-    /// Rules, borders and scrollbars.
-    pub line: u32,
-    pub selection: u32,
-    /// Code in the source.
-    pub code: u32,
-}
-
-/// The default theme.
-pub const LIGHT: Theme = Theme {
-    background: 0x00ff_ffff,
-    text: 0x0030_3133,
-    muted: 0x0080_8589,
-    link: 0x0021_7a5b,
-    panel: 0x00f3_f4f5,
-    mark: 0x00ff_ec8b,
-    line: 0x00d8_dbde,
-    selection: 0x00b4_d5fe,
-    code: 0x008a_4b08,
-};
-
-/// Chosen by the system or the user.
-pub const DARK: Theme = Theme {
-    background: 0x001e_1f22,
-    text: 0x00d4_d6d9,
-    muted: 0x008b_9096,
-    link: 0x006c_c9a7,
-    panel: 0x002b_2d31,
-    mark: 0x0066_5a1e,
-    line: 0x0044_474c,
-    selection: 0x0026_4f78,
-    code: 0x00d7_a65f,
-};
 
 /// Converts a theme color for the text renderer.
 pub(crate) fn color(value: u32) -> cosmic_text::Color {
@@ -175,7 +132,7 @@ pub struct View {
     /// position to an item keeps the text still when estimated heights are corrected.
     top: usize,
     offset: f32,
-    pub dark: bool,
+    theme: &'static Theme,
 }
 
 impl View {
@@ -196,7 +153,7 @@ impl View {
             scale: 1.0,
             top: 0,
             offset: 0.0,
-            dark: false,
+            theme: &LIGHT,
         }
     }
 
@@ -208,10 +165,10 @@ impl View {
     /// Shows new content, keeping the position (for reloading the same file).
     pub fn set_document(&mut self, document: Document) {
         let top = self.top.min(document.items.len().saturating_sub(1));
-        let (width, height, scale, dark, offset) =
-            (self.width, self.height, self.scale, self.dark, self.offset);
+        let (width, height, scale, theme, offset) =
+            (self.width, self.height, self.scale, self.theme, self.offset);
         *self = View::new(document);
-        (self.dark, self.top, self.offset) = (dark, top, offset);
+        (self.theme, self.top, self.offset) = (theme, top, offset);
         self.resize(width, height, scale);
     }
 
@@ -760,13 +717,13 @@ impl View {
 
     /// The colors in use, also for the other parts of the window.
     pub fn theme(&self) -> &'static Theme {
-        if self.dark { &DARK } else { &LIGHT }
+        self.theme
     }
 
     /// Chooses the theme.
-    pub fn set_dark(&mut self, dark: bool) {
-        if self.dark != dark {
-            self.dark = dark;
+    pub fn set_theme(&mut self, theme: &'static Theme) {
+        if self.theme != theme {
+            self.theme = theme;
             // Text colors are baked into the shaped buffers.
             self.cache.clear();
         }
@@ -1219,14 +1176,7 @@ impl Painter<'_> {
         let body = shaped.height - item.gap * s;
 
         for bar in &item.bars {
-            let color = match bar.alert {
-                None => theme.line,
-                Some(Alert::Note) => 0x0031_6dca,
-                Some(Alert::Tip) => 0x0034_7d39,
-                Some(Alert::Important) => 0x0082_56d0,
-                Some(Alert::Warning) => 0x00ae_7c14,
-                Some(Alert::Caution) => 0x00c9_3c37,
-            };
+            let color = bar.alert.map_or(theme.line, |alert| theme.alert(alert));
             // A bar that starts here does not reach into the space above.
             let from = if bar.first { top } else { y };
             canvas.rect(

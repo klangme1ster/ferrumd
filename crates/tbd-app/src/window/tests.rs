@@ -16,6 +16,7 @@ fn app(name: &str, content: &[u8]) -> (App, PathBuf) {
         sidebar: false,
         edit: true,
         dark: false,
+        theme: None,
         timing: false,
         screenshot: None,
         size: (800, 600),
@@ -531,6 +532,7 @@ fn unsaved_texts_come_back_after_an_unexpected_end() {
         sidebar: false,
         edit: false,
         dark: false,
+        theme: None,
         timing: false,
         screenshot: None,
         size: (800, 600),
@@ -684,10 +686,10 @@ fn shortcuts_change_what_is_shown() {
 
     let dark = app.dark;
     ctrl(&mut app, "d");
-    assert_eq!((app.dark, app.tab().view.dark), (!dark, !dark));
+    assert_eq!((app.dark, app.tab().view.theme().dark), (!dark, !dark));
     // The other tab follows when it is shown.
     app.activate(1);
-    assert_eq!(app.tab().view.dark, !dark);
+    assert_eq!(app.tab().view.theme().dark, !dark);
 
     let sidebar = app.sidebar.visible;
     ctrl(&mut app, "j");
@@ -1217,4 +1219,56 @@ fn writing_time() {
         run("moving", &mut |app| named(app, NamedKey::ArrowDown));
         run("enter", &mut |app| named(app, NamedKey::Enter));
     }
+}
+
+#[test]
+fn a_chosen_theme_is_used_for_its_side_and_remembered() {
+    let (mut app, path) = app("themes", b"text\n");
+    let state = path.with_file_name("state");
+    app.restore_memory(state.clone());
+    let named = |name| Theme::find(name).expect("theme");
+    // The same side: the system goes on deciding between light and dark.
+    app.command(Command::UseTheme(named("One Light")), None);
+    assert_eq!((app.theme().name, app.memory.dark), ("One Light", None));
+    app.command(Command::UseTheme(named("Ayu Mirage")), None);
+    assert_eq!(app.tab().view.theme().name, "Ayu Mirage");
+    assert_eq!(app.memory.dark, Some(true));
+    let checked = app.checked();
+    assert!(checked.contains(&Command::Theme));
+    assert!(checked.contains(&Command::UseTheme(named("Ayu Mirage"))));
+    app.command(Command::Theme, None);
+    assert_eq!(app.tab().view.theme().name, "One Light");
+    app.command(Command::Theme, None);
+    app.store_memory();
+
+    let start = |theme| {
+        let args = Args {
+            theme,
+            ..app.args.clone()
+        };
+        let loaded = load(args.files.first()).expect("load");
+        let mut next = App::new(Instant::now(), args, loaded, FontSystem::new());
+        next.restore_memory(state.clone());
+        next
+    };
+    let next = start(None);
+    assert_eq!(next.tab().view.theme().name, "Ayu Mirage");
+    // The command line goes first, also against the remembered dark mode.
+    let mut next = start(Some(named("Solarized Light")));
+    assert_eq!(next.tab().view.theme().name, "Solarized Light");
+    next.command(Command::Theme, None);
+    assert_eq!(next.tab().view.theme().name, "Ayu Mirage");
+}
+
+#[test]
+fn the_menu_offers_every_theme() {
+    let offered: Vec<&Theme> = MENUS
+        .iter()
+        .flat_map(|(_, entries)| entries.iter().flatten())
+        .filter_map(|(_, _, command)| match command {
+            Command::UseTheme(theme) => Some(*theme),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(offered, crate::theme::THEMES);
 }

@@ -4,13 +4,19 @@ use super::Command;
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
 use crate::compose::Format;
+use crate::theme::{self, Theme};
 
 /// Name, shortcut and command; `None` is a separator.
 type Entry = Option<(&'static str, &'static str, Command)>;
 
+/// The entry that shows a theme.
+const fn choose(theme: &'static Theme) -> Entry {
+    Some((theme.name, "", Command::UseTheme(theme)))
+}
+
 /// All menus from top to bottom. The shortcuts are only shown here; `App::shortcut` and the key
 /// handlers implement them.
-pub const MENUS: [(&str, &[Entry]); 4] = [
+pub const MENUS: [(&str, &[Entry]); 5] = [
     (
         "File",
         &[
@@ -66,10 +72,28 @@ pub const MENUS: [(&str, &[Entry]); 4] = [
             Some(("Files", "", Command::Files)),
             Some(("Outline", "", Command::Outline)),
             None,
-            Some(("Dark Theme", "Ctrl+D", Command::Theme)),
             Some(("Zoom In", "Ctrl++", Command::ZoomIn)),
             Some(("Zoom Out", "Ctrl+-", Command::ZoomOut)),
             Some(("Actual Size", "Ctrl+0", Command::ZoomReset)),
+        ],
+    ),
+    (
+        "Theme",
+        &[
+            Some(("Dark Mode", "Ctrl+D", Command::Theme)),
+            None,
+            choose(&theme::LIGHT),
+            choose(&theme::AYU_LIGHT),
+            choose(&theme::LIGHT_MODERN),
+            choose(&theme::ONE_LIGHT),
+            choose(&theme::SOLARIZED_LIGHT),
+            None,
+            choose(&theme::DARK),
+            choose(&theme::AYU_DARK),
+            choose(&theme::AYU_MIRAGE),
+            choose(&theme::DARK_MODERN),
+            choose(&theme::ONE_DARK),
+            choose(&theme::SOLARIZED_DARK),
         ],
     ),
 ];
