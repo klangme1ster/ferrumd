@@ -25,8 +25,10 @@ jobs:
         run: cargo build --release
       # Nobody of the project has a Mac: start the packaged program and keep pictures of it.
       - if: runner.os == 'macOS'
+        run: tools/mac_app.sh out
+      - if: runner.os == 'macOS'
+        timeout-minutes: 5
         run: |
-          tools/mac_app.sh out
           app=out/FerruMD.app/Contents/MacOS/ferrumd
           lipo -info "$app"
           "$app" --screenshot out/preview.ppm README.md
@@ -38,8 +40,10 @@ jobs:
           sleep 5
           pgrep -x ferrumd
           screencapture -x out/screen.png || true
-          osascript -e 'quit app "FerruMD"' || true
-          sleep 2
+          # May wait for a permission that nobody can give.
+          osascript -e 'quit app "FerruMD"' & quitting=$!
+          sleep 10
+          kill "$quitting" || true
           ls -la "$HOME/Library/Application Support/ferrumd"
           tar czf ferrumd-macos.tar.gz -C out .
       - if: runner.os == 'macOS'
