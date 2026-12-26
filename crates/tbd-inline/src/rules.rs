@@ -3,12 +3,17 @@
 
 use std::sync::LazyLock;
 
+/// Expression for the characters a backslash can escape.
 pub const ASCII_PUNCTUATION: &str = r##"[!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~]"##;
+/// Expression for references such as `&amp;`.
 pub const CHARACTER_REFERENCE: &str = r#"&(?:#[0-9]{1,7}|#x[0-9a-f]{1,6}|[A-Z][A-Z0-9]*);"#;
 
+/// A pattern that is tried at the cursor.
 #[derive(Debug)]
 pub enum Rule {
+    /// An expression that matches in linear time.
     Plain(regex::Regex),
+    /// An expression with look-around or back references.
     Fancy(fancy_regex::Regex),
     /// A function that gives the same groups as the regular expression it replaces.
     Function(fn(&str) -> Option<Groups>),
@@ -18,6 +23,7 @@ pub enum Rule {
 pub type Groups = Vec<Option<(usize, usize)>>;
 
 impl Rule {
+    /// Whether the rule applies at the start of `s`.
     pub fn is_match(&self, s: &str) -> bool {
         match self {
             Self::Plain(r) => r.is_match(s),
@@ -26,6 +32,7 @@ impl Rule {
         }
     }
 
+    /// The groups of the match at the start of `s`.
     pub fn captures(&self, s: &str) -> Option<Groups> {
         match self {
             Self::Plain(r) => r.captures(s).map(|caps| {
@@ -43,6 +50,7 @@ impl Rule {
     }
 }
 
+/// Defines a rule for the `regex` crate, which takes linear time.
 macro_rules! define_plain_rule {
     ($name:ident, $pattern:expr) => {
         pub static $name: LazyLock<Rule> = LazyLock::new(|| match regex::Regex::new($pattern) {
@@ -52,6 +60,8 @@ macro_rules! define_plain_rule {
     };
 }
 
+/// Defines a rule that needs look-around or back references. These can backtrack: check new ones
+/// with the example `lex_time`.
 macro_rules! define_fancy_rule {
     ($name:ident, $pattern:expr) => {
         pub static $name: LazyLock<Rule> =
@@ -129,6 +139,7 @@ define_fancy_rule!(
 /// seconds on a long paragraph with many unclosed `==`.
 pub static MARK: LazyLock<Rule> = LazyLock::new(|| Rule::Function(mark));
 
+/// See [`MARK`].
 fn mark(src: &str) -> Option<Groups> {
     let content = src.strip_prefix("==")?;
     if content.starts_with(char::is_whitespace) {
@@ -161,6 +172,7 @@ fn mark(src: &str) -> Option<Groups> {
 }
 define_fancy_rule!(FOOTNOTE_IDENTIFIER, r#"^(\[\^)([^^\[\]\s]+)(?<!\\)\]"#);
 
+/// Inserted and deleted text in CriticMarkup-like braces.
 pub static INLINE_DIFF: LazyLock<[Rule; 4]> = LazyLock::new(|| {
     [
         match fancy_regex::Regex::new(r#"^(?:(\{\+)(?!\s*\+\})([^\n]+?)\+\})"#) {
@@ -182,6 +194,7 @@ pub static INLINE_DIFF: LazyLock<[Rule; 4]> = LazyLock::new(|| {
     ]
 });
 
+/// A tag, comment, processing instruction, declaration or CDATA section.
 pub static RAW_HTML_TOKEN: LazyLock<Rule> = LazyLock::new(|| {
     let html_space = r#"[ \t]*(?:(?:\r\n?|\n)[ \t]*)?"#;
     let html_tag_name = r#"[A-Za-z][A-Za-z0-9-]*"#;
@@ -202,6 +215,7 @@ pub static RAW_HTML_TOKEN: LazyLock<Rule> = LazyLock::new(|| {
     }
 });
 
+/// All rules by the names upstream gives them.
 pub fn inline_rules() -> Vec<(&'static str, &'static Rule)> {
     vec![
         ("tail_header", &TAIL_HEADER),

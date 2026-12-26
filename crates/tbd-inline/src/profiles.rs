@@ -1,5 +1,6 @@
 // Ported from marktext/marktext@a520bef packages/muya/src/inline/parser/profiles.ts (MIT).
 
+/// The kind of block a text comes from, which decides what its start may mean.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InlineProfile {
     Paragraph,
@@ -11,6 +12,7 @@ pub enum InlineProfile {
 }
 
 impl InlineProfile {
+    /// The name upstream uses.
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Paragraph => "paragraph",
@@ -23,21 +25,26 @@ impl InlineProfile {
     }
 }
 
+/// What can be at the start of a block.
 pub struct BlockProfile {
+    /// Names of the rules that are tried, in this order.
     pub prefix_rules: &'static [&'static str],
     pub reference_definitions: bool,
 }
 
+/// For blocks whose text still includes their markers.
 const PREFIXES: BlockProfile = BlockProfile {
     prefix_rules: &["header", "hr", "code_fence", "multiple_math"],
     reference_definitions: true,
 };
 
+/// For texts without markers.
 const INLINE: BlockProfile = BlockProfile {
     prefix_rules: &[],
     reference_definitions: false,
 };
 
+/// What can be at the start of this kind of block.
 pub fn block_profile(p: InlineProfile) -> BlockProfile {
     match p {
         InlineProfile::Paragraph => PREFIXES,
@@ -49,6 +56,7 @@ pub fn block_profile(p: InlineProfile) -> BlockProfile {
     }
 }
 
+/// The kind of block for a name used by upstream.
 pub fn profile_for_block(block_name: &str) -> InlineProfile {
     match block_name {
         "paragraph.content" => InlineProfile::Paragraph,

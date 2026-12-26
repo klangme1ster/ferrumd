@@ -31,6 +31,7 @@ use cosmic_text::FontSystem;
 use crate::canvas::Canvas;
 use crate::file::Loaded;
 
+/// The help text. README.md and README.de.md describe the same options and keys.
 const USAGE: &str = "\
 Usage: tbd-app [OPTIONS] [FILE...] [FOLDER]
 
@@ -58,8 +59,10 @@ Source: Ctrl+Z/Ctrl+Y undo and redo; Ctrl+X/C/V clipboard; Tab/Shift+Tab indent.
 Both: drag selects, double click selects a word; Ctrl+A all. Click follows links in the view;
 middle click closes a tab.";
 
+/// The start screen when no file is given.
 const WELCOME: &str = "# tbd viewer\n\nStart with a file: `tbd-app notes.md`\n";
 
+/// The command line.
 #[derive(Clone)]
 pub struct Args {
     pub files: Vec<PathBuf>,
@@ -70,6 +73,7 @@ pub struct Args {
     pub dark: bool,
     pub timing: bool,
     pub screenshot: Option<PathBuf>,
+    /// Width and height in pixels.
     pub size: (u32, u32),
 }
 
@@ -134,6 +138,7 @@ pub fn load(path: Option<&PathBuf>) -> Result<Loaded, String> {
     }
 }
 
+/// Draws one frame into an image file, for tests and documentation.
 fn screenshot(args: Args, loaded: Loaded, out: &PathBuf) -> Result<(), Box<dyn Error>> {
     let (width, height) = (args.size.0 as usize, args.size.1 as usize);
     let mut pixels = vec![0; width * height];
@@ -148,6 +153,7 @@ fn screenshot(args: Args, loaded: Loaded, out: &PathBuf) -> Result<(), Box<dyn E
     Ok(())
 }
 
+/// Loads the first file and opens the window or writes the screenshot.
 fn run(started: Instant, args: Args) -> Result<(), Box<dyn Error>> {
     // Scanning the system fonts is the slowest part of the start; do it on the side.
     let fonts = args

@@ -13,6 +13,7 @@ use crate::tab::{Foreign, Mode, Tab};
 const COPY_DELAY: Duration = Duration::from_secs(2);
 /// Writing a large copy takes longer, so it happens less often.
 const LARGE_COPY_DELAY: Duration = Duration::from_secs(10);
+/// Bytes from which a text counts as large.
 const LARGE_TEXT: usize = 1_000_000;
 /// How often the shown file is looked at.
 const WATCH_INTERVAL: Duration = Duration::from_secs(1);

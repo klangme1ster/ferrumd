@@ -14,6 +14,7 @@ use crate::scan::delimiters::DelimiterSpan;
 use crate::scan::raw_html::HtmlTagScanner;
 use crate::scan::source_window::SourceWindow;
 
+/// Emphasis spans by the absolute offset of their opening marker.
 pub type DelimiterSpans = Arc<HashMap<usize, DelimiterSpan>>;
 
 /// Deferred inline content of an image description or an HTML element.
@@ -23,6 +24,7 @@ pub type DelimiterSpans = Arc<HashMap<usize, DelimiterSpan>>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InlineContent {
     pub source: String,
+    /// Absolute offset of `source`.
     pub position: usize,
     pub token_start: usize,
     /// `true` for an `html_tag` token (children are set), `false` for images (`attrs.alt` is set).
@@ -78,10 +80,14 @@ impl<'r> LexContext<'r> {
     }
 }
 
+/// How a frame, the inline content of one element, is parsed.
 pub struct ParseFrameOptions {
     pub profile: InlineProfile,
+    /// Absolute offset of the source.
     pub pos: usize,
+    /// Not inside a link; addresses are only recognized here.
     pub top: bool,
+    /// Emphasis the parent has found already.
     pub delimiter_spans: Option<DelimiterSpans>,
     /// `None` means "same as `top`" (upstream default).
     pub allow_autolinks: Option<bool>,
@@ -100,8 +106,11 @@ pub type ParseFrameFn = for<'s, 'c, 'r> fn(
 pub struct LexState<'s, 'c, 'r> {
     pub parse_frame: ParseFrameFn,
     pub context: &'c mut LexContext<'r>,
+    /// The whole source of this frame.
     pub window: SourceWindow<'s>,
+    /// What is left to read.
     pub src: &'s str,
+    /// Absolute offset of `src`.
     pub pos: usize,
     pub pending: String,
     pub pending_start_pos: usize,
@@ -114,6 +123,7 @@ pub struct LexState<'s, 'c, 'r> {
 }
 
 impl<'s, 'c, 'r> LexState<'s, 'c, 'r> {
+    /// Starts at the beginning of `src`.
     pub fn new(
         parse_frame: ParseFrameFn,
         context: &'c mut LexContext<'r>,

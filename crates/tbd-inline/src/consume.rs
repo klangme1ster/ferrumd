@@ -13,6 +13,7 @@ use crate::scan::match_at::Match;
 use crate::scan::prefix::{BeginRuleKind, PrefixMatch};
 use crate::scan::raw_html::{HtmlKind, HtmlMatch};
 
+/// Turns the plain text collected so far into a token.
 pub fn push_pending(state: &mut LexState) {
     if state.pending.is_empty() {
         return;
@@ -42,6 +43,7 @@ pub fn push_pending(state: &mut LexState) {
     state.pending.clear();
 }
 
+/// A marker at the start of a block, such as the `#` of a heading.
 pub fn consume_prefix(state: &mut LexState, m: &PrefixMatch) {
     match m {
         PrefixMatch::Begin {
@@ -118,6 +120,7 @@ pub fn consume_prefix(state: &mut LexState, m: &PrefixMatch) {
     }
 }
 
+/// Math between `\(` and `\)` or `\[` and `\]`.
 pub fn consume_backslash_math(state: &mut LexState, m: &Match) {
     push_pending(state);
     let src = state.src;
@@ -140,6 +143,7 @@ pub fn consume_backslash_math(state: &mut LexState, m: &Match) {
     state.advance(len);
 }
 
+/// A backslash that escapes the next character.
 pub fn consume_backlash(state: &mut LexState, m: &Match) {
     push_pending(state);
     let src = state.src;
@@ -161,6 +165,7 @@ pub fn consume_backlash(state: &mut LexState, m: &Match) {
     state.advance(len);
 }
 
+/// Emphasis, strong emphasis or deleted text, with its content.
 pub fn consume_delimiter_span(state: &mut LexState, span: &DelimiterSpan) {
     let length = span.end - span.start;
     if !state.src.is_char_boundary(length) {
@@ -235,6 +240,7 @@ pub fn consume_delimiter_span(state: &mut LexState, span: &DelimiterSpan) {
     state.advance(length);
 }
 
+/// Math, a highlight, a diff or an emoji.
 pub fn consume_chunk(state: &mut LexState, rule: ChunkRule, m: &Match) {
     push_pending(state);
     let src = state.src;
@@ -309,6 +315,7 @@ pub fn consume_chunk(state: &mut LexState, rule: ChunkRule, m: &Match) {
     state.advance(len);
 }
 
+/// Superscript or subscript.
 pub fn consume_super_sub_script(state: &mut LexState, m: &Match) {
     push_pending(state);
     let src = state.src;
@@ -329,6 +336,7 @@ pub fn consume_super_sub_script(state: &mut LexState, m: &Match) {
     state.advance(len);
 }
 
+/// A reference to a footnote.
 pub fn consume_footnote(state: &mut LexState, m: &Match) {
     push_pending(state);
     let src = state.src;
@@ -349,6 +357,7 @@ pub fn consume_footnote(state: &mut LexState, m: &Match) {
     state.advance(len);
 }
 
+/// An image; its description is parsed later.
 pub fn consume_image(state: &mut LexState, m: &BracketMatch) {
     push_pending(state);
     let raw = m.raw.clone();
@@ -424,6 +433,7 @@ pub fn consume_image(state: &mut LexState, m: &BracketMatch) {
     state.advance(raw.len());
 }
 
+/// A link with its text.
 pub fn consume_link(state: &mut LexState, m: &BracketMatch) {
     let children = (state.parse_frame)(
         &m.description,
@@ -486,6 +496,7 @@ pub fn consume_link(state: &mut LexState, m: &BracketMatch) {
     state.advance(raw.len());
 }
 
+/// A link or image, inline or with a definition.
 pub fn consume_bracket(state: &mut LexState, m: &BracketMatch) {
     if matches!(m.kind, BracketKind::Image | BracketKind::ReferenceImage) {
         consume_image(state, m);
@@ -494,6 +505,7 @@ pub fn consume_bracket(state: &mut LexState, m: &BracketMatch) {
     }
 }
 
+/// A character reference such as `&amp;`.
 pub fn consume_html_escape(state: &mut LexState, raw: &str, content: &str) {
     push_pending(state);
     let len = raw.len();
@@ -510,6 +522,7 @@ pub fn consume_html_escape(state: &mut LexState, raw: &str, content: &str) {
     state.advance(len);
 }
 
+/// A bare web or mail address.
 pub fn consume_auto_link_extension(state: &mut LexState, m: &Match) {
     push_pending(state);
     let src = state.src;
@@ -542,6 +555,7 @@ pub fn consume_auto_link_extension(state: &mut LexState, m: &Match) {
     state.advance(len);
 }
 
+/// An address in angle brackets.
 pub fn consume_auto_link(state: &mut LexState, m: &Match) {
     push_pending(state);
     let src = state.src;
@@ -565,6 +579,7 @@ pub fn consume_auto_link(state: &mut LexState, m: &Match) {
     state.advance(len);
 }
 
+/// An HTML tag, with its content if it is closed; the content is parsed later.
 pub fn consume_html_tag(state: &mut LexState, html: &HtmlMatch) {
     push_pending(state);
     let raw = html.raw.clone();
@@ -610,6 +625,7 @@ pub fn consume_html_tag(state: &mut LexState, html: &HtmlMatch) {
     state.advance(len);
 }
 
+/// A line break that is shown as a space.
 pub fn consume_soft_line_break(state: &mut LexState, m: &Match) {
     push_pending(state);
     let src = state.src;
@@ -630,6 +646,7 @@ pub fn consume_soft_line_break(state: &mut LexState, m: &Match) {
     state.advance(len);
 }
 
+/// A line break that is kept.
 pub fn consume_hard_line_break(state: &mut LexState, m: &Match) {
     push_pending(state);
     let src = state.src;
@@ -654,6 +671,7 @@ pub fn consume_hard_line_break(state: &mut LexState, m: &Match) {
     state.advance(len);
 }
 
+/// The closing `#` characters of a heading.
 pub fn consume_tail_header(state: &mut LexState, m: &Match) {
     push_pending(state);
     let src = state.src;
@@ -672,6 +690,7 @@ pub fn consume_tail_header(state: &mut LexState, m: &Match) {
     state.advance(len);
 }
 
+/// A code span, or backticks without a partner as text.
 pub fn consume_backtick_run(state: &mut LexState, m: &CodeSpanMatch) {
     if !m.closed {
         if state.pending.is_empty() {

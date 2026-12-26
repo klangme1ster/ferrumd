@@ -1,14 +1,23 @@
 // Ported from marktext/marktext@a520bef packages/muya/src/inline/parser/features.ts (MIT).
 
+/// The syntax extensions that are switched on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InlineFeatures {
+    /// Emphasis next to Chinese, Japanese and Korean characters without spaces.
     pub cjk_emphasis: bool,
+    /// `^a^` and `~a~`.
     pub super_sub_script: bool,
+    /// `[^a]`.
     pub footnote: bool,
+    /// `$a$`.
     pub tex_math_dollars: bool,
+    /// The form GitHub knows: a dollar sign and a backtick on each side.
     pub tex_math_gfm: bool,
+    /// `\(a\)` and `\[a\]`.
     pub tex_math_single_backslash: bool,
+    /// `\\(a\\)` and `\\[a\\]`.
     pub tex_math_double_backslash: bool,
+    /// `==a==`.
     pub highlight_syntax: bool,
     pub inline_diff: bool,
 }
@@ -29,6 +38,7 @@ impl Default for InlineFeatures {
     }
 }
 
+/// Changes to the default features; `None` keeps the default.
 #[derive(Default)]
 pub struct InlineFeaturesOverride {
     pub cjk_emphasis: Option<bool>,
@@ -42,6 +52,7 @@ pub struct InlineFeaturesOverride {
     pub inline_diff: Option<bool>,
 }
 
+/// The default features with these changes.
 pub fn resolve_inline_features(o: &InlineFeaturesOverride) -> InlineFeatures {
     let mut f = InlineFeatures::default();
     if let Some(v) = o.cjk_emphasis {

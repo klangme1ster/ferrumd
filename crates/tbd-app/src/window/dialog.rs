@@ -12,6 +12,7 @@ use crate::file::{self, SaveError};
 use crate::sidebar::{self, Entry, Panel};
 use crate::tab::identity;
 
+/// What the chosen path is for.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Purpose {
     OpenFile,
@@ -21,6 +22,7 @@ pub enum Purpose {
     Recent,
 }
 
+/// The open dialog.
 pub struct Dialog {
     pub purpose: Purpose,
     pub input: Editor,
@@ -28,13 +30,16 @@ pub struct Dialog {
     base: PathBuf,
     /// The listed folder, whether hidden entries are included, and its content.
     listed: Option<(PathBuf, bool, Vec<Entry>)>,
+    /// The rows of the list.
     pub shown: Vec<Entry>,
     pub selected: Option<usize>,
     /// The files offered for `Purpose::Recent`.
     recent: Vec<PathBuf>,
     /// First visible row.
     first: usize,
+    /// Visible rows, as of the last frame.
     rows: usize,
+    /// Why the last request did not work.
     pub message: Option<String>,
     /// An existing file that a second request overwrites.
     overwrite: Option<PathBuf>,
@@ -46,6 +51,7 @@ fn readable(path: &Path) -> String {
     text.strip_prefix(r"\\?\").unwrap_or(&text).to_owned()
 }
 
+/// A folder as text that a name can be typed behind.
 fn with_separator(folder: &Path) -> String {
     let mut text = readable(folder);
     if !text.ends_with(is_separator) {
@@ -55,6 +61,7 @@ fn with_separator(folder: &Path) -> String {
 }
 
 impl Dialog {
+    /// A dialog that offers `files` instead of a folder.
     pub fn recent(files: Vec<PathBuf>) -> Dialog {
         let mut dialog = Dialog::new(Purpose::Recent, PathBuf::from("."));
         dialog.recent = files;
@@ -62,6 +69,7 @@ impl Dialog {
         dialog
     }
 
+    /// A dialog that starts in the folder `base`.
     pub fn new(purpose: Purpose, base: PathBuf) -> Dialog {
         let mut dialog = Dialog {
             purpose,
@@ -83,6 +91,7 @@ impl Dialog {
         dialog
     }
 
+    /// Replaces the text of the field and puts the cursor behind it.
     fn set_input(&mut self, text: &str) {
         self.input = Editor::new(text.to_owned());
         self.input.set_cursor(text.len(), false);
@@ -94,6 +103,7 @@ impl Dialog {
         self.resolve(self.input.text())
     }
 
+    /// See `path`.
     fn resolve(&self, typed: &str) -> PathBuf {
         let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
         match (typed.strip_prefix('~'), home) {
@@ -178,6 +188,7 @@ impl Dialog {
         self.overwrite = None;
     }
 
+    /// Moves the selection in the list and keeps it visible.
     pub fn select(&mut self, down: bool) {
         let Some(last) = self.shown.len().checked_sub(1) else {
             return;
@@ -194,6 +205,7 @@ impl Dialog {
             .max((next + 1).saturating_sub(self.rows));
     }
 
+    /// Scrolls the list without changing the selection.
     pub fn scroll(&mut self, rows: isize) {
         let limit = self.shown.len().saturating_sub(self.rows);
         self.first = self.first.saturating_add_signed(rows).min(limit);
@@ -255,6 +267,7 @@ impl Dialog {
         }
     }
 
+    /// Draws the dialog in the middle of the window.
     pub fn draw(&mut self, canvas: &mut Canvas, pen: &mut Pen, hits: &mut Hits, window: Rect) {
         let (theme, s) = (pen.theme, pen.scale);
         // Nothing behind the dialog can be clicked.
@@ -331,6 +344,7 @@ impl Dialog {
 }
 
 impl App {
+    /// Opens a dialog in the folder of the shown file, or that of the sidebar.
     pub(super) fn open_dialog(&mut self, purpose: Purpose) {
         let beside = self.tab().file.as_deref().and_then(Path::parent);
         let base = beside

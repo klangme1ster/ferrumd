@@ -16,8 +16,11 @@ pub struct Options {
     pub tables: bool,
     pub task_lists: bool,
     pub footnotes: bool,
+    /// Blocks between lines of `$$`.
     pub math: bool,
+    /// Metadata between `---`, `+++` or `;;;` at the start.
     pub front_matter: bool,
+    /// Quotes that start with a line like `[!NOTE]`.
     pub alerts: bool,
 }
 

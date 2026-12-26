@@ -10,7 +10,9 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+/// First line of every copy; the number is the version of the format.
 const HEADER: &str = "tbd-recovery 1";
+/// Name of the lock file in each folder.
 const LOCK: &str = "lock";
 
 /// An unsaved text as it was found.
@@ -25,6 +27,7 @@ pub struct Copy {
 }
 
 impl Copy {
+    /// Four lines about the text, then the text itself.
     fn serialize(&self) -> Vec<u8> {
         let stamp = self.stamp.map_or_else(|| "-".to_owned(), |s| s.to_string());
         let file = self
@@ -37,6 +40,7 @@ impl Copy {
         [head.as_bytes(), self.text.as_bytes()].concat()
     }
 
+    /// The reverse of `serialize`; `None` if the format is unknown.
     fn parse(content: &str) -> Option<Copy> {
         let mut parts = content.splitn(5, '\n');
         if parts.next()? != HEADER {
@@ -57,6 +61,7 @@ impl Copy {
 /// The copies an ended instance left behind. Keeps them locked until they are dropped.
 pub struct Orphan {
     folder: PathBuf,
+    /// Held so that no other instance recovers the same texts.
     lock: File,
     pub copies: Vec<Copy>,
 }
@@ -69,6 +74,7 @@ impl Orphan {
     }
 }
 
+/// The copies of this instance.
 pub struct Recovery {
     root: PathBuf,
     /// Own folder and lock, created with the first copy.
@@ -87,6 +93,7 @@ fn private(options: &mut OpenOptions) -> &mut OpenOptions {
     options
 }
 
+/// Creates a folder with its parents that only the user can enter.
 fn create_folder(path: &Path) -> io::Result<()> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
@@ -99,6 +106,7 @@ fn create_folder(path: &Path) -> io::Result<()> {
 }
 
 impl Recovery {
+    /// `root` holds one folder per running instance. Nothing is created before the first copy.
     pub fn new(root: PathBuf) -> Recovery {
         Recovery {
             root,
@@ -107,6 +115,7 @@ impl Recovery {
         }
     }
 
+    /// The folder of this instance, created and locked on the first call.
     fn folder(&mut self) -> io::Result<PathBuf> {
         if let Some((folder, _)) = &self.session {
             return Ok(folder.clone());
@@ -123,14 +132,17 @@ impl Recovery {
         Ok(folder)
     }
 
+    /// The text revision that was last copied for a tab.
     pub fn revision_of(&self, tab: u64) -> Option<u64> {
         self.written.get(&tab).copied()
     }
 
+    /// The tabs that have a copy.
     pub fn tabs(&self) -> impl Iterator<Item = u64> + '_ {
         self.written.keys().copied()
     }
 
+    /// Writes the copy of a tab. An older copy stays intact until the new one is complete.
     pub fn write(&mut self, tab: u64, revision: u64, copy: &Copy) -> io::Result<()> {
         let folder = self.folder()?;
         let (target, temporary) = (folder.join(format!("{tab}")), folder.join("new"));
@@ -144,6 +156,7 @@ impl Recovery {
         Ok(())
     }
 
+    /// Deletes the copy of a tab, after saving or closing it.
     pub fn remove(&mut self, tab: u64) {
         if self.written.remove(&tab).is_some()
             && let Some((folder, _)) = &self.session
@@ -161,6 +174,7 @@ impl Recovery {
         self.written.clear();
     }
 
+    /// Finds the copies of all instances that are no longer running.
     pub fn orphans(&self) -> Vec<Orphan> {
         let Ok(folders) = fs::read_dir(&self.root) else {
             return Vec::new();

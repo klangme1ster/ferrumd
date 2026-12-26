@@ -3,12 +3,14 @@
 use crate::scan::match_at::match_at;
 use std::collections::{HashMap, HashSet};
 
+/// Elements that have no closing tag.
 pub const VOID_HTML_TAGS: &[&str] = &[
     "area", "base", "basefont", "bgsound", "br", "col", "command", "embed", "frame", "hr", "image",
     "img", "input", "isindex", "keygen", "link", "menuitem", "meta", "nextid", "param", "source",
     "track", "wbr",
 ]; // Note: list written from memory, must be checked against html-tags package
 
+/// The kinds of raw HTML in CommonMark.
 #[derive(Debug, Clone, PartialEq)]
 pub enum HtmlKind {
     Tag,
@@ -20,6 +22,7 @@ pub enum HtmlKind {
 }
 
 impl HtmlKind {
+    /// The name upstream uses.
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Tag => "tag",
@@ -32,6 +35,7 @@ impl HtmlKind {
     }
 }
 
+/// A tag, with its content if there is a closing one.
 pub struct HtmlMatch {
     pub raw: String,
     pub tag: String,
@@ -41,12 +45,14 @@ pub struct HtmlMatch {
     pub content: Option<String>,
 }
 
+/// Where a closing tag is.
 #[derive(Debug, Clone, Copy)]
 struct HtmlClose {
     start: usize,
     end: usize,
 }
 
+/// The name of an opening or closing tag in lower case.
 fn tag_name(raw: &str) -> Option<String> {
     let bytes = raw.as_bytes();
     if bytes.len() < 2 || bytes[0] != b'<' {
@@ -69,6 +75,7 @@ fn tag_name(raw: &str) -> Option<String> {
     Some(raw[start..i].to_lowercase())
 }
 
+/// Finds tags and their partners.
 pub struct HtmlTagScanner<'a> {
     _source: &'a str,
     _protected_end: Box<dyn Fn(usize) -> usize + 'a>,
@@ -77,6 +84,7 @@ pub struct HtmlTagScanner<'a> {
 }
 
 impl<'a> HtmlTagScanner<'a> {
+    /// `protected_end` gives the end of elements whose tags do not count.
     pub fn new(source: &'a str, protected_end: Box<dyn Fn(usize) -> usize + 'a>) -> Self {
         Self {
             _source: source,
@@ -86,6 +94,7 @@ impl<'a> HtmlTagScanner<'a> {
         }
     }
 
+    /// The tag at `index`; a partner beyond `end` does not count.
     pub fn read(&mut self, index: usize, end: usize) -> Option<HtmlMatch> {
         let m = match_at(&crate::rules::RAW_HTML_TOKEN, self._source, index)?;
         let raw_len = m.len()?;
@@ -159,6 +168,7 @@ impl<'a> HtmlTagScanner<'a> {
         }
     }
 
+    /// Pairs all tags from `index` on in one pass.
     fn index_closers(&mut self, mut index: usize, end: usize) {
         let mut openers: HashMap<String, Vec<usize>> = HashMap::new();
         let src = self._source;

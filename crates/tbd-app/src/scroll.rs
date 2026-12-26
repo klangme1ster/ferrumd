@@ -9,6 +9,7 @@ use crate::view::Theme;
 
 /// Free space left and right of the text column, in logical pixels.
 pub const MARGIN: f32 = 32.0;
+/// Width of the area that reacts to the pointer, in logical pixels.
 const SCROLLBAR: f32 = 10.0;
 
 /// Left edge and width of a centered text column that is at most `limit` wide.

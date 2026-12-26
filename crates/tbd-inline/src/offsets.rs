@@ -1,6 +1,7 @@
 use std::fmt;
 use std::ops::Range;
 
+/// Why an offset could not be converted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OffsetError {
     OutOfBounds,
@@ -24,6 +25,7 @@ impl fmt::Display for OffsetError {
 
 impl std::error::Error for OffsetError {}
 
+/// Converts an offset counted in UTF-16 units to bytes.
 pub fn utf16_to_utf8(s: &str, off16: usize) -> Result<usize, OffsetError> {
     let mut current_off16 = 0;
     for (i, c) in s.char_indices() {
@@ -43,6 +45,7 @@ pub fn utf16_to_utf8(s: &str, off16: usize) -> Result<usize, OffsetError> {
     }
 }
 
+/// Converts an offset counted in bytes to UTF-16 units.
 pub fn utf8_to_utf16(s: &str, off8: usize) -> Result<usize, OffsetError> {
     let mut current_off16 = 0;
     for (i, c) in s.char_indices() {
@@ -61,6 +64,7 @@ pub fn utf8_to_utf16(s: &str, off8: usize) -> Result<usize, OffsetError> {
     }
 }
 
+/// Converts a range counted in UTF-16 units to bytes.
 pub fn range16_to_range8(s: &str, r: Range<usize>) -> Result<Range<usize>, OffsetError> {
     if r.start > r.end {
         return Err(OffsetError::InvalidRange);
@@ -70,6 +74,7 @@ pub fn range16_to_range8(s: &str, r: Range<usize>) -> Result<Range<usize>, Offse
     Ok(start..end)
 }
 
+/// Converts a range counted in bytes to UTF-16 units.
 pub fn range8_to_range16(s: &str, r: Range<usize>) -> Result<Range<usize>, OffsetError> {
     if r.start > r.end {
         return Err(OffsetError::InvalidRange);
@@ -79,12 +84,15 @@ pub fn range8_to_range16(s: &str, r: Range<usize>) -> Result<Range<usize>, Offse
     Ok(start..end)
 }
 
+/// Converts many offsets of one text without counting from its start each time.
 pub struct Utf16Index<'a> {
     s: &'a str,
+    /// Pairs of byte and UTF-16 offset.
     checkpoints: Vec<(usize, usize)>,
 }
 
 impl<'a> Utf16Index<'a> {
+    /// Notes the offsets of every 64th character.
     pub fn new(s: &'a str) -> Self {
         let mut checkpoints = Vec::new();
         checkpoints.push((0, 0));
@@ -100,6 +108,7 @@ impl<'a> Utf16Index<'a> {
         Self { s, checkpoints }
     }
 
+    /// Like the function of the same name.
     pub fn utf16_to_utf8(&self, off16: usize) -> Result<usize, OffsetError> {
         let idx = self.checkpoints.partition_point(|&(_, u16)| u16 <= off16);
         let (base_utf8, base_utf16) = if idx == 0 {
@@ -126,6 +135,7 @@ impl<'a> Utf16Index<'a> {
         }
     }
 
+    /// Like the function of the same name.
     pub fn utf8_to_utf16(&self, off8: usize) -> Result<usize, OffsetError> {
         let idx = self.checkpoints.partition_point(|&(u8, _)| u8 <= off8);
         let (base_utf8, base_utf16) = if idx == 0 {

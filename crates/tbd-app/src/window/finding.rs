@@ -14,6 +14,7 @@ use crate::tab::{Mode, identity};
 /// Matches that are remembered and highlighted; more are only counted.
 const MATCH_LIMIT: usize = 100_000;
 
+/// The options of a search.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Toggle {
     Case,
@@ -23,6 +24,7 @@ pub enum Toggle {
     Folder,
 }
 
+/// The state of the bar; matches in the source are kept in its `SourceView`.
 pub struct FindBar {
     pub open: bool,
     /// The second row with the replacement is shown.
@@ -34,10 +36,13 @@ pub struct FindBar {
     case_sensitive: bool,
     whole_word: bool,
     regex: bool,
+    /// Enter searches the folder instead of the shown file.
     pub folder: bool,
+    /// The number of matches, including those beyond `MATCH_LIMIT`.
     total: usize,
     /// Tab and text revision the matches belong to.
     searched: Option<(u64, u64)>,
+    /// What is wrong with the regular expression.
     error: Option<String>,
     /// Where a search started, so that it narrows while the pattern is typed.
     origin: usize,
@@ -64,6 +69,7 @@ impl Default for FindBar {
 }
 
 impl FindBar {
+    /// The compiled pattern; `None` if the field is empty.
     fn search(&self) -> Option<Result<Search, String>> {
         let pattern = self.find.text();
         (!pattern.is_empty())
@@ -80,6 +86,7 @@ impl FindBar {
         self.searched = None;
     }
 
+    /// The height of the bar in pixels, zero while it is closed.
     pub fn height(&self, scale: f32) -> f32 {
         let rows = if self.replacing { 2.0 } else { 1.0 };
         if self.open {
@@ -111,6 +118,8 @@ impl FindBar {
         }
     }
 
+    /// Draws the bar. `current` is the number of the selected match, `preview` tells that the
+    /// formatted text is searched.
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &self,
@@ -224,6 +233,7 @@ impl App {
         self.focus = Pane::Source;
     }
 
+    /// Opens the bar, with the selected text as the pattern.
     pub(super) fn open_find(&mut self, replacing: bool) {
         if replacing {
             self.go_to_source();
@@ -251,6 +261,7 @@ impl App {
         self.refresh_matches();
     }
 
+    /// Closes the bar and removes the highlights in all tabs.
     pub(super) fn close_find(&mut self) {
         self.finder.open = false;
         self.finder.focus = None;
@@ -302,6 +313,7 @@ impl App {
         }
     }
 
+    /// Switches an option and searches again.
     pub(super) fn toggle_option(&mut self, toggle: Toggle) {
         let bar = &mut self.finder;
         let option = match toggle {
@@ -314,6 +326,7 @@ impl App {
         self.pattern_changed();
     }
 
+    /// Opens the bar for a search through the folder.
     pub(super) fn open_folder_find(&mut self) {
         self.open_find(false);
         self.finder.folder = true;
@@ -363,6 +376,7 @@ impl App {
         }
     }
 
+    /// Selects a match in the source and scrolls to it.
     fn select_match(&mut self, found: Range<usize>) {
         self.sync();
         let tab = self.tab_mut();
@@ -437,6 +451,7 @@ impl App {
         self.find_step(true);
     }
 
+    /// Replaces all matches in the shown file as one step.
     pub(super) fn replace_all(&mut self) {
         self.go_to_source();
         if self.tab().disk.read_only {

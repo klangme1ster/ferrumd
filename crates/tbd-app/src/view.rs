@@ -15,24 +15,32 @@ use crate::canvas::Canvas;
 use crate::content::{Document, Item, ItemKind, Role, Span, Style};
 use crate::scroll::{self, MARGIN};
 
+/// Widest text column in logical pixels.
 const COLUMN_WIDTH: f32 = 820.0;
+/// Font size of ordinary text in logical pixels.
 const BODY_SIZE: f32 = 16.0;
 /// Shaped items kept on each side of the viewport.
 const CACHE_MARGIN: usize = 100;
 
+/// Colors as `0x00RRGGBB`.
 pub struct Theme {
     pub background: u32,
     pub text: u32,
+    /// Less important text and markers.
     pub muted: u32,
     pub link: u32,
+    /// Background of code, bars and the sidebar.
     pub panel: u32,
+    /// Background of highlighted text and search matches.
     pub mark: u32,
+    /// Rules, borders and scrollbars.
     pub line: u32,
     pub selection: u32,
     /// Code in the source.
     pub code: u32,
 }
 
+/// The default theme.
 pub const LIGHT: Theme = Theme {
     background: 0x00ff_ffff,
     text: 0x0030_3133,
@@ -45,6 +53,7 @@ pub const LIGHT: Theme = Theme {
     code: 0x008a_4b08,
 };
 
+/// Chosen by the system or the user.
 pub const DARK: Theme = Theme {
     background: 0x001e_1f22,
     text: 0x00d4_d6d9,
@@ -57,10 +66,12 @@ pub const DARK: Theme = Theme {
     code: 0x00d7_a65f,
 };
 
+/// Converts a theme color for the text renderer.
 pub(crate) fn color(value: u32) -> cosmic_text::Color {
     cosmic_text::Color::rgb((value >> 16) as u8, (value >> 8) as u8, value as u8)
 }
 
+/// Font size and line height for a kind of text.
 pub(crate) fn metrics(role: Role, scale: f32) -> Metrics {
     let (size, leading) = match role {
         Role::Body => (BODY_SIZE, 1.6),
@@ -73,6 +84,7 @@ pub(crate) fn metrics(role: Role, scale: f32) -> Metrics {
     Metrics::new(size * scale, (size * leading * scale).round())
 }
 
+/// Space above and below the text of a code panel; only its ends have any.
 fn code_padding(role: Role, scale: f32) -> (f32, f32) {
     let pad = |on: bool| if on { 8.0 * scale } else { 0.0 };
     match role {
@@ -90,6 +102,7 @@ pub struct Position {
     pub offset: usize,
 }
 
+/// A shaped text within an item: its only one, or a table cell.
 struct Part {
     buffer: Buffer,
     /// Offset from the left and top edge of the item's body.
@@ -114,6 +127,7 @@ impl Part {
             .collect()
     }
 
+    /// Bytes of text in the part.
     fn length(&self) -> usize {
         let lines = self.buffer.lines.iter();
         lines
@@ -123,11 +137,13 @@ impl Part {
     }
 }
 
+/// An item ready to be painted.
 struct Shaped {
     parts: Vec<Part>,
     height: f32,
 }
 
+/// The formatted document: layout, scroll position and selection.
 pub struct View {
     document: Document,
     /// Where the selection started and where it ends now.
@@ -135,6 +151,7 @@ pub struct View {
     /// Exact where `exact` is set, otherwise estimated. Includes the gap above.
     heights: Vec<f32>,
     exact: Vec<bool>,
+    /// Shaped items by their number.
     cache: HashMap<usize, Shaped>,
     width: f32,
     height: f32,
@@ -147,6 +164,7 @@ pub struct View {
 }
 
 impl View {
+    /// Shows `document` from the start; `resize` must follow before anything is drawn.
     pub fn new(document: Document) -> Self {
         let count = document.items.len();
         View {
@@ -164,6 +182,7 @@ impl View {
         }
     }
 
+    /// The items of the document.
     fn items(&self) -> &[Item] {
         &self.document.items
     }
@@ -178,6 +197,7 @@ impl View {
         self.resize(width, height, scale);
     }
 
+    /// Takes over the size of the pane; a new width or scale means a new layout.
     pub fn resize(&mut self, width: f32, height: f32, scale: f32) {
         self.height = height;
         let reflow = width != self.width || scale != self.scale;
@@ -198,10 +218,12 @@ impl View {
         scroll::column(self.width, self.scale, COLUMN_WIDTH)
     }
 
+    /// The width that is left for an item after its indentation.
     fn item_width(&self, item: &Item) -> f32 {
         (self.column().1 - item.indent * self.scale).max(50.0)
     }
 
+    /// Guesses the height of an item that has not been shaped, from its length.
     fn estimate(&self, index: usize) -> f32 {
         let item = &self.items()[index];
         let gap = item.gap * self.scale;
@@ -220,6 +242,7 @@ impl View {
         }
     }
 
+    /// Shapes a text. Also returns the link targets its glyphs refer to.
     fn buffer(
         &self,
         fonts: &mut FontSystem,
@@ -283,6 +306,7 @@ impl View {
         (buffer, links)
     }
 
+    /// Makes sure an item is in the cache, and its height exact.
     fn shape(&mut self, fonts: &mut FontSystem, index: usize) {
         if self.cache.contains_key(&index) {
             return;
@@ -355,6 +379,7 @@ impl View {
         self.cache.insert(index, Shaped { parts, height });
     }
 
+    /// The exact height of an item, which is shaped for it if necessary.
     fn height_of(&mut self, fonts: &mut FontSystem, index: usize) -> f32 {
         if !self.exact[index] {
             self.shape(fonts, index);
@@ -362,6 +387,7 @@ impl View {
         self.heights[index]
     }
 
+    /// Space above the first and below the last item.
     fn padding(&self) -> f32 {
         MARGIN * self.scale
     }
@@ -380,14 +406,17 @@ impl View {
             scroll::settle(at, count, height, padding, |i| self.height_of(fonts, i));
     }
 
+    /// Pixels that Page Up and Page Down move by.
     pub fn page(&self) -> f32 {
         self.height * 0.9
     }
 
+    /// Scrolls to the start.
     pub fn home(&mut self) {
         (self.top, self.offset) = (0, 0.0);
     }
 
+    /// Scrolls to the end.
     pub fn end(&mut self, fonts: &mut FontSystem) {
         if let Some(last) = self.items().len().checked_sub(1) {
             (self.top, self.offset) = (last, self.height_of(fonts, last));
@@ -406,10 +435,12 @@ impl View {
         scroll::on_scrollbar(x, self.width, self.scale)
     }
 
+    /// The colors in use, also for the other parts of the window.
     pub fn theme(&self) -> &'static Theme {
         if self.dark { &DARK } else { &LIGHT }
     }
 
+    /// Chooses the theme.
     pub fn set_dark(&mut self, dark: bool) {
         if self.dark != dark {
             self.dark = dark;
@@ -566,6 +597,7 @@ impl View {
         placed
     }
 
+    /// Paints the visible items and drops shaped text that is far away.
     pub fn draw(&mut self, fonts: &mut FontSystem, swash: &mut SwashCache, canvas: &mut Canvas) {
         let theme = self.theme();
         canvas.clear(theme.background);
@@ -672,20 +704,24 @@ impl View {
         None
     }
 
+    /// Start and end of the selection in reading order; `None` if it is empty.
     fn ordered_selection(&self) -> Option<(Position, Position)> {
         let (a, b) = self.selection?;
         (a != b).then(|| (a.min(b), a.max(b)))
     }
 
+    /// Begins a selection where the button was pressed.
     pub fn start_selection(&mut self, at: Position) {
         self.selection = Some((at, at));
     }
 
+    /// Moves the end of the selection.
     pub fn extend_selection(&mut self, to: Position) {
         let anchor = self.selection.map_or(to, |(anchor, _)| anchor);
         self.selection = Some((anchor, to));
     }
 
+    /// Selects nothing.
     pub fn clear_selection(&mut self) {
         self.selection = None;
     }
@@ -702,6 +738,7 @@ impl View {
         }
     }
 
+    /// Selects the whole document.
     pub fn select_all(&mut self) {
         let Some(last) = self.items().len().checked_sub(1) else {
             return;
@@ -810,12 +847,14 @@ impl View {
         (self.top, self.offset)
     }
 
+    /// Returns to a position from `place_marker`.
     pub fn restore(&mut self, fonts: &mut FontSystem, (top, offset): (usize, f32)) {
         (self.top, self.offset) = (top.min(self.items().len().saturating_sub(1)), offset);
         self.clamp(fonts);
     }
 }
 
+/// Everything needed to paint one item.
 struct Painter<'a> {
     theme: &'a Theme,
     item: &'a Item,
@@ -829,6 +868,7 @@ struct Painter<'a> {
 }
 
 impl Painter<'_> {
+    /// Paints bars, background, selection, text and marker, in this order.
     fn paint(&self, canvas: &mut Canvas, fonts: &mut FontSystem, swash: &mut SwashCache) {
         let (theme, item, shaped, s) = (self.theme, self.item, self.shaped, self.scale);
         let ((left, y), column) = (self.origin, self.column);
@@ -918,6 +958,7 @@ impl Painter<'_> {
     }
 }
 
+/// Fills the background of the selected bytes of a part.
 fn paint_selection(
     canvas: &mut Canvas,
     theme: &Theme,

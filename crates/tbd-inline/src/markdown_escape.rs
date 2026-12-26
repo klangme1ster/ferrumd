@@ -4,6 +4,7 @@ use std::sync::LazyLock;
 
 use regex::{Regex, RegexBuilder};
 
+/// Named character references and their characters.
 static HTML_ENTITIES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     let json_str = include_str!("../data/html5_entities.json");
     let parsed: serde_json::Value = match serde_json::from_str(json_str) {
@@ -23,6 +24,7 @@ static HTML_ENTITIES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     map
 });
 
+/// A backslash escape or a character reference.
 static MARKDOWN_ESCAPE_RE: LazyLock<Regex> = LazyLock::new(|| {
     match RegexBuilder::new(&format!(
         r"\\({})|{}",
@@ -37,6 +39,7 @@ static MARKDOWN_ESCAPE_RE: LazyLock<Regex> = LazyLock::new(|| {
     }
 });
 
+/// The character of a reference such as `&amp;` or `&#38;`; unknown ones stay as they are.
 pub fn decode_character_reference(reference: &str) -> String {
     if reference.len() < 3 || reference.as_bytes().get(1) != Some(&b'#') {
         let name = &reference[1..reference.len().saturating_sub(1)];
@@ -57,6 +60,7 @@ pub fn decode_character_reference(reference: &str) -> String {
     }
 }
 
+/// Resolves backslash escapes and character references.
 pub fn decode_markdown_string(text: &str) -> String {
     MARKDOWN_ESCAPE_RE
         .replace_all(text, |caps: &regex::Captures<'_>| {
@@ -72,6 +76,7 @@ pub fn decode_markdown_string(text: &str) -> String {
         .into_owned()
 }
 
+/// Escapes what would end an attribute in HTML.
 pub fn escape_link_attribute(text: &str) -> String {
     let re = match Regex::new(r"[\\&<>\p{Cc}]") {
         Ok(r) => r,
@@ -94,10 +99,12 @@ pub fn escape_link_attribute(text: &str) -> String {
     .into_owned()
 }
 
+/// Escapes a title so that it can be written in a link.
 pub fn encode_link_title(title: &str) -> String {
     escape_link_attribute(title).replace('"', "\\\"")
 }
 
+/// Characters that a backslash can escape.
 fn is_ascii_punctuation(c: char) -> bool {
     matches!(
         c,
@@ -135,6 +142,7 @@ fn is_ascii_punctuation(c: char) -> bool {
     )
 }
 
+/// Whether an escape sequence starts at `index`.
 pub fn is_punctuation_escape(text: &str, index: usize) -> bool {
     text.as_bytes().get(index) == Some(&b'\\')
         && text

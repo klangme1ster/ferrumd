@@ -2,24 +2,29 @@
 
 use crate::rules::Rule;
 
+/// The groups of a match; the first one is the whole match.
 pub struct Match {
     pub groups: Vec<Option<(usize, usize)>>,
 }
 
 impl Match {
+    /// Where the match starts.
     pub fn start(&self) -> Option<usize> {
         self.groups[0].map(|(s, _)| s)
     }
 
+    /// Where the match ends.
     pub fn end(&self) -> Option<usize> {
         self.groups[0].map(|(_, e)| e)
     }
 
+    /// Bytes in the match.
     #[allow(clippy::len_without_is_empty)]
     pub fn len(&self) -> Option<usize> {
         self.end().zip(self.start()).map(|(e, s)| e - s)
     }
 
+    /// The text of a group.
     pub fn group<'s>(&self, i: usize, src: &'s str) -> Option<&'s str> {
         self.groups
             .get(i)
@@ -27,6 +32,7 @@ impl Match {
     }
 }
 
+/// Applies a rule at `index`; the offsets of the result refer to `src`.
 pub fn match_at(rule: &Rule, src: &str, index: usize) -> Option<Match> {
     if !src.is_char_boundary(index) {
         return None;

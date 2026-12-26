@@ -3,8 +3,10 @@
 use crate::rules::Rule;
 use crate::scan::match_at::{Match, match_at};
 
+/// Characters that may stand before a bare address.
 const AUTO_LINK_BOUNDARY: &str = r#"[* _~("#;
 
+/// Cuts off punctuation that belongs to the sentence and not to the address.
 pub fn trim_auto_link_extent(raw: &str) -> String {
     let mut end = raw.len();
     if let Some(lt) = raw.find('<') {
@@ -60,6 +62,7 @@ pub fn trim_auto_link_extent(raw: &str) -> String {
     raw[..end].to_string()
 }
 
+/// A cheap test that saves most positions the regular expression.
 fn may_start_auto_link(rest: &str) -> bool {
     if ["www.", "http", "ftp:"].iter().any(|p| rest.starts_with(p)) {
         return true;
@@ -71,6 +74,7 @@ fn may_start_auto_link(rest: &str) -> bool {
     local_part > 0 && rest.as_bytes().get(local_part) == Some(&b'@')
 }
 
+/// Matches a bare address at `index`; there are none inside links (`top` is false).
 pub fn match_extended_auto_link(rule: &Rule, src: &str, index: usize, top: bool) -> Option<Match> {
     if !top || (index > 0 && !AUTO_LINK_BOUNDARY.contains(src.as_bytes()[index - 1] as char)) {
         return None;

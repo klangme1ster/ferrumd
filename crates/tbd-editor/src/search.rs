@@ -6,6 +6,7 @@ use regex::{Captures, Regex, RegexBuilder};
 
 use crate::Editor;
 
+/// A compiled pattern. Matching takes linear time for every pattern.
 pub struct Search {
     regex: Regex,
     /// The pattern is a regular expression, so the replacement may refer to its groups.
@@ -77,6 +78,7 @@ impl Search {
         (first, total)
     }
 
+    /// The text that replaces a match.
     fn expand(&self, captures: &Captures, template: &str, newline: &str) -> String {
         let mut out = String::new();
         if self.expands {

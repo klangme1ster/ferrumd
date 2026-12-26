@@ -4,6 +4,8 @@ use super::code_span::{CodeSpanReader, CodeSpanScanner};
 use super::match_at::match_at;
 use crate::rules::Rule;
 
+/// Whether no other rule between `start` and `offset` reaches beyond `offset`. Upstream calls it
+/// this way because the element that asks then wins.
 pub fn lower_priority(
     src: &str,
     offset: usize,

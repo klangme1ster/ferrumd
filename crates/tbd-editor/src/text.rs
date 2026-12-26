@@ -46,6 +46,7 @@ pub(crate) fn previous_boundary(text: &str, at: usize) -> usize {
     }
 }
 
+/// Kinds of characters; words are runs of one kind.
 #[derive(PartialEq, Clone, Copy)]
 enum Class {
     Space,
@@ -54,6 +55,7 @@ enum Class {
     Break,
 }
 
+/// The kind of a character.
 fn class(c: char) -> Class {
     match c {
         '\n' | '\r' => Class::Break,

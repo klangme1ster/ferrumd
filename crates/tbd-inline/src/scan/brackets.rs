@@ -11,6 +11,7 @@ use crate::scan::code_span::{CodeSpanReader, CodeSpanScanner};
 use crate::scan::link_destination::{LinkTail, parse_src_and_title};
 use crate::scan::match_at::match_at;
 
+/// What a pair of brackets is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BracketKind {
     Image,
@@ -19,6 +20,7 @@ pub enum BracketKind {
     ReferenceLink,
 }
 
+/// The destination: written out, or the label of a definition.
 #[derive(Debug, Clone)]
 pub enum BracketDetail {
     Inline {
@@ -27,35 +29,46 @@ pub enum BracketDetail {
     },
     Reference {
         label: String,
+        /// The label stands in brackets of its own, as in `[text][label]`.
         is_full_link: bool,
     },
 }
 
+/// A complete link or image.
 #[derive(Debug, Clone)]
 pub struct BracketMatch {
     pub kind: BracketKind,
     pub raw: String,
     pub description: String,
     pub alt: String,
+    /// Backslashes before the closing bracket of the text.
     pub backlash_first: String,
+    /// Backslashes before the end of the destination or label.
     pub backlash_second: String,
     pub detail: BracketDetail,
 }
 
+/// A `[` or `![` that waits for its `]`.
 #[derive(Debug)]
 struct Opener {
+    /// Position of the first character, the `!` of an image.
     index: usize,
+    /// Position of the text.
     start: usize,
     image: bool,
+    /// False if a link inside it was found.
     active: bool,
 }
 
+/// The end of something whose brackets do not count, such as a code span.
 #[derive(Debug, Clone)]
 struct ProtectedEnd {
     end: usize,
+    /// It is a tag, whose content counts again.
     html: bool,
 }
 
+/// Splits off the backslashes at the end.
 fn split_backslashes(s: &str) -> (&str, &str) {
     let bytes = s.as_bytes();
     let mut i = bytes.len();
@@ -85,6 +98,7 @@ fn label_len(s: &str) -> usize {
     end
 }
 
+/// Reads what follows the `]` at `end`; `None` if the brackets are only text.
 fn read_tail(source: &str, opener: &Opener, end: usize, labels: &Labels) -> Option<BracketMatch> {
     let next_byte = source.as_bytes().get(end + 1);
     if next_byte != Some(&b'(') && labels.is_empty() {
@@ -157,7 +171,9 @@ fn read_tail(source: &str, opener: &Opener, end: usize, labels: &Labels) -> Opti
 
 /// Finds links and images once for the whole source.
 pub struct BracketScanner<'s> {
+    /// Links and images by their absolute start.
     matches: HashMap<usize, BracketMatch>,
+    /// Absolute position of each closing bracket and the end of its link.
     tails: HashMap<usize, usize>,
     source: &'s str,
     /// Built once; scanning for backticks again at every position would take ages.
@@ -167,6 +183,7 @@ pub struct BracketScanner<'s> {
 }
 
 impl<'s> BracketScanner<'s> {
+    /// Scans the whole source. `offset` is its position in the block.
     pub fn new(
         source: &'s str,
         labels: &Labels,
@@ -226,11 +243,13 @@ impl<'s> BracketScanner<'s> {
         scanner
     }
 
+    /// A scanner with the default features.
     pub fn with_defaults(source: &'s str, labels: &Labels) -> Self {
         let code_spans = CodeSpanScanner::new(source);
         BracketScanner::new(source, labels, &code_spans, &InlineFeatures::default(), 0)
     }
 
+    /// The link or image that starts at `index` and does not go beyond `end`.
     pub fn read(&self, index: usize, end: usize) -> Option<&BracketMatch> {
         let match_ = self.matches.get(&index)?;
         if index + match_.raw.len() <= end {
@@ -240,6 +259,7 @@ impl<'s> BracketScanner<'s> {
         }
     }
 
+    /// The end of the link, code span or similar at `index`, or `index` itself.
     pub fn protected_end(&self, index: usize) -> usize {
         if let Some(bracket) = self.matches.get(&index) {
             return index + bracket.raw.len();
@@ -251,6 +271,7 @@ impl<'s> BracketScanner<'s> {
         if prot.html { index } else { prot.end }
     }
 
+    /// A link cannot contain another one: openers around a finished link no longer count.
     fn deactivate_links(openers: &mut [Opener]) {
         for opener in openers.iter_mut().rev() {
             if !opener.active {
@@ -262,6 +283,7 @@ impl<'s> BracketScanner<'s> {
         }
     }
 
+    /// See `read_protected_local`; `index` is a position in the block.
     fn read_protected(&self, index: usize) -> ProtectedEnd {
         let local = index.saturating_sub(self.offset);
         let code_spans = self
@@ -275,6 +297,7 @@ impl<'s> BracketScanner<'s> {
     }
 }
 
+/// Finds an element at `local` that takes precedence over brackets.
 fn read_protected_local(
     source: &str,
     local: usize,

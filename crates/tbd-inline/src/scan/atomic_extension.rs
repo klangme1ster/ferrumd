@@ -4,6 +4,7 @@ use super::match_at::{Match, match_at};
 use crate::features::InlineFeatures;
 use crate::rules::{self, Rule};
 
+/// Extensions whose content is not parsed any further.
 pub enum AtomicRule {
     InlineMathDoubleBackslash,
     DisplayMathDoubleBackslash,
@@ -17,6 +18,7 @@ pub enum AtomicRule {
     Subscript,
 }
 
+/// Whether the features include a rule at this position.
 fn enabled(rule: &AtomicRule, options: &InlineFeatures, position: usize) -> bool {
     match rule {
         AtomicRule::InlineMathGfm => options.tex_math_gfm,
@@ -33,6 +35,7 @@ fn enabled(rule: &AtomicRule, options: &InlineFeatures, position: usize) -> bool
     }
 }
 
+/// Matches one extension at `index`.
 pub fn match_extension(
     rule: &AtomicRule,
     source: &str,
@@ -71,6 +74,7 @@ pub fn match_extension(
     None
 }
 
+/// The extensions that can start with a character.
 fn candidates(char: char) -> &'static [AtomicRule] {
     match char {
         '\\' => &[
@@ -88,6 +92,7 @@ fn candidates(char: char) -> &'static [AtomicRule] {
     }
 }
 
+/// The length of the extension at `index`, zero if there is none.
 pub fn atomic_extension_length(
     source: &str,
     index: usize,

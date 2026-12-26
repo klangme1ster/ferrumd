@@ -6,19 +6,23 @@ use std::process::Command;
 
 use crate::sidebar::is_text;
 
+/// Where a link leads.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Target {
     /// A place in the current document.
     Anchor(String),
     /// Handed to the desktop (browser, mail program).
     External(String),
+    /// A text file, opened in a tab.
     Document {
         path: PathBuf,
         anchor: Option<String>,
     },
+    /// Anything that could start a program or contact a server unasked.
     Refused,
 }
 
+/// Resolves `%20` and the like; what is no valid escape stays as it is.
 fn percent_decode(text: &str) -> String {
     let mut bytes = Vec::with_capacity(text.len());
     let mut rest = text.as_bytes();

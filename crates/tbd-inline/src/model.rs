@@ -5,12 +5,14 @@ use std::collections::BTreeMap;
 use crate::offsets;
 use serde::{Deserialize, Serialize};
 
+/// UTF-8 byte offsets of a token in the parsed text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TokenRange {
     pub start: usize,
     pub end: usize,
 }
 
+/// A part of a token that a search has found; kept for the format of upstream.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Highlight {
     pub start: usize,
@@ -19,12 +21,14 @@ pub struct Highlight {
     pub active: Option<bool>,
 }
 
+/// The backslashes before the two closing markers of a link.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Backlash2 {
     pub first: String,
     pub second: String,
 }
 
+/// The attributes of an image.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ImageAttrs {
     pub src: String,
@@ -34,11 +38,14 @@ pub struct ImageAttrs {
     pub extra: BTreeMap<String, String>,
 }
 
+/// The attributes of an image with a link definition.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AltAttrs {
     pub alt: String,
 }
 
+/// A piece of inline Markdown. Together the tokens cover the whole text; the names and fields
+/// follow upstream.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type")]
 #[serde(rename_all_fields = "camelCase")]
@@ -358,6 +365,7 @@ pub enum Token {
 }
 
 impl Token {
+    /// The token as it was written.
     pub fn raw(&self) -> &str {
         match self {
             Self::Header { raw, .. }
@@ -391,6 +399,7 @@ impl Token {
         }
     }
 
+    /// Where the token is in the text.
     pub fn range(&self) -> TokenRange {
         match self {
             Self::Header { range, .. }
@@ -424,6 +433,7 @@ impl Token {
         }
     }
 
+    /// Where the token is in the text, to change it.
     pub fn range_mut(&mut self) -> &mut TokenRange {
         match self {
             Self::Header { range, .. }
@@ -457,6 +467,7 @@ impl Token {
         }
     }
 
+    /// The tokens inside this one, for those that can have any.
     pub fn children(&self) -> Option<&[Token]> {
         match self {
             Self::Strong { children, .. }
@@ -472,6 +483,7 @@ impl Token {
         }
     }
 
+    /// The tokens inside this one, to change them.
     pub fn children_mut(&mut self) -> Option<&mut Vec<Token>> {
         match self {
             Self::Strong { children, .. }
@@ -487,12 +499,14 @@ impl Token {
         }
     }
 
+    /// Reads a token of the reference files, whose offsets count UTF-16 units.
     pub fn from_golden_json(value: &serde_json::Value, text: &str) -> Result<Token, String> {
         let mut token: Token = serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
         convert_ranges_in_token(&mut token, text)?;
         Ok(token)
     }
 
+    /// Writes a token in the format of the reference files.
     pub fn to_golden_json(&self, text: &str) -> serde_json::Value {
         let val = match serde_json::to_value(self) {
             Ok(v) => v,
@@ -555,6 +569,7 @@ impl Token {
     }
 }
 
+/// Converts all offsets of a token from UTF-16 units to bytes.
 fn convert_ranges_in_token(token: &mut Token, text: &str) -> Result<(), String> {
     let r = token.range();
     let utf8_range = offsets::range16_to_range8(text, r.start..r.end).map_err(|e| e.to_string())?;

@@ -31,6 +31,7 @@ pub fn join<'a>(segments: &[Segment], source: &'a str) -> Cow<'a, str> {
     }
 }
 
+/// Alignment of a table column.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Align {
     None,
@@ -39,6 +40,7 @@ pub enum Align {
     Right,
 }
 
+/// The kinds of alerts GitHub knows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Alert {
     Note,
@@ -48,6 +50,7 @@ pub enum Alert {
     Caution,
 }
 
+/// What a block is, with the details that kind has.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BlockKind {
     Document,
@@ -59,6 +62,7 @@ pub enum BlockKind {
         start: Option<u64>,
         /// `-`, `+`, `*` for bullet lists, `.` or `)` for ordered lists.
         marker: u8,
+        /// No blank lines between the items.
         tight: bool,
     },
     ListItem {
@@ -71,10 +75,12 @@ pub enum BlockKind {
     Paragraph,
     Heading {
         level: u8,
+        /// Written with an underline instead of `#`.
         setext: bool,
     },
     ThematicBreak,
     CodeBlock {
+        /// False for a block that is indented.
         fenced: bool,
         /// Source range of the info string (empty if there is none).
         info: Range<usize>,
@@ -96,6 +102,7 @@ pub enum BlockKind {
     TableCell,
 }
 
+/// A node of the tree. Leaves have `text`, containers have `children`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Block {
     pub kind: BlockKind,
@@ -104,6 +111,7 @@ pub struct Block {
     /// Zero-based first and last source line.
     pub first_line: usize,
     pub last_line: usize,
+    /// The lines of a leaf.
     pub text: Vec<Segment>,
     pub children: Vec<Block>,
 }

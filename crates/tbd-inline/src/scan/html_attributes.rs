@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use crate::markdown_escape::decode_character_reference;
 
+/// Attributes that are kept; all others are dropped, among them all event handlers.
 pub const WHITELIST_ATTRIBUTES: &[&str] = &[
     "align",
     "alt",
@@ -31,6 +32,7 @@ pub const WHITELIST_ATTRIBUTES: &[&str] = &[
     "data-align",
 ];
 
+/// A plain number, or nothing.
 fn valid_width_and_height(value: &str) -> String {
     if !value.chars().all(|c| c.is_ascii_digit()) {
         return String::new();
@@ -41,6 +43,7 @@ fn valid_width_and_height(value: &str) -> String {
     }
 }
 
+/// Resolves character references in a value.
 fn decode_html_attribute(value: &str) -> String {
     // Decodes &#N;, &#xH;, and named &name; (WITH semicolon) references via
     // crate::markdown_escape::decode_character_reference, leaving everything else untouched.
@@ -85,6 +88,7 @@ fn decode_html_attribute(value: &str) -> String {
     out
 }
 
+/// The permitted attributes of a tag.
 pub fn get_attributes(html: &str) -> BTreeMap<String, String> {
     if !html.starts_with('<') {
         return BTreeMap::new();

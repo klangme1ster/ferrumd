@@ -2,6 +2,7 @@
 
 use crate::model::Token;
 
+/// The shown text of a token without children.
 fn leaf_to_plain_text(token: &Token) -> String {
     match token {
         Token::Text { content, .. }
@@ -31,6 +32,7 @@ fn leaf_to_plain_text(token: &Token) -> String {
     }
 }
 
+/// Appends the shown text of `tokens` to `out`.
 fn collect(tokens: &[Token], line_break: &str, out: &mut String) {
     for token in tokens {
         if let Some(children) = token.children() {

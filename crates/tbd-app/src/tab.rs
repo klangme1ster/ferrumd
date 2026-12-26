@@ -11,14 +11,18 @@ use crate::file::{Loaded, Seen};
 use crate::source_view::SourceView;
 use crate::view::View;
 
+/// What is shown of the file.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Mode {
+    /// The formatted text.
     View,
+    /// The Markdown text.
     Source,
     /// Source on the left, the formatted view of it on the right.
     Split,
 }
 
+/// What another program did to the file.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Foreign {
     Changed,
@@ -26,6 +30,7 @@ pub enum Foreign {
 }
 
 impl Foreign {
+    /// The text for the status line, with what the user can do.
     pub fn notice(self) -> &'static str {
         match self {
             Foreign::Changed => "⚠ Changed on disk: F5 loads it, Ctrl+S twice overwrites it",
@@ -44,6 +49,7 @@ pub struct Disk {
     pub seen: Seen,
 }
 
+/// An open file, or a new text that has none yet.
 pub struct Tab {
     /// Tells tabs apart even when their positions change.
     pub id: u64,
@@ -74,6 +80,7 @@ pub fn identity(path: &Path) -> PathBuf {
 }
 
 impl Tab {
+    /// `id` must not have been used before.
     pub fn new(id: u64, file: Option<PathBuf>, loaded: Loaded) -> Tab {
         let mut tab = Tab {
             id,
@@ -135,6 +142,7 @@ impl Tab {
         self.view_revision != self.editor.revision()
     }
 
+    /// Formats the text again if it changed.
     pub fn refresh_view(&mut self) {
         if self.view_is_stale() {
             let text = self.editor.text().to_owned();
@@ -143,6 +151,7 @@ impl Tab {
         }
     }
 
+    /// The name for the tab and the window title.
     pub fn name(&self) -> String {
         self.file
             .as_ref()

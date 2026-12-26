@@ -45,6 +45,7 @@ use self::finding::FindBar;
 pub use self::finding::Toggle;
 use self::menu::MENUS;
 
+/// Longest time between the two clicks of a double click.
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 /// Pointer movement that turns a click into a drag.
 const DRAG_DISTANCE: f64 = 4.0;
@@ -132,12 +133,14 @@ pub enum Input {
     Replace,
 }
 
+/// The two presentations of a text, which split mode shows side by side.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Pane {
     Source,
     View,
 }
 
+/// The window and the memory that is shown in it.
 struct Screen {
     window: Rc<Window>,
     surface: softbuffer::Surface<Rc<Window>, Rc<Window>>,
@@ -147,6 +150,7 @@ struct Screen {
 struct Place {
     tab: u64,
     file: Option<PathBuf>,
+    /// From `View::place_marker`.
     position: (usize, f32),
 }
 
@@ -156,7 +160,9 @@ pub struct App {
     args: Args,
     /// Never empty.
     tabs: Vec<Tab>,
+    /// Position of the shown tab.
     active: usize,
+    /// Identifies the next tab; numbers are never used twice.
     next_id: u64,
     mode: Mode,
     /// The pane that was clicked last; matters in split mode.
@@ -173,17 +179,23 @@ pub struct App {
     memory_path: Option<PathBuf>,
     /// Copies of unsaved texts; not kept in tests and for screenshots.
     recovery: Option<Recovery>,
+    /// When the unsaved texts are copied next.
     copy_due: Option<Instant>,
     /// When to look at the shown file and at the file tree again.
     watch_due: Instant,
     tree_due: Instant,
     dark: bool,
+    /// What can be clicked in the last frame.
     hits: Hits,
+    /// Shaped texts of the frame around the document.
     labels: Labels,
+    /// Shown in the status line until the next input.
     message: Option<String>,
+    /// What the user was just asked to confirm; any other input withdraws it.
     confirm: Option<Confirm>,
     fonts: FontSystem,
     swash: SwashCache,
+    /// Missing until the window exists, and in tests.
     screen: Option<Screen>,
     modifiers: ModifiersState,
     zoom: f32,
@@ -196,8 +208,10 @@ pub struct App {
     scale_factor: f32,
     pointer: (f64, f64),
     drag: Drag,
+    /// Time and place, to recognize a double click.
     last_click: Option<(Instant, f64, f64)>,
     cursor: CursorIcon,
+    /// The title the window has now.
     title: String,
     /// Opened on the first use and kept, because on X11 the copying program serves the text.
     clipboard: Option<arboard::Clipboard>,
@@ -207,9 +221,12 @@ pub struct App {
     preview_due: Option<Instant>,
     /// Where the input method shows its candidates.
     ime_area: Option<(f32, f32, f32)>,
+    /// Why the program has to end.
     error: Option<Box<dyn Error>>,
 }
 
+/// Opens the window and runs until the user ends the program. The fonts are loaded in another
+/// thread meanwhile.
 pub fn run(
     started: Instant,
     args: Args,
@@ -355,6 +372,7 @@ impl App {
         }
     }
 
+    /// Writes the settings and recent files.
     fn store_memory(&mut self) {
         let Some(path) = &self.memory_path else {
             return;
@@ -381,14 +399,17 @@ impl App {
             .position(|t| t.place.as_ref() == Some(&wanted))
     }
 
+    /// The shown tab.
     fn tab(&self) -> &Tab {
         &self.tabs[self.active]
     }
 
+    /// The shown tab, to change it.
     fn tab_mut(&mut self) -> &mut Tab {
         &mut self.tabs[self.active]
     }
 
+    /// The window title.
     fn current_title(&self) -> String {
         let tab = self.tab();
         let marker = if tab.editor.is_modified() { "• " } else { "" };
@@ -398,15 +419,18 @@ impl App {
         }
     }
 
+    /// Physical pixels per logical pixel, including the zoom.
     fn scale(&self) -> f32 {
         self.scale_factor * self.zoom
     }
 
+    /// Size of the window in physical pixels.
     fn window_size(&self) -> (f32, f32) {
         let (width, height) = self.size;
         (width as f32, height as f32)
     }
 
+    /// Divides the window; the same function serves drawing and input.
     fn layout(&self) -> Layout {
         let ((width, height), s) = (self.window_size(), self.scale());
         let status_height =
@@ -560,6 +584,7 @@ impl App {
         }
     }
 
+    /// Creates the window.
     fn open(&mut self, events: &ActiveEventLoop) -> Result<Screen, Box<dyn Error>> {
         self.title = self.current_title();
         let attributes = Window::default_attributes()
@@ -577,6 +602,7 @@ impl App {
         Ok(Screen { window, surface })
     }
 
+    /// The status line: a message, or notice and cursor position.
     fn status_text(&self) -> String {
         if let Some(message) = &self.message {
             return message.clone();
@@ -741,6 +767,7 @@ impl App {
         checked
     }
 
+    /// Draws a frame and shows it.
     fn redraw(&mut self) -> Result<(), Box<dyn Error>> {
         // Taken out so that rendering can borrow the whole application.
         let Some(mut screen) = self.screen.take() else {
@@ -751,12 +778,14 @@ impl App {
         result
     }
 
+    /// Takes over size and scale factor of the window.
     fn resized(&mut self, screen: &Screen) {
         let size = screen.window.inner_size();
         self.size = (size.width, size.height);
         self.scale_factor = screen.window.scale_factor() as f32;
     }
 
+    /// See `redraw`.
     fn present(&mut self, screen: &mut Screen) -> Result<(), Box<dyn Error>> {
         let size = screen.window.inner_size();
         let (Some(width), Some(height)) =
@@ -781,6 +810,7 @@ impl App {
         Ok(())
     }
 
+    /// Asks for a new frame and updates the title.
     fn redraw_later(&mut self) {
         let title = self.current_title();
         if let Some(screen) = &self.screen {
@@ -792,12 +822,14 @@ impl App {
         }
     }
 
+    /// Changes the text size, within limits.
     fn set_zoom(&mut self, zoom: f32) {
         self.zoom = zoom.clamp(0.5, 3.0);
         // The cached glyph images belong to the old size.
         self.swash = SwashCache::new();
     }
 
+    /// Shows a message in the status line until the next key or click.
     fn say(&mut self, message: impl Into<String>) {
         self.message = Some(message.into());
     }
@@ -914,6 +946,7 @@ impl App {
         false
     }
 
+    /// Writes the shown text to its file, or asks for a name.
     fn save(&mut self, previous: Option<Confirm>) {
         let tab = &mut self.tabs[self.active];
         let Some(path) = tab.file.clone() else {
@@ -954,6 +987,7 @@ impl App {
         }
     }
 
+    /// Loads the file again, also to drop changes.
     fn reload(&mut self, previous: Option<Confirm>) {
         self.sidebar.refresh();
         if self.tab().file.is_none() {
@@ -985,6 +1019,7 @@ impl App {
         }
     }
 
+    /// Follows a clicked link.
     fn follow(&mut self, link: &str) {
         let tab = self.tab();
         let here = Place {
@@ -1015,6 +1050,7 @@ impl App {
         }
     }
 
+    /// Scrolls the formatted text to a heading or footnote; false if there is none.
     fn go_to(&mut self, anchor: &str) -> bool {
         let tab = &mut self.tabs[self.active];
         let found = tab.view.go_to(&mut self.fonts, anchor);
@@ -1099,6 +1135,7 @@ impl App {
         self.update_ime();
     }
 
+    /// Switches between light and dark. Other tabs follow when they are shown.
     fn toggle_theme(&mut self) {
         self.dark = !self.dark;
         let dark = self.dark;
@@ -1116,6 +1153,7 @@ impl App {
         }
     }
 
+    /// The clipboard, opened on the first use.
     fn clipboard(&mut self) -> Option<&mut arboard::Clipboard> {
         if self.clipboard.is_none() {
             match arboard::Clipboard::new() {
@@ -1148,6 +1186,7 @@ impl App {
         }
     }
 
+    /// Inserts the text of the clipboard.
     fn paste(&mut self) {
         let Some(clipboard) = self.clipboard() else {
             return;
@@ -1171,6 +1210,7 @@ impl App {
         self.reveal();
     }
 
+    /// Scrolls to the cursor, in split mode in both panes.
     fn reveal(&mut self) {
         self.sync();
         let theme = self.tab().view.theme();
@@ -1190,6 +1230,7 @@ impl App {
         self.reveal();
     }
 
+    /// Moves the cursor by visual lines.
     fn vertical(&mut self, steps: isize, extend: bool) {
         self.focus = Pane::Source;
         self.sync();
@@ -1200,6 +1241,7 @@ impl App {
         self.reveal();
     }
 
+    /// Moves the cursor to an end of the visual line.
     fn line_end(&mut self, to_end: bool, extend: bool) {
         self.focus = Pane::Source;
         self.sync();
@@ -1210,6 +1252,7 @@ impl App {
         self.reveal();
     }
 
+    /// Scrolls a pane, and in split mode the other one with it.
     fn scroll(&mut self, pane: Pane, pixels: f32) {
         self.sync();
         let theme = self.tab().view.theme();
@@ -1233,6 +1276,7 @@ impl App {
         .unwrap_or_default()
     }
 
+    /// The pane at a point of the window.
     fn pane_at(&self, x: f32, y: f32) -> Option<Pane> {
         let layout = self.layout();
         let inside = |area: Option<Rect>| area.is_some_and(|a| a.contains(x, y));
@@ -1254,6 +1298,7 @@ impl App {
         )
     }
 
+    /// Scrolls to where the pointer is on the scrollbar.
     fn scroll_to(&mut self, pane: Pane) {
         self.sync();
         let fraction = self.local(pane).1 / self.pane_area(pane).height.max(1.0);
@@ -1269,6 +1314,7 @@ impl App {
         self.redraw_later();
     }
 
+    /// The byte of the source under the pointer.
     fn source_hit(&mut self) -> usize {
         let (x, y) = self.local(Pane::Source);
         self.sync();
@@ -1361,6 +1407,7 @@ impl App {
         }
     }
 
+    /// Goes to a heading from the outline.
     fn show_heading(&mut self, at: usize) {
         let tab = &mut self.tabs[self.active];
         let at = at.min(tab.editor.text().len());
@@ -1395,6 +1442,7 @@ impl App {
         })
     }
 
+    /// Moves a pane border to the pointer.
     fn drag_edge(&mut self, edge: Drag) {
         let (layout, s) = (self.layout(), self.scale());
         let x = self.pointer.0 as f32;
@@ -1432,6 +1480,7 @@ impl App {
         double
     }
 
+    /// The left button was pressed.
     fn press(&mut self) {
         let (x, y) = self.pointer;
         if let Some(edge) = self.edge_at(x as f32, y as f32) {
@@ -1528,6 +1577,7 @@ impl App {
         }
     }
 
+    /// The left button was released; without a movement that was a click.
     fn release(&mut self) {
         // Only the formatted text has links.
         if let Drag::Pressed(x, y) = self.drag {
@@ -1542,6 +1592,7 @@ impl App {
         self.drag = Drag::None;
     }
 
+    /// The pointer moved, with or without a pressed button.
     fn moved(&mut self) {
         let (x, y) = self.pointer;
         let pane = match self.drag {
@@ -1606,6 +1657,7 @@ impl App {
         }
     }
 
+    /// Shows what the pointer would do here.
     fn update_cursor(&mut self) {
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
         let cursor = if self.edge_at(x, y).is_some() {
@@ -1640,6 +1692,7 @@ impl App {
         }
     }
 
+    /// The wheel or touchpad scrolls whatever is under the pointer.
     fn wheel(&mut self, pixels: f32) {
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
         if let Some(dialog) = &mut self.dialog {
@@ -1724,6 +1777,7 @@ impl App {
         }
     }
 
+    /// Opens an empty text and lets the user type.
     fn new_tab(&mut self) {
         self.add_tab(Tab::new(self.next_id, None, Loaded::default()));
         if self.mode == Mode::View {
@@ -1782,6 +1836,8 @@ impl App {
         true
     }
 
+    /// A key was pressed. Whatever is on top gets it first: menu, dialog, shortcuts, find bar,
+    /// text.
     fn key(&mut self, key: &Key, text: Option<&str>) {
         if matches!(
             key,
@@ -1822,6 +1878,7 @@ impl App {
         }
     }
 
+    /// Keys while a menu is open.
     fn menu_key(&mut self, key: &Key) {
         let Some(mut open) = self.menu else {
             return;
@@ -1853,6 +1910,7 @@ impl App {
         self.menu = Some(open);
     }
 
+    /// The editor behind a text field.
     fn field(&mut self, input: Input) -> Option<&mut Editor> {
         match input {
             Input::Dialog => self.dialog.as_mut().map(|d| &mut d.input),
@@ -1910,6 +1968,7 @@ impl App {
         field.revision() != before
     }
 
+    /// Keys while a dialog is open.
     fn dialog_key(&mut self, key: &Key, text: Option<&str>, letter: &str) {
         let Some(dialog) = &mut self.dialog else {
             return;
@@ -1934,6 +1993,7 @@ impl App {
         }
     }
 
+    /// Keys while a field of the find bar has the focus.
     fn find_key(&mut self, key: &Key, text: Option<&str>, letter: &str) {
         let Some(input) = self.finder.focus else {
             return;
@@ -1964,6 +2024,7 @@ impl App {
         }
     }
 
+    /// Keys in the formatted text.
     fn view_key(&mut self, key: &Key, letter: &str, command: bool) {
         self.sync();
         let line = 48.0 * self.zoom;
@@ -1995,6 +2056,7 @@ impl App {
         }
     }
 
+    /// Keys in the source.
     fn source_key(&mut self, key: &Key, text: Option<&str>, letter: &str, command: bool) {
         // Keys belong to the input method while it is composing.
         if !self.tab().source.preedit.is_empty() {
@@ -2059,6 +2121,7 @@ impl App {
         }
     }
 
+    /// Text from an input method, for example for Chinese or for dead keys.
     fn input_method(&mut self, ime: Ime) {
         let field = if self.dialog.is_some() {
             Some(Input::Dialog)
@@ -2099,6 +2162,7 @@ impl App {
         self.redraw_later();
     }
 
+    /// Prints the measurements for `--timing`.
     fn report_timing(&self) {
         let elapsed = self.started.elapsed();
         let memory = std::fs::read_to_string("/proc/self/smaps_rollup")

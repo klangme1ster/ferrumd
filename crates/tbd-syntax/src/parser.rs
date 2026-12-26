@@ -13,21 +13,25 @@ const MAX_DEPTH: usize = 64;
 enum State {
     Plain,
     Item {
+        /// Columns a line must be indented by to belong to the item.
         width: usize,
     },
     Fence {
         marker: u8,
         length: usize,
+        /// Columns the fence is indented by, which are taken off each line.
         indent: usize,
     },
     Html(HtmlEnd),
 }
 
+/// A block that can still grow.
 struct Open {
     block: Block,
     state: State,
 }
 
+/// The state between two lines.
 struct Parser<'a> {
     source: &'a str,
     options: Options,
@@ -93,6 +97,7 @@ impl<'a> Iterator for Lines<'a> {
     }
 }
 
+/// An empty block that starts at this offset and line.
 fn new_block(kind: BlockKind, start: usize, line: usize) -> Block {
     Block {
         kind,
@@ -104,12 +109,14 @@ fn new_block(kind: BlockKind, start: usize, line: usize) -> Block {
     }
 }
 
+/// Makes a block reach to the end of `line`.
 fn extend(block: &mut Block, line: &Line) {
     block.span.end = block.span.end.max(line.end());
     block.last_line = block.last_line.max(line.number);
 }
 
 impl<'a> Parser<'a> {
+    /// Takes front matter off the start; without a closing fence there is none.
     fn front_matter(&mut self, lines: &mut Lines<'a>) {
         let mut probe = lines.clone();
         let Some(first) = probe.next() else {
@@ -131,19 +138,23 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// The innermost open block. The document itself is never closed.
     fn top(&self) -> &Open {
         &self.stack[self.stack.len() - 1]
     }
 
+    /// The innermost open block, to change it.
     fn top_mut(&mut self) -> &mut Open {
         let last = self.stack.len() - 1;
         &mut self.stack[last]
     }
 
+    /// Whether the innermost open block is a paragraph.
     fn top_is_paragraph(&self) -> bool {
         self.top().block.kind == BlockKind::Paragraph
     }
 
+    /// Closes blocks until only `depth` are open.
     fn close_to(&mut self, depth: usize) {
         while self.stack.len() > depth {
             self.close();
@@ -181,6 +192,7 @@ impl<'a> Parser<'a> {
         self.attach(open.block);
     }
 
+    /// Adds a finished block to the innermost open one.
     fn attach(&mut self, mut block: Block) {
         // A vector reserves four places with its first entry, and most blocks have one. The
         // unused places would be several times the size of a large file.
@@ -241,6 +253,7 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// Attaches a paragraph without its link definitions, if anything is left of it.
     fn finish_paragraph(&mut self, mut paragraph: Block) {
         self.extract_definitions(&mut paragraph);
         let source = self.source;
@@ -253,6 +266,7 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// Turns `[ ]` or `[x]` at the start of a list item into its checkbox state.
     fn finish_task(&self, item: &mut Block) {
         if !self.options.task_lists {
             return;
@@ -279,6 +293,7 @@ impl<'a> Parser<'a> {
         };
     }
 
+    /// Turns a quote that starts with a line like `[!NOTE]` into an alert.
     fn finish_alert(&self, quote: &mut Block) {
         if !self.options.alerts {
             return;
@@ -410,6 +425,7 @@ impl<'a> Parser<'a> {
         true
     }
 
+    /// Adds a line to an HTML block, which may end with it.
     fn html_line(&mut self, line: &Line) {
         let state = self.top().state;
         let block = &mut self.top_mut().block;
@@ -444,6 +460,7 @@ impl<'a> Parser<'a> {
         self.stack.push(Open { block, state });
     }
 
+    /// Processes one line: continue open blocks, open new ones, add the text.
     fn line(&mut self, mut line: Line) {
         let mut matched = self.match_open(&mut line);
         if matched == self.stack.len() && self.literal_line(&mut line) {
@@ -609,6 +626,7 @@ impl<'a> Parser<'a> {
         line
     }
 
+    /// Turns the open paragraph into a heading; false if only link definitions are in it.
     fn setext_heading(&mut self, level: u8, line: &Line) -> bool {
         let Some(mut open) = self.stack.pop() else {
             return false;
@@ -669,6 +687,7 @@ impl<'a> Parser<'a> {
         true
     }
 
+    /// Splits a line into the cells of a table row.
     fn table_row(&self, segment: Segment, line: usize, header: bool) -> Block {
         let text = &self.source[segment.start..segment.end];
         let mut row = new_block(BlockKind::TableRow { header }, segment.start, line);

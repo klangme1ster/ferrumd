@@ -3,6 +3,7 @@ use crate::profiles::BlockProfile;
 use crate::refs::{ParsedReferenceDefinition, parse_reference_definition};
 use crate::rules::{CODE_FENCE, HEADER, HR, MULTIPLE_MATH, Rule};
 
+/// Kinds of markers at the start of a block.
 #[derive(Debug, Clone, PartialEq)]
 pub enum BeginRuleKind {
     Header,
@@ -12,6 +13,7 @@ pub enum BeginRuleKind {
 }
 
 impl BeginRuleKind {
+    /// The name upstream uses.
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Header => "header",
@@ -22,6 +24,7 @@ impl BeginRuleKind {
     }
 }
 
+/// What was found at the start of a block.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PrefixMatch {
     Begin {
@@ -34,10 +37,12 @@ pub enum PrefixMatch {
     ReferenceDefinition(ParsedReferenceDefinition),
 }
 
+/// The groups of a rule.
 fn get_captures(rule: &Rule, s: &str) -> Option<Vec<Option<(usize, usize)>>> {
     rule.captures(s)
 }
 
+/// Finds the marker at the start of a block, if its kind can have one.
 pub fn match_prefix(
     source: &str,
     profile: &BlockProfile,

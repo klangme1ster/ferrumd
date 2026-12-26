@@ -13,14 +13,21 @@ use crate::tab::{Mode, Tab};
 use crate::view::{Theme, color, paint_buffer};
 use crate::window::{Command, Input, Toggle};
 
+/// Height of the tab bar and of each row of the find bar, in logical pixels.
 pub const BAR_HEIGHT: f32 = 32.0;
+/// Height of the status line.
 pub const STATUS_HEIGHT: f32 = 26.0;
+/// Width of the sidebar before the user drags its edge.
 pub const SIDEBAR_WIDTH: f32 = 240.0;
+/// Height of a row in lists and menus.
 pub const ROW_HEIGHT: f32 = 24.0;
 /// The menu button in the top left corner of the window.
 pub const HAMBURGER_WIDTH: f32 = 40.0;
+/// Font size of all labels.
 const TEXT_SIZE: f32 = 13.5;
+/// Longer file names are cut off at this tab width.
 const TAB_MAX: f32 = 220.0;
+/// Shaped labels that are kept.
 const CACHE_LIMIT: usize = 1000;
 
 /// What a click on a part of the frame does.
@@ -30,27 +37,38 @@ pub enum Action {
     Nothing,
     /// The button that opens and closes the menu.
     Hamburger,
+    /// Shows the menu with this number.
     Menu(usize),
     /// A menu entry: its command and position.
     Entry(Command, usize),
     /// A text field with the left edge of its text.
     Field(Input, f32),
     Toggle(Toggle),
+    /// Goes to the next match, or the previous one if false.
     Step(bool),
     Replace,
     ReplaceAll,
     CloseFind,
+    /// A row of the dialog.
     Pick(usize),
+    /// The dialog's button, such as "Open".
     Accept,
     Cancel,
+    /// Switches between preview, split and source.
     Show(Mode),
+    /// Shows the tab at this position.
     Tab(usize),
+    /// Closes the tab at this position.
     Close(usize),
+    /// Heads of the sidebar's lists, like `Outline` and `Results`.
     Files,
     Outline,
+    /// A row of the file tree.
     File(usize),
+    /// A row of the outline.
     Heading(usize),
     Results,
+    /// A row of the search results.
     Hit(usize),
 }
 
@@ -59,14 +77,17 @@ pub enum Action {
 pub struct Hits(Vec<(Rect, Action)>);
 
 impl Hits {
+    /// Forgets the areas of the last frame.
     pub fn clear(&mut self) {
         self.0.clear();
     }
 
+    /// Makes `area` do `action`, above everything added before.
     pub fn add(&mut self, area: Rect, action: Action) {
         self.0.push((area, action));
     }
 
+    /// What a click at this point does.
     pub fn at(&self, x: f32, y: f32) -> Option<Action> {
         let found = self.0.iter().rev().find(|(area, _)| area.contains(x, y));
         found.map(|&(_, action)| action)
@@ -83,10 +104,12 @@ pub struct Pen<'a> {
     pub swash: &'a mut SwashCache,
     pub labels: &'a mut Labels,
     pub theme: &'static Theme,
+    /// Physical pixels per logical pixel.
     pub scale: f32,
 }
 
 impl Pen<'_> {
+    /// The shaped text and its width, from the cache if possible.
     fn label(&mut self, text: &str, ink: u32, bold: bool) -> (&Buffer, f32) {
         if self.labels.0.len() > CACHE_LIMIT {
             self.labels.0.clear();
@@ -208,6 +231,7 @@ impl Pen<'_> {
         hits.add(area, Action::Field(input, inside.x + indent));
     }
 
+    /// The width of a normal label in pixels.
     pub fn width(&mut self, text: &str) -> f32 {
         self.label(text, self.theme.text, false).1
     }
@@ -446,6 +470,7 @@ pub fn sidebar(
     );
 }
 
+/// The line at the bottom of the window.
 pub fn status_line(canvas: &mut Canvas, pen: &mut Pen, area: Rect, text: &str) {
     let theme = pen.theme;
     canvas.rect(area.x, area.y, area.width, area.height, theme.panel);

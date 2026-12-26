@@ -3,21 +3,25 @@
 
 use std::ops::Range;
 
+/// What a line is as a whole.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LineKind {
     Text,
     Heading,
     Code,
     Quote,
+    /// Front matter.
     Meta,
 }
 
+/// Colors by meaning; the theme gives the values.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Ink {
     Text,
     /// Headings, list markers and link texts.
     Accent,
     Code,
+    /// Markers and link targets.
     Muted,
 }
 
@@ -47,6 +51,7 @@ pub fn line_kind(line: &str) -> LineKind {
     }
 }
 
+/// The kind of every line of a text, following fences and front matter across lines.
 pub fn line_kinds<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<LineKind> {
     let mut open: Option<(u8, usize)> = None;
     let mut front = false;

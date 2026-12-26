@@ -6,8 +6,10 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+/// Files that are remembered.
 pub const RECENT_LIMIT: usize = 30;
 
+/// Settings are `None` until the user has changed them.
 #[derive(Debug, Default, PartialEq)]
 pub struct State {
     /// Newest first.
@@ -16,6 +18,7 @@ pub struct State {
     pub dark: Option<bool>,
     pub sidebar: Option<bool>,
     pub sidebar_width: Option<f32>,
+    /// Share of the source pane in split mode.
     pub split: Option<f32>,
     pub zoom: Option<f32>,
 }
@@ -34,6 +37,7 @@ pub fn default_path() -> Option<PathBuf> {
 }
 
 impl State {
+    /// Reads the content of the state file.
     pub fn parse(content: &str) -> State {
         let mut state = State::default();
         // Out of range values are treated like damage.
@@ -60,6 +64,7 @@ impl State {
         state
     }
 
+    /// The content of the state file.
     fn serialize(&self) -> String {
         let mut out = String::new();
         let mut line = |key: &str, value: String| {
@@ -97,6 +102,7 @@ impl State {
         fs::read_to_string(path).map_or_else(|_| State::default(), |c| State::parse(&c))
     }
 
+    /// Replaces the state file as a whole, so that it is never half written.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         if let Some(folder) = path.parent() {
             fs::create_dir_all(folder)?;

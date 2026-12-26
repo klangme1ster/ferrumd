@@ -6,6 +6,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+/// The byte order mark some Windows programs put at the start of a file.
 const BOM: &str = "\u{feff}";
 
 /// Size and time of change of a file, `None` if there is none. Comparing it costs next to
@@ -26,6 +27,7 @@ pub struct Loaded {
     pub seen: Seen,
 }
 
+/// Why a file was not written.
 #[derive(Debug)]
 pub enum SaveError {
     /// Another program changed the file since it was read.
@@ -39,6 +41,7 @@ impl From<io::Error> for SaveError {
     }
 }
 
+/// Tells versions of a file apart; not stable between versions of this program.
 fn fingerprint(bytes: &[u8]) -> u64 {
     let mut hasher = DefaultHasher::new();
     hasher.write(bytes);

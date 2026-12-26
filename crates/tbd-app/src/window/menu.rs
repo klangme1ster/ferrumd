@@ -7,6 +7,8 @@ use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
 /// Name, shortcut and command; `None` is a separator.
 type Entry = Option<(&'static str, &'static str, Command)>;
 
+/// All menus from top to bottom. The shortcuts are only shown here; `App::shortcut` and the key
+/// handlers implement them.
 pub const MENUS: [(&str, &[Entry]); 3] = [
     (
         "File",
@@ -70,6 +72,7 @@ pub struct Open {
 }
 
 impl Open {
+    /// The command of the selected entry.
     pub fn command(&self) -> Option<Command> {
         let (_, entries) = MENUS.get(self.menu)?;
         entries.get(self.selected?)?.map(|(_, _, command)| command)

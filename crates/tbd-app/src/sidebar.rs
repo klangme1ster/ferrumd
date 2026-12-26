@@ -9,14 +9,17 @@ use crate::folder::Results;
 
 /// More entries of one folder than this are not listed.
 const FOLDER_LIMIT: usize = 2000;
+/// Files that are listed, searched and opened by links.
 const EXTENSIONS: [&str; 5] = ["md", "markdown", "mdown", "mkd", "txt"];
 
+/// A file or folder in the tree.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
     pub path: PathBuf,
     pub name: String,
     pub folder: bool,
     pub depth: usize,
+    /// A folder whose content is listed below it.
     pub open: bool,
 }
 
@@ -29,6 +32,7 @@ pub enum Panel {
     Results,
 }
 
+/// The content and state of the left panel; `chrome::sidebar` draws it.
 #[derive(Default)]
 pub struct Sidebar {
     pub visible: bool,
@@ -48,6 +52,7 @@ pub struct Sidebar {
     pub headings_of: Option<(u64, u64)>,
 }
 
+/// Whether the name is one of a text document, by its extension.
 pub fn is_text(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
@@ -87,6 +92,7 @@ fn changed_at(folder: &Path) -> Option<SystemTime> {
 }
 
 impl Sidebar {
+    /// Lists a folder and notes when that was.
     fn read(&mut self, folder: &Path, depth: usize) -> Vec<Entry> {
         // Looked at first, so that a change during the listing is noticed later.
         self.listed.insert(folder.to_path_buf(), changed_at(folder));
@@ -102,10 +108,12 @@ impl Sidebar {
             .any(|folder| self.listed.get(folder) != Some(&changed_at(folder)))
     }
 
+    /// The folder at the top of the tree.
     pub fn root(&self) -> &Path {
         &self.root
     }
 
+    /// Shows another folder.
     pub fn set_root(&mut self, root: PathBuf) {
         self.listed.clear();
         self.entries = self.read(&root, 0);

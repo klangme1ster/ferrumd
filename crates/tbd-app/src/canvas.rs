@@ -10,6 +10,7 @@ pub struct Rect {
 }
 
 impl Rect {
+    /// Whether the point is inside; the right and bottom edges are not.
     pub fn contains(&self, x: f32, y: f32) -> bool {
         x >= self.x && x < self.x + self.width && y >= self.y && y < self.y + self.height
     }
@@ -17,6 +18,7 @@ impl Rect {
 
 /// A rectangle of a framebuffer; drawing outside of it is cut off.
 pub struct Canvas<'a> {
+    /// Starts at the first pixel of this part; rows are `stride` apart.
     pixels: &'a mut [u32],
     pub width: usize,
     pub height: usize,
@@ -24,6 +26,7 @@ pub struct Canvas<'a> {
     stride: usize,
 }
 
+/// A coordinate as a pixel index from 0 to `max`.
 fn clamp(value: f32, max: usize) -> usize {
     (value.round().max(0.0) as usize).min(max)
 }
@@ -55,10 +58,12 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Fills the whole canvas.
     pub fn clear(&mut self, color: u32) {
         self.rect(0.0, 0.0, self.width as f32, self.height as f32, color);
     }
 
+    /// Fills a rectangle.
     pub fn rect(&mut self, x: f32, y: f32, width: f32, height: f32, color: u32) {
         let (left, right) = (clamp(x, self.width), clamp(x + width, self.width));
         let (top, bottom) = (clamp(y, self.height), clamp(y + height, self.height));

@@ -16,10 +16,12 @@ use crate::highlight::{self, Ink, LineKind};
 use crate::scroll::{self, MARGIN};
 use crate::view::{Theme, color, metrics, paint_buffer};
 
+/// Widest text column in logical pixels.
 const COLUMN_WIDTH: f32 = 900.0;
 /// Shaped lines and bytes of their text that are kept. Shaped text takes many times the memory
 /// of the text itself, and every key pressed in a long line leaves another version of it.
 const CACHE_LINES: usize = 2000;
+/// See `CACHE_LINES`. Small in tests, which shape slowly.
 const CACHE_BYTES: usize = if cfg!(test) { 20_000 } else { 200_000 };
 /// The source looks like the code in the formatted view.
 const CODE: Role = Role::Code {
@@ -27,6 +29,7 @@ const CODE: Role = Role::Code {
     last: false,
 };
 
+/// Layout and scroll position of the source; the text itself is in the `Editor`.
 #[derive(Default)]
 pub struct SourceView {
     /// Height of each line, exact where `exact` is set.
@@ -36,12 +39,14 @@ pub struct SourceView {
     cache: HashMap<(LineKind, String), (Buffer, u64)>,
     /// Bytes of text in `cache`.
     cached: usize,
+    /// Number of the current frame.
     frame: u64,
     /// The kind of every line, for coloring.
     kinds: Vec<LineKind>,
     width: f32,
     height: f32,
     scale: f32,
+    /// First visible line and the pixels of it that are above the viewport.
     top: usize,
     offset: f32,
     /// Column that vertical movement tries to keep.
@@ -59,6 +64,7 @@ struct Spot {
     height: f32,
 }
 
+/// Finds the position of a byte in a shaped line.
 fn spot(buffer: &Buffer, offset: usize) -> Spot {
     let mut found = Spot {
         x: 0.0,
@@ -123,6 +129,7 @@ impl SourceView {
         (self.top, self.offset, self.goal) = (0, 0.0, None);
     }
 
+    /// Height of one visual line in pixels.
     fn line_height(&self) -> f32 {
         metrics(CODE, self.scale).line_height
     }
@@ -132,6 +139,7 @@ impl SourceView {
         scroll::column(self.width, self.scale, COLUMN_WIDTH)
     }
 
+    /// Guesses the height of a line with `length` bytes that has not been shaped.
     fn estimate(&self, length: usize) -> f32 {
         let per_line = (self.column().1 / (8.4 * self.scale)).max(1.0);
         (length as f32 / per_line).ceil().max(1.0) * self.line_height()
@@ -150,6 +158,7 @@ impl SourceView {
         }
     }
 
+    /// Lines that Page Up and Page Down move by.
     pub fn page_lines(&self) -> isize {
         ((self.height / self.line_height().max(1.0)) as isize - 1).max(1)
     }
@@ -219,6 +228,7 @@ impl SourceView {
         self.top = self.top.min(self.heights.len().saturating_sub(1));
     }
 
+    /// The shaped line, from the cache if possible.
     fn buffer(
         &mut self,
         fonts: &mut FontSystem,
@@ -289,6 +299,7 @@ impl SourceView {
         (text, cursor.map(|at| at + self.preedit.len()))
     }
 
+    /// The exact height of a line, which is shaped for it if necessary.
     fn height_of(
         &mut self,
         fonts: &mut FontSystem,
@@ -309,6 +320,7 @@ impl SourceView {
         self.heights[line]
     }
 
+    /// Space above the first and below the last line.
     fn padding(&self) -> f32 {
         MARGIN / 2.0 * self.scale
     }
@@ -322,6 +334,7 @@ impl SourceView {
         });
     }
 
+    /// Scrolls by `delta` pixels (positive is down) and stays inside the text.
     pub fn scroll(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme, delta: f32) {
         self.offset += delta;
         self.clamp(fonts, editor, theme);
@@ -333,10 +346,12 @@ impl SourceView {
         self.clamp(fonts, editor, theme);
     }
 
+    /// Whether `x` is on the scrollbar.
     pub fn on_scrollbar(&self, x: f32) -> bool {
         scroll::on_scrollbar(x, self.width, self.scale)
     }
 
+    /// The first visible line.
     pub fn top_line(&self) -> usize {
         self.top
     }
@@ -358,6 +373,7 @@ impl SourceView {
             && below - self.offset + 2.0 * self.padding() <= self.height + 1.0
     }
 
+    /// Puts a line at the top of the viewport.
     pub fn show_line(&mut self, line: usize) {
         (self.top, self.offset) = (line.min(self.heights.len().saturating_sub(1)), 0.0);
     }
@@ -518,6 +534,7 @@ impl SourceView {
         self.goal = None;
     }
 
+    /// Paints the visible lines with matches, selection and cursor.
     pub fn draw(
         &mut self,
         fonts: &mut FontSystem,
@@ -595,6 +612,7 @@ impl SourceView {
     }
 }
 
+/// Fills the background of the part of `selection` that is in this line.
 fn paint_range(
     canvas: &mut Canvas,
     fill: u32,

@@ -9,3 +9,4 @@
 - 2026-12-26 | tbd-app source colors: line by line; indented code blocks and code spans over several lines are not recognized | Workaround: none needed for editing.
 - 2026-12-26 | tbd-app changes by other programs: the shown file is polled once a second by size and time of change (a rewrite that keeps both is only seen on focus, tab switch or save); a file caught while another program is writing it is loaded half and again a second later; there is no merge of two versions | Workaround: Ctrl+Z restores earlier content.
 - 2026-12-26 | tbd-app file tree: open folders are looked at every 5 s by their time of change, which some network file systems report late | Workaround: F5.
+- 2026-12-26 | tbd-app find in the preview: a search without any match looks through the whole text on the window thread, about 0.7 s for 10 MB | Workaround: search in source mode.

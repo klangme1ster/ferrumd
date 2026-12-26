@@ -7,6 +7,7 @@ use regex::{Regex, RegexBuilder};
 use crate::case_folding::CASE_FOLDING;
 use crate::rules::REFERENCE_DEFINITION;
 
+/// Runs of white space.
 static COLLAPSE_WHITESPACE_RE: LazyLock<Regex> = LazyLock::new(|| {
     match RegexBuilder::new(r"[\t\n\r\f\p{Zs}]+")
         .unicode(true)
@@ -17,12 +18,14 @@ static COLLAPSE_WHITESPACE_RE: LazyLock<Regex> = LazyLock::new(|| {
     }
 });
 
+/// A space at either end.
 static TRIM_SPACES_RE: LazyLock<Regex> =
     LazyLock::new(|| match RegexBuilder::new(r"^ | $").build() {
         Ok(r) => r,
         Err(e) => panic!("Failed to compile trim spaces regex: {}", e),
     });
 
+/// The form in which two spellings of a label are equal.
 pub fn normalize_label(label: &str) -> String {
     let collapsed = COLLAPSE_WHITESPACE_RE.replace_all(label, " ");
     let trimmed = TRIM_SPACES_RE.replace_all(&collapsed, "");
@@ -39,14 +42,17 @@ pub fn normalize_label(label: &str) -> String {
     result
 }
 
+/// Link definitions by their normalized label.
 pub type Labels = HashMap<String, ReferenceDefinitionData>;
 
+/// Where a link definition leads.
 #[derive(Debug, Clone)]
 pub struct ReferenceDefinitionData {
     pub href: String,
     pub title: String,
 }
 
+/// The parts of a link definition as they were written.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParsedReferenceDefinition {
     pub raw: String,
@@ -63,6 +69,7 @@ pub struct ParsedReferenceDefinition {
     pub right_title_space: String,
 }
 
+/// Splits a line that is a link definition.
 pub fn parse_reference_definition(text: &str) -> Option<ParsedReferenceDefinition> {
     let caps = REFERENCE_DEFINITION.captures(text)?;
     let get = |i: usize| {

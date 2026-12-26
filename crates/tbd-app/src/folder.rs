@@ -11,15 +11,20 @@ use crate::sidebar::is_text;
 
 /// The search runs while the window waits, so it gives up in time.
 const TIME_LIMIT: Duration = Duration::from_secs(2);
+/// Files that are looked at.
 const FILE_LIMIT: usize = 5000;
+/// Hits that are listed.
 const HIT_LIMIT: usize = 1000;
 /// Larger files are left out.
 const SIZE_LIMIT: u64 = 4_000_000;
 /// Folders with build output and downloaded code.
 const SKIPPED: [&str; 2] = ["target", "node_modules"];
+/// Characters shown before a match.
 const PREVIEW_BEFORE: usize = 10;
+/// Characters shown altogether.
 const PREVIEW_LENGTH: usize = 120;
 
+/// A line of the result list.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Row {
     /// Heads the hits of a file, named relative to the searched folder.
@@ -28,11 +33,13 @@ pub enum Row {
         path: PathBuf,
         /// Counted from one.
         line: usize,
+        /// Bytes of the match in the text that was searched.
         range: Range<usize>,
         preview: String,
     },
 }
 
+/// What a search through a folder found.
 #[derive(Debug, Default)]
 pub struct Results {
     pub rows: Vec<Row>,
@@ -43,11 +50,13 @@ pub struct Results {
 }
 
 impl Results {
+    /// The numbers of hits and files for the find bar.
     pub fn summary(&self) -> String {
         let more = if self.incomplete { "+" } else { "" };
         format!("{}{more} hits in {} files", self.hits, self.files)
     }
 
+    /// Adds the matches in one file.
     fn add(&mut self, search: &Search, path: &Path, name: String, text: &str) {
         let (found, total) = search.find_all(text, HIT_LIMIT - self.hits);
         self.incomplete |= total > found.len();

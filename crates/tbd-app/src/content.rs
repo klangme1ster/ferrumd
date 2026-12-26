@@ -16,31 +16,45 @@ use tbd_syntax::{Alert, Align, Block, BlockKind, Options, Segment, join, parse};
 
 /// Long code blocks are cut into pieces so that only visible lines get shaped.
 const CODE_CHUNK_LINES: usize = 40;
+/// Indentation of one list level in logical pixels.
 const INDENT: f32 = 28.0;
 
+/// Properties of a piece of text; they can be combined.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Style(pub u16);
 
 impl Style {
+    /// Strong emphasis, headings and table headers.
     pub const BOLD: Style = Style(1);
+    /// Emphasis.
     pub const ITALIC: Style = Style(2);
+    /// Deleted text.
     pub const STRIKE: Style = Style(4);
+    /// Inserted text; Markdown itself has no marker for it.
     pub const UNDERLINE: Style = Style(8);
+    /// Fixed width on a tinted background.
     pub const CODE: Style = Style(16);
+    /// Highlighted with a marker color.
     pub const MARK: Style = Style(32);
+    /// Text that can be clicked.
     pub const LINK: Style = Style(64);
+    /// Subscript, superscript and footnote numbers.
     pub const SMALL: Style = Style(128);
+    /// Shown as written because it is not formatted, such as raw HTML.
     pub const MUTED: Style = Style(256);
 
+    /// Whether one of the properties of `other` is set.
     pub fn has(self, other: Style) -> bool {
         self.0 & other.0 != 0
     }
 
+    /// Both sets of properties together.
     pub fn with(self, other: Style) -> Style {
         Style(self.0 | other.0)
     }
 }
 
+/// A piece of shown text with one style and one link target.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Span {
     pub text: String,
@@ -49,6 +63,7 @@ pub struct Span {
     pub link: Option<Rc<str>>,
 }
 
+/// What a text is, which decides its size and spacing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
     Body,
@@ -63,7 +78,9 @@ pub enum Role {
 /// The text of an item or table cell, converted on demand by [`Document::spans`].
 #[derive(Debug, Clone, PartialEq)]
 pub enum Text {
+    /// Text that is not in the source, such as the title of an alert.
     Plain(Box<str>, Style),
+    /// Inline Markdown.
     Inline {
         segments: Box<[Segment]>,
         profile: InlineProfile,
@@ -94,6 +111,7 @@ impl Text {
     }
 }
 
+/// What is drawn for an item.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ItemKind {
     Text {
@@ -113,12 +131,14 @@ pub enum ItemKind {
 /// The vertical line left of a quote or alert.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Bar {
+    /// Logical pixels from the left edge of the text column.
     pub x: f32,
     pub alert: Option<Alert>,
     /// Set on the first item of the quote.
     pub first: bool,
 }
 
+/// The smallest unit of layout: a paragraph, a table row, a rule or a piece of code.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
     pub kind: ItemKind,
@@ -138,12 +158,14 @@ pub struct Item {
 /// The source of a file and the items made from it.
 pub struct Document {
     source: String,
+    /// Link definitions of the whole document.
     labels: Labels,
     features: InlineFeatures,
     pub items: Vec<Item>,
 }
 
 impl Document {
+    /// Converts the Markdown of a text to what is shown.
     pub fn spans(&self, text: &Text) -> Vec<Span> {
         let plain = |text: &str, style| {
             vec![Span {
@@ -177,21 +199,26 @@ impl Document {
     }
 }
 
+/// Walks the block tree and collects items; most fields are the state at the current block.
 struct Builder<'a> {
     source: &'a str,
     items: Vec<Item>,
     /// How often each heading name has been used.
     slugs: HashMap<String, usize>,
+    /// Name for the next item.
     anchor: Option<Box<str>>,
     /// Source position of the block being converted.
     position: usize,
     indent: f32,
     bars: Vec<Bar>,
+    /// Marker for the next item.
     marker: Option<String>,
     list_depth: usize,
+    /// Inside a list without blank lines between its entries.
     tight: bool,
 }
 
+/// Parses `source` and prepares it for display.
 pub fn build(source: String) -> Document {
     let mut block = parse(&source, &Options::all());
     let mut labels = Labels::new();
@@ -227,6 +254,7 @@ pub fn build(source: String) -> Document {
     }
 }
 
+/// Gathers all link definitions; the first one of a name counts.
 fn collect_labels(block: &Block, labels: &mut Labels) {
     if let BlockKind::LinkReferenceDefinition {
         label,
@@ -261,6 +289,7 @@ fn strip_markers(heading: &str) -> String {
 }
 
 impl Builder<'_> {
+    /// Adds an item with the current indentation, bars, marker and anchor.
     fn push(&mut self, kind: ItemKind, gap: f32) {
         let gap = if self.items.is_empty() { 0.0 } else { gap };
         self.items.push(Item {
@@ -277,10 +306,12 @@ impl Builder<'_> {
         }
     }
 
+    /// Space between two blocks, smaller within a tight list.
     fn gap(&self) -> f32 {
         if self.tight { 4.0 } else { 14.0 }
     }
 
+    /// Adds a text item.
     fn text(&mut self, text: Text, role: Role, gap: f32) {
         self.push(ItemKind::Text { text, role }, gap);
     }
@@ -305,6 +336,7 @@ impl Builder<'_> {
         slug.into()
     }
 
+    /// Adds text that is shown as written, in pieces that can be laid out one by one.
     fn literal(&mut self, segments: &[Segment], style: Style, gap: f32) {
         let mut chunks = segments.chunks(CODE_CHUNK_LINES).peekable();
         let (mut gap, mut first) = (gap, true);
@@ -326,12 +358,14 @@ impl Builder<'_> {
         }
     }
 
+    /// Converts the blocks inside `block`.
     fn children(&mut self, block: &Block) {
         for child in &block.children {
             self.block(child);
         }
     }
 
+    /// Converts one block with everything in it.
     fn block(&mut self, block: &Block) {
         self.position = block.span.start;
         let inline = |style| Text::Inline {
@@ -375,6 +409,7 @@ impl Builder<'_> {
         }
     }
 
+    /// Converts a quote or alert; its bar runs beside all its items.
     fn quote(&mut self, block: &Block, alert: Option<Alert>) {
         self.bars.push(Bar {
             x: self.indent,
@@ -393,6 +428,7 @@ impl Builder<'_> {
         self.bars.pop();
     }
 
+    /// Converts a list; each marker goes to the first item of its list entry.
     fn list(&mut self, list: &Block, start: Option<u64>, tight: bool) {
         let outer = std::mem::replace(&mut self.tight, tight);
         self.indent += INDENT;
@@ -428,6 +464,7 @@ impl Builder<'_> {
         self.tight = outer;
     }
 
+    /// Converts a table to one item per row. The longest cell of a column gives its width.
     fn table(&mut self, table: &Block, aligns: &[Align]) {
         let mut longest = vec![3usize; aligns.len()];
         let rows: Vec<(bool, Vec<Text>)> = table
@@ -472,6 +509,7 @@ impl Builder<'_> {
     }
 }
 
+/// The style an HTML element gives its content.
 fn html_style(tag: &str) -> Style {
     match tag.to_ascii_lowercase().as_str() {
         "b" | "strong" => Style::BOLD,
@@ -486,12 +524,14 @@ fn html_style(tag: &str) -> Style {
     }
 }
 
+/// Turns inline tokens into spans.
 struct Writer<'a> {
     labels: &'a Labels,
     spans: Vec<Span>,
 }
 
 impl Writer<'_> {
+    /// Adds text, joining it with the last span if both look the same.
     fn push(&mut self, text: &str, style: Style, link: Option<&Rc<str>>) {
         if text.is_empty() {
             return;
@@ -508,11 +548,13 @@ impl Writer<'_> {
         }
     }
 
+    /// The target of a link definition.
     fn reference(&self, label: &str) -> Option<Rc<str>> {
         let found = self.labels.get(&normalize_label(label))?;
         Some(found.href.as_str().into())
     }
 
+    /// Adds the text of a link, or its address if it has none.
     fn link_text(&mut self, children: &[Token], anchor: &str, style: Style, target: &Rc<str>) {
         let style = style.with(Style::LINK);
         if children.is_empty() {

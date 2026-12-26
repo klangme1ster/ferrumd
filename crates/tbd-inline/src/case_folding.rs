@@ -1,6 +1,7 @@
 //! Unicode full case folding, generated from upstream `caseFolding.json` (Unicode data, see
 //! `upstream/marktext/packages/muya/src/inline/caseFolding.LICENSE.txt`). Sorted by character.
 
+/// Characters whose case folding differs from their lower case, sorted.
 #[rustfmt::skip]
 pub(crate) const CASE_FOLDING: &[(char, &str)] = &[
     ('\u{b5}', "\u{3bc}"),

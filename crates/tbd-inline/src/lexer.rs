@@ -29,9 +29,11 @@ use crate::scan::match_at::{Match, match_at};
 use crate::scan::precedence::lower_priority;
 use crate::scan::prefix::match_prefix;
 
+/// What [`tokenize`] needs to know besides the text.
 #[derive(Debug, Clone)]
 pub struct ParseOptions<'a> {
     pub profile: InlineProfile,
+    /// Link definitions of the document.
     pub labels: Option<&'a Labels>,
     pub features: InlineFeatures,
 }
@@ -52,6 +54,7 @@ static EMOJI_VALIDATE_RULES: LazyLock<Vec<(&'static str, &'static Rule)>> = Lazy
         .collect()
 });
 
+/// Whether backslashes cancel each other out, so that the next character is not escaped.
 fn is_length_even(s: Option<&str>) -> bool {
     s.map_or(0, str::len).is_multiple_of(2)
 }
@@ -69,6 +72,7 @@ fn code_span_at(state: &LexState, local: usize) -> Option<CodeSpanMatch> {
     state.context.code_spans.view(start, end).read(local)
 }
 
+/// Math with backslash delimiters at the cursor.
 fn match_backslash_math(state: &LexState) -> Option<Match> {
     let features = state.context.options;
     if !features.tex_math_single_backslash && !features.tex_math_double_backslash {
@@ -84,6 +88,7 @@ fn match_backslash_math(state: &LexState) -> Option<Match> {
     .find_map(|rule| match_extension(rule, state.src, 0, features, state.pos))
 }
 
+/// The first rule for math, highlights, diffs and emoji that applies at the cursor.
 fn match_chunk(state: &mut LexState) -> Option<(ChunkRule, Match)> {
     let features = state.context.options;
     for rule in [
@@ -164,12 +169,14 @@ fn match_chunk(state: &mut LexState) -> Option<(ChunkRule, Match)> {
     None
 }
 
+/// Superscript or subscript at the cursor.
 fn match_super_sub_script(state: &LexState) -> Option<Match> {
     let features = state.context.options;
     match_extension(&AtomicRule::Superscript, state.src, 0, features, state.pos)
         .or_else(|| match_extension(&AtomicRule::Subscript, state.src, 0, features, state.pos))
 }
 
+/// A footnote reference at the cursor.
 fn match_footnote(state: &LexState) -> Option<Match> {
     match_extension(
         &AtomicRule::FootnoteIdentifier,
@@ -180,6 +187,7 @@ fn match_footnote(state: &LexState) -> Option<Match> {
     )
 }
 
+/// A character reference at the start of `src`: as written and decoded.
 fn match_html_escape(src: &str) -> Option<(String, String)> {
     if !src.starts_with('&') {
         return None;
@@ -194,6 +202,7 @@ fn match_html_escape(src: &str) -> Option<(String, String)> {
     }
 }
 
+/// A bare address at the cursor.
 fn match_auto_link_extension(state: &LexState) -> Option<Match> {
     let local = local_pos(state);
     let m = match_extended_auto_link(
@@ -212,6 +221,7 @@ fn match_auto_link_extension(state: &LexState) -> Option<Match> {
     })
 }
 
+/// The closing `#` characters of a heading at the cursor.
 fn match_tail_header(state: &LexState) -> Option<Match> {
     if !state.top || !matches!(state.tokens.first(), Some(Token::Header { .. })) {
         return None;
@@ -238,6 +248,7 @@ fn match_tail_header(state: &LexState) -> Option<Match> {
     })
 }
 
+/// Adds a character to the pending plain text.
 fn consume_plain_char(state: &mut LexState) {
     let Some(ch) = state.src.chars().next() else {
         return;
@@ -249,6 +260,7 @@ fn consume_plain_char(state: &mut LexState) {
     state.advance(ch.len_utf8());
 }
 
+/// The main loop. The order of the rules decides which one wins.
 fn consume_inline_source(state: &mut LexState) {
     let source = state.window.source;
     let may_autolink = state.allow_autolinks
@@ -406,6 +418,7 @@ pub fn parse_inline_frame(
     state.tokens
 }
 
+/// Puts image descriptions and HTML contents that were parsed later into their tokens.
 fn fill_deferred(
     tokens: &mut [Token],
     alts: &HashMap<usize, String>,

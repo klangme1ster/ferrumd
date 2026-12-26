@@ -2,6 +2,7 @@
 
 use crate::block::Segment;
 
+/// A line and how far it has been read.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Line<'a> {
     pub text: &'a str,
@@ -9,11 +10,14 @@ pub(crate) struct Line<'a> {
     pub base: usize,
     pub number: usize,
     pos: usize,
+    /// Column of the cursor, with tabs counted up to their stop.
     column: usize,
+    /// The cursor is inside a tab.
     partial_tab: bool,
 }
 
 impl<'a> Line<'a> {
+    /// `text` is the line without its line break, `base` its offset in the source.
     pub fn new(text: &'a str, base: usize, number: usize) -> Self {
         Line {
             text,
@@ -25,6 +29,7 @@ impl<'a> Line<'a> {
         }
     }
 
+    /// Source offset of the end of the line.
     pub fn end(&self) -> usize {
         self.base + self.text.len()
     }
@@ -47,6 +52,7 @@ impl<'a> Line<'a> {
         (column - self.column, "")
     }
 
+    /// Whether only white space is left.
     pub fn is_blank(&self) -> bool {
         self.indent().1.is_empty()
     }
@@ -79,6 +85,7 @@ impl<'a> Line<'a> {
         }
     }
 
+    /// Consumes all white space ahead.
     pub fn skip_indent(&mut self) {
         let (columns, _) = self.indent();
         self.skip_columns(columns);

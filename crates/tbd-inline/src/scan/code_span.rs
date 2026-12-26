@@ -2,28 +2,36 @@
 
 use std::collections::HashMap;
 
+/// A run of backticks and, if it is closed, the code behind it.
 pub struct CodeSpanMatch {
     pub end: usize,
     pub marker_length: usize,
     pub closed: bool,
 }
 
+/// Access to the code spans of a text or a part of it.
 pub trait CodeSpanReader {
+    /// The code span that starts at `index`.
     fn read(&self, index: usize) -> Option<CodeSpanMatch>;
 }
 
+/// Backticks in a row; `closer` is the start of the next run of the same length.
 struct BacktickRun {
     end: usize,
     closer: Option<usize>,
 }
 
+/// Finds all backticks once, so that looking up a code span takes no search.
 pub struct CodeSpanScanner<'a> {
     source: &'a str,
+    /// Runs of backticks by their start.
     runs: HashMap<usize, BacktickRun>,
+    /// Starts of the runs of each length, last one first.
     starts_by_length: HashMap<usize, Vec<usize>>,
 }
 
 impl<'a> CodeSpanScanner<'a> {
+    /// Scans the whole source.
     pub fn new(source: &'a str) -> Self {
         let mut runs = HashMap::new();
         let mut starts_by_length: HashMap<usize, Vec<usize>> = HashMap::new();
@@ -64,6 +72,7 @@ impl<'a> CodeSpanScanner<'a> {
         }
     }
 
+    /// The code span that starts at `index`.
     pub fn read(&self, index: usize) -> Option<CodeSpanMatch> {
         if self.source.as_bytes().get(index) != Some(&b'`') {
             return None;
@@ -91,6 +100,7 @@ impl<'a> CodeSpanScanner<'a> {
         })
     }
 
+    /// The code spans between `start` and `end`, with offsets relative to `start`.
     pub fn view<'s>(&'s self, start: usize, end: usize) -> CodeSpanView<'s, 'a> {
         CodeSpanView {
             scanner: self,
@@ -99,6 +109,7 @@ impl<'a> CodeSpanScanner<'a> {
         }
     }
 
+    /// The next run of exactly `length` backticks from `end` on.
     fn closer_after(&self, length: usize, end: usize) -> Option<usize> {
         let starts = self.starts_by_length.get(&length)?;
         let mut left = 0;
@@ -115,6 +126,7 @@ impl<'a> CodeSpanScanner<'a> {
     }
 }
 
+/// See [`CodeSpanScanner::view`].
 pub struct CodeSpanView<'s, 'a> {
     scanner: &'s CodeSpanScanner<'a>,
     start: usize,
@@ -142,6 +154,7 @@ impl CodeSpanReader for CodeSpanView<'_, '_> {
     }
 }
 
+/// The code between the backticks, and the lengths of what is left out on both sides.
 pub fn code_span_content(source: &str) -> (String, usize, usize) {
     let mut content = source.replace("\r\n", " ").replace(['\n', '\r'], " ");
     let mut leading = 0;

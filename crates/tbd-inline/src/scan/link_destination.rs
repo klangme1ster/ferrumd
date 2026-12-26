@@ -1,6 +1,7 @@
 // Ported from marktext/marktext@a520bef packages/muya/src/inline/parser/linkDestination.ts (MIT).
 use crate::markdown_escape::{decode_markdown_string, is_punctuation_escape};
 
+/// Destination and title of an inline link.
 #[derive(Debug, Clone)]
 pub struct LinkTail {
     pub src: String,
@@ -14,10 +15,12 @@ pub struct LinkTail {
 /// with the square of their number.
 const MAX_PARENTHESES: usize = 32;
 
+/// Characters that end a destination without angle brackets.
 fn is_control_or_space(b: u8) -> bool {
     b <= 0x20 || b == 0x7F
 }
 
+/// Skips white space with at most one line break; `None` if there are more.
 fn skip_spaces(text: &str, mut index: usize) -> Option<usize> {
     let bytes = text.as_bytes();
     let mut line_endings = 0;
@@ -42,6 +45,7 @@ fn skip_spaces(text: &str, mut index: usize) -> Option<usize> {
     Some(index)
 }
 
+/// The `>` that ends the destination starting at `start`.
 fn find_angle_destination_end(text: &str, start: usize) -> Option<usize> {
     let bytes = text.as_bytes();
     let mut i = start + 1;
@@ -62,6 +66,7 @@ fn find_angle_destination_end(text: &str, start: usize) -> Option<usize> {
     None
 }
 
+/// The end of a destination without angle brackets; `None` if its parentheses do not match.
 fn find_bare_destination_end(text: &str, start: usize) -> Option<usize> {
     let bytes = text.as_bytes();
     let mut depth = 0usize;
@@ -91,6 +96,7 @@ fn find_bare_destination_end(text: &str, start: usize) -> Option<usize> {
     if depth == 0 { Some(i) } else { None }
 }
 
+/// Whether the line break at `start` is followed by an empty line.
 fn is_blank_line(text: &str, start: usize) -> bool {
     let bytes = text.as_bytes();
     let mut i = start;
@@ -113,6 +119,7 @@ fn is_blank_line(text: &str, start: usize) -> bool {
     false
 }
 
+/// The position behind the quote that ends the title starting at `start`.
 fn find_title_end(text: &str, start: usize) -> Option<usize> {
     let bytes = text.as_bytes();
     let closer_byte = match bytes[start] {
@@ -143,6 +150,7 @@ fn find_title_end(text: &str, start: usize) -> Option<usize> {
     None
 }
 
+/// Reads what follows `](`, up to the closing parenthesis.
 pub fn parse_src_and_title(text: &str) -> Option<LinkTail> {
     let start = skip_spaces(text, 0)?;
     let bytes = text.as_bytes();

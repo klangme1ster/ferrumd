@@ -2,10 +2,12 @@
 
 use crate::block::{Alert, Align};
 
+/// Space or tab.
 fn is_space(byte: u8) -> bool {
     byte == b' ' || byte == b'\t'
 }
 
+/// Without spaces and tabs at both ends.
 pub(crate) fn trim(text: &str) -> &str {
     text.trim_matches([' ', '\t'])
 }
@@ -25,6 +27,7 @@ pub(crate) fn atx_heading(text: &str) -> Option<(u8, usize, usize)> {
     Some((level as u8, start, start + content.len()))
 }
 
+/// Whether the line is a horizontal rule.
 pub(crate) fn thematic_break(text: &str) -> bool {
     let Some(marker @ (b'*' | b'-' | b'_')) = text.bytes().next() else {
         return false;
@@ -40,6 +43,7 @@ pub(crate) fn thematic_break(text: &str) -> bool {
     count >= 3
 }
 
+/// The heading level of an underline, `=` or `-`.
 pub(crate) fn setext_underline(text: &str) -> Option<u8> {
     let marker = text.bytes().next()?;
     let level = match marker {
@@ -63,19 +67,24 @@ pub(crate) fn open_fence(text: &str) -> Option<(u8, usize)> {
     Some((marker, length))
 }
 
+/// Whether the line ends a code block with this fence.
 pub(crate) fn closes_fence(text: &str, marker: u8, length: usize) -> bool {
     let run = text.bytes().take_while(|&b| b == marker).count();
     run >= length && trim(&text[run..]).is_empty()
 }
 
+/// The marker of a list item.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ListMarker {
     /// Bytes of the marker itself.
     pub length: usize,
+    /// The number, `None` for a bullet.
     pub start: Option<u64>,
+    /// The bullet, or the character behind the number.
     pub delimiter: u8,
 }
 
+/// Reads a bullet or number at the start.
 pub(crate) fn list_marker(text: &str) -> Option<ListMarker> {
     let digits = text.bytes().take_while(u8::is_ascii_digit).count();
     let delimiter = *text.as_bytes().get(digits)?;
@@ -105,7 +114,9 @@ pub(crate) enum HtmlEnd {
     Blank,
 }
 
+/// Elements whose content is taken literally up to the closing tag.
 const RAW_TAGS: [&str; 4] = ["script", "pre", "style", "textarea"];
+/// Elements that start an HTML block wherever a line begins with them.
 const BLOCK_TAGS: &[&str] = &[
     "address",
     "article",
@@ -317,6 +328,7 @@ pub(crate) fn table_cells(text: &str) -> Vec<(usize, usize)> {
     cells
 }
 
+/// The alignments of a table's second line; `None` if it is something else.
 pub(crate) fn table_delimiter(text: &str) -> Option<Vec<Align>> {
     if !text.contains('-') || !text.bytes().all(|b| b"|-: \t".contains(&b)) {
         return None;
@@ -353,6 +365,7 @@ pub(crate) fn footnote_marker(text: &str) -> Option<(&str, usize)> {
     Some((label, close + 4))
 }
 
+/// The kind of alert that a line like `[!NOTE]` announces.
 pub(crate) fn alert_marker(line: &str) -> Option<Alert> {
     let name = trim(line).strip_prefix("[!")?.strip_suffix(']')?;
     [
@@ -366,6 +379,7 @@ pub(crate) fn alert_marker(line: &str) -> Option<Alert> {
     .find_map(|(key, alert)| name.eq_ignore_ascii_case(key).then_some(alert))
 }
 
+/// A link definition at the start of a text.
 pub(crate) struct ReferenceDefinition<'a> {
     pub label: &'a str,
     pub destination: &'a str,

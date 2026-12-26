@@ -16,23 +16,30 @@ const COALESCE: Duration = Duration::from_millis(1000);
 /// Steps that can be undone, and the bytes of text they may hold together. The newest step is
 /// kept however large it is.
 const UNDO_LIMIT: usize = 1000;
+/// See `UNDO_LIMIT`.
 const UNDO_BYTES: usize = 32_000_000;
 
 /// Which lines an edit replaced, so that a view can keep its layout of the others.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LineChange {
+    /// The first replaced line.
     pub first: usize,
+    /// How many lines there were.
     pub removed: usize,
+    /// How many lines are there now.
     pub inserted: usize,
 }
 
+/// What an edit was, which decides whether the next one joins it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Typing,
     Backspace,
+    /// Never joined with another edit.
     Other,
 }
 
+/// One undo step: at `at`, `removed` was replaced by `inserted`.
 #[derive(Debug, Clone)]
 struct Edit {
     at: usize,
@@ -42,14 +49,18 @@ struct Edit {
     before: (usize, usize),
     after: (usize, usize),
     kind: Kind,
+    /// When the edit was last extended.
     time: Instant,
     /// Identifies the text that results from this edit.
     id: u64,
 }
 
+/// A text with cursor, selection and undo history.
 pub struct Editor {
     text: String,
+    /// Start offset of every line.
     lines: Vec<usize>,
+    /// The end of the selection that stays when the cursor moves.
     anchor: usize,
     cursor: usize,
     undo: Vec<Edit>,
@@ -57,13 +68,16 @@ pub struct Editor {
     /// Identifies the text before the oldest step in `undo`.
     base_id: u64,
     last_id: u64,
+    /// The `state_id` of the text on disk.
     saved_id: u64,
+    /// Not yet collected with `take_changes`.
     changes: Vec<LineChange>,
     revision: u64,
     newline: &'static str,
 }
 
 impl Editor {
+    /// Starts with the cursor at the beginning and nothing to undo.
     pub fn new(content: String) -> Self {
         let mut lines = vec![0];
         text::line_starts(&content, 0, content.len(), &mut lines);
@@ -86,14 +100,17 @@ impl Editor {
         }
     }
 
+    /// The whole text.
     pub fn text(&self) -> &str {
         &self.text
     }
 
+    /// The line break that new lines get.
     pub fn newline(&self) -> &'static str {
         self.newline
     }
 
+    /// Where the next typed text goes.
     pub fn cursor(&self) -> usize {
         self.cursor
     }
@@ -103,14 +120,17 @@ impl Editor {
         self.anchor.min(self.cursor)..self.anchor.max(self.cursor)
     }
 
+    /// The selected text.
     pub fn selected(&self) -> &str {
         &self.text[self.selection()]
     }
 
+    /// The number of lines, at least one.
     pub fn line_count(&self) -> usize {
         self.lines.len()
     }
 
+    /// The line, counted from zero, that contains the byte `at`.
     pub fn line_of(&self, at: usize) -> usize {
         self.lines.partition_point(|&start| start <= at) - 1
     }
@@ -123,6 +143,7 @@ impl Editor {
         start..start + content
     }
 
+    /// The text of a line without its line break.
     pub fn line(&self, line: usize) -> &str {
         &self.text[self.line_range(line)]
     }
@@ -137,14 +158,18 @@ impl Editor {
         self.revision
     }
 
+    /// Identifies the current text among all that undo and redo lead to.
     fn state_id(&self) -> u64 {
         self.undo.last().map_or(self.base_id, |e| e.id)
     }
 
+    /// Whether the text differs from what was last marked as saved. Undoing back to it counts as
+    /// saved.
     pub fn is_modified(&self) -> bool {
         self.state_id() != self.saved_id
     }
 
+    /// Declares the current text to be what is on disk.
     pub fn mark_saved(&mut self) {
         self.saved_id = self.state_id();
         // Later typing must not merge into the saved step.
@@ -183,6 +208,7 @@ impl Editor {
         (self.anchor, self.cursor) = (self.snap(anchor), self.snap(cursor));
     }
 
+    /// Moves one character to the left, or to the start of the selection.
     pub fn left(&mut self, extend: bool) {
         let selection = self.selection();
         let to = if !extend && !selection.is_empty() {
@@ -193,6 +219,7 @@ impl Editor {
         self.set_cursor(to, extend);
     }
 
+    /// Moves one character to the right, or to the end of the selection.
     pub fn right(&mut self, extend: bool) {
         let selection = self.selection();
         let to = if !extend && !selection.is_empty() {
@@ -203,19 +230,23 @@ impl Editor {
         self.set_cursor(to, extend);
     }
 
+    /// Moves to the start of the previous word.
     pub fn word_left(&mut self, extend: bool) {
         self.set_cursor(text::previous_word(&self.text, self.cursor), extend);
     }
 
+    /// Moves behind the next word.
     pub fn word_right(&mut self, extend: bool) {
         self.set_cursor(text::next_word(&self.text, self.cursor), extend);
     }
 
+    /// Selects the word around a byte position.
     pub fn select_word(&mut self, at: usize) {
         let word = text::word_at(&self.text, self.snap(at));
         (self.anchor, self.cursor) = (word.start, word.end);
     }
 
+    /// Selects the whole text.
     pub fn select_all(&mut self) {
         (self.anchor, self.cursor) = (0, self.text.len());
     }
@@ -248,6 +279,7 @@ impl Editor {
         self.lines.extend(tail.into_iter().map(shift));
     }
 
+    /// Makes an edit and records it, joined with the last step if both belong together.
     fn apply(&mut self, range: Range<usize>, insert: &str, cursor: usize, kind: Kind) {
         let before = (self.anchor, self.cursor);
         let removed = self.text[range.clone()].to_owned();
@@ -315,6 +347,7 @@ impl Editor {
         }
     }
 
+    /// Puts `insert` in place of the selection, or at the cursor.
     fn replace_selection(&mut self, insert: &str, kind: Kind) {
         let range = self.selection();
         let cursor = range.start + insert.len();
@@ -337,12 +370,14 @@ impl Editor {
         self.replace_selection(&unified.replace('\n', self.newline), Kind::Other);
     }
 
+    /// Deletes the selected text, if there is any.
     pub fn delete_selection(&mut self) {
         if !self.selection().is_empty() {
             self.replace_selection("", Kind::Other);
         }
     }
 
+    /// Deletes the selection, or the character or word before the cursor.
     pub fn backspace(&mut self, word: bool) {
         if !self.selection().is_empty() {
             return self.delete_selection();
@@ -356,6 +391,7 @@ impl Editor {
         self.apply(start..self.cursor, "", start, kind);
     }
 
+    /// Deletes the selection, or the character or word behind the cursor.
     pub fn delete(&mut self, word: bool) {
         if !self.selection().is_empty() {
             return self.delete_selection();
@@ -473,6 +509,7 @@ impl Editor {
         self.apply(start..old_end, &text[start..new_end], cursor, Kind::Other);
     }
 
+    /// Takes back the last step.
     pub fn undo(&mut self) {
         if let Some(mut edit) = self.undo.pop() {
             self.splice(edit.at, edit.inserted.len(), &edit.removed.clone());
@@ -482,6 +519,7 @@ impl Editor {
         }
     }
 
+    /// Repeats the step that was last taken back.
     pub fn redo(&mut self) {
         if let Some(edit) = self.redo.pop() {
             self.splice(edit.at, edit.removed.len(), &edit.inserted.clone());

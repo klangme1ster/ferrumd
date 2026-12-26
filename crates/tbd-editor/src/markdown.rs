@@ -1,5 +1,6 @@
 //! Markdown-aware typing help.
 
+/// What Enter does in a line.
 pub(crate) enum Continuation {
     /// What the new line starts with.
     Prefix(String),

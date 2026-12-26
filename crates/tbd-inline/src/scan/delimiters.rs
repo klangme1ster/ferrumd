@@ -14,6 +14,7 @@ use crate::scan::brackets::BracketScanner;
 use crate::scan::code_span::{CodeSpanReader, CodeSpanScanner};
 use crate::scan::match_at::match_at;
 
+/// A pair of emphasis markers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DelimiterSpan {
     pub start: usize,
@@ -21,27 +22,33 @@ pub struct DelimiterSpan {
     pub marker_length: usize,
 }
 
+/// Equal emphasis characters in a row.
 #[derive(Debug, Clone)]
 pub struct DelimiterRun {
     pub ch: char,
     pub length: usize,
+    /// First character not used yet.
     pub left: usize,
+    /// Behind the last character not used yet.
     pub right: usize,
     pub can_open: bool,
     pub can_close: bool,
 }
 
+/// Punctuation as the CommonMark rules for emphasis define it.
 static UNICODE_PUNCTUATION: LazyLock<Regex> = LazyLock::new(|| match Regex::new(r"[\p{P}\p{S}]") {
     Ok(r) => r,
     Err(e) => panic!("Failed to compile UNICODE_PUNCTUATION regex: {}", e),
 });
 
+/// White space as the CommonMark rules for emphasis define it.
 static UNICODE_WHITESPACE: LazyLock<Regex> =
     LazyLock::new(|| match Regex::new(r"[\p{Zs}\t\n\f\r]") {
         Ok(r) => r,
         Err(e) => panic!("Failed to compile UNICODE_WHITESPACE regex: {}", e),
     });
 
+/// Characters of scripts that are written without spaces.
 static CJK_CHARACTER: LazyLock<Regex> = LazyLock::new(|| {
     match Regex::new(
         r"[\x{3040}-\x{30FF}\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}\x{AC00}-\x{D7AF}\x{FF66}-\x{FF9D}\x{20000}-\x{2FFFF}]",
@@ -51,18 +58,22 @@ static CJK_CHARACTER: LazyLock<Regex> = LazyLock::new(|| {
     }
 });
 
+/// See `UNICODE_PUNCTUATION`.
 fn is_punct(c: char) -> bool {
     UNICODE_PUNCTUATION.is_match(&c.to_string())
 }
 
+/// See `UNICODE_WHITESPACE`.
 fn is_ws(c: char) -> bool {
     UNICODE_WHITESPACE.is_match(&c.to_string())
 }
 
+/// See `CJK_CHARACTER`.
 fn is_cjk(c: char) -> bool {
     CJK_CHARACTER.is_match(&c.to_string())
 }
 
+/// Whether a run can open and close emphasis, judged by its neighbours.
 pub fn delimiter_flanking(ch: char, before: char, after: char, cjk_emphasis: bool) -> (bool, bool) {
     let before_ws = is_ws(before);
     let after_ws = is_ws(after);
@@ -77,6 +88,7 @@ pub fn delimiter_flanking(ch: char, before: char, after: char, cjk_emphasis: boo
     (can_open, can_close)
 }
 
+/// The character that ends at `i`.
 pub fn code_point_before(s: &str, i: usize) -> Option<char> {
     if i == 0 {
         return None;
@@ -84,6 +96,7 @@ pub fn code_point_before(s: &str, i: usize) -> Option<char> {
     s.get(..i).and_then(|p| p.chars().next_back())
 }
 
+/// The character that starts at `i`.
 pub fn code_point_char_at(s: &str, i: usize) -> Option<char> {
     if i >= s.len() {
         return None;
@@ -91,6 +104,7 @@ pub fn code_point_char_at(s: &str, i: usize) -> Option<char> {
     s.get(i..).and_then(|p| p.chars().next())
 }
 
+/// Whether the run closes a label in Chinese or Japanese text, which has no space behind it.
 pub fn is_cjk_label_closer(src: &str, start: usize, end: usize) -> bool {
     if src.as_bytes().get(start) != Some(&b'*') {
         return false;
@@ -122,10 +136,12 @@ pub fn is_cjk_label_closer(src: &str, start: usize, end: usize) -> bool {
     true
 }
 
+/// The characters of a run that are not used yet.
 fn remaining_length(run: &DelimiterRun) -> usize {
     run.right - run.left
 }
 
+/// The rule of three of CommonMark, which keeps `*a**b*` from pairing wrongly.
 fn violates_rule_of_three(opener: &DelimiterRun, closer: &DelimiterRun) -> bool {
     if !opener.can_close && !closer.can_open {
         return false;
@@ -136,6 +152,7 @@ fn violates_rule_of_three(opener: &DelimiterRun, closer: &DelimiterRun) -> bool 
     !opener.length.is_multiple_of(3) || !closer.length.is_multiple_of(3)
 }
 
+/// Whether the two runs belong together.
 fn can_pair(opener: &DelimiterRun, closer: &DelimiterRun) -> bool {
     opener.ch == closer.ch
         && remaining_length(opener) > 0
@@ -146,6 +163,7 @@ fn can_pair(opener: &DelimiterRun, closer: &DelimiterRun) -> bool {
         }
 }
 
+/// Pairs the runs; the result is keyed by the absolute start of each span.
 pub fn pair_delimiters(runs: &mut [DelimiterRun], offset: usize) -> HashMap<usize, DelimiterSpan> {
     let mut spans = HashMap::new();
     let mut openers: Vec<usize> = Vec::new();
@@ -203,27 +221,33 @@ pub fn pair_delimiters(runs: &mut [DelimiterRun], offset: usize) -> HashMap<usiz
     spans
 }
 
+/// What is needed to skip elements that take precedence over emphasis.
 struct ScanContext<'a, 's> {
     code_spans: Option<&'a dyn CodeSpanReader>,
     brackets: &'a BracketScanner<'s>,
     offset: usize,
     features: &'a InlineFeatures,
     allow_autolinks: bool,
+    /// The text contains something that could be a bare address.
     scan_autolinks: bool,
 }
 
+/// The character before `i`, a line break at the start.
 fn char_before(src: &str, i: usize) -> char {
     code_point_before(src, i).unwrap_or('\n')
 }
 
+/// The character at `i`, a line break at the end.
 fn char_after(src: &str, i: usize) -> char {
     code_point_char_at(src, i).unwrap_or('\n')
 }
 
+/// ASCII letters and digits.
 fn is_ascii_alphanumeric(code: u8) -> bool {
     (48..=57).contains(&code) || (65..=90).contains(&code) || (97..=122).contains(&code)
 }
 
+/// The length of the bare address at `index`, zero if there is none.
 fn auto_link_length(src: &str, index: usize, context: &ScanContext) -> usize {
     if !context.scan_autolinks
         || !is_ascii_alphanumeric(src.as_bytes().get(index).copied().unwrap_or(0))
@@ -240,6 +264,7 @@ fn auto_link_length(src: &str, index: usize, context: &ScanContext) -> usize {
     .unwrap_or(0)
 }
 
+/// The length of an element at `index` whose content cannot be emphasis markers.
 fn protected_length(src: &str, index: usize, context: &ScanContext) -> usize {
     let byte = src.as_bytes().get(index).copied().unwrap_or(0);
     match byte {
@@ -267,6 +292,7 @@ fn protected_length(src: &str, index: usize, context: &ScanContext) -> usize {
     }
 }
 
+/// Finds all emphasis characters that count.
 fn collect_runs(src: &str, context: &ScanContext) -> Vec<DelimiterRun> {
     let mut runs = Vec::new();
     let mut i = 0;
@@ -319,6 +345,7 @@ fn collect_runs(src: &str, context: &ScanContext) -> Vec<DelimiterRun> {
     runs
 }
 
+/// Finds the emphasis in `src` with scanners that exist already.
 pub fn scan_delimiter_spans_with(
     src: &str,
     offset: usize,
@@ -343,6 +370,7 @@ pub fn scan_delimiter_spans_with(
     pair_delimiters(&mut runs, offset)
 }
 
+/// Finds the emphasis in `src`.
 pub fn scan_delimiter_spans(
     src: &str,
     offset: usize,
