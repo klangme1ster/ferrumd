@@ -19,6 +19,11 @@ MarkText's JavaScript around a Rust core; it expected 130-200 MB of memory.
 3. **Own block parser**, checked against the GFM specification examples. Rejected: `comrak`,
    `pulldown-cmark` (MarkText extensions and partial reparsing would have to be built around them).
 
+4. **Clipboard through `arboard`** without default features (added 2026-12-26). On Linux it uses
+   X11, under Wayland through XWayland: Cinnamon 6.8 offers no data-control protocol, so the
+   native Wayland feature of `arboard` would not work there. Rejected: `smithay-clipboard` plus
+   `clipboard-win` (two code paths, no X11 session support); our own X11 and Wayland code.
+
 ## Consequences
 - Saving cannot change text the user did not edit.
 - Everything a WebView provides for free (selection, clipboard, accessibility, HTML rendering)

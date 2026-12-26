@@ -40,6 +40,8 @@ enum Drag {
 }
 
 struct App {
+    /// Opened on the first copy and kept, because on X11 the copying program serves the text.
+    clipboard: Option<arboard::Clipboard>,
     started: Instant,
     args: Args,
     view: View,
@@ -76,6 +78,7 @@ pub fn run(
         zoom: 1.0,
         pointer: (0.0, 0.0),
         drag: Drag::None,
+        clipboard: None,
         last_click: None,
         cursor: CursorIcon::Default,
         history: Vec::new(),
@@ -218,6 +221,22 @@ impl App {
         }
     }
 
+    fn copy(&mut self) {
+        let Some(text) = self.view.selected_text() else {
+            return;
+        };
+        if self.clipboard.is_none() {
+            self.clipboard = arboard::Clipboard::new()
+                .inspect_err(|error| eprintln!("tbd-app: no clipboard: {error}"))
+                .ok();
+        }
+        if let Some(clipboard) = &mut self.clipboard
+            && let Err(error) = clipboard.set_text(text)
+        {
+            eprintln!("tbd-app: copying failed: {error}");
+        }
+    }
+
     fn press(&mut self) {
         let (x, y) = self.pointer;
         if self.view.on_scrollbar(x as f32) {
@@ -307,6 +326,7 @@ impl App {
                 Key::Character("q" | "w") => events.exit(),
                 Key::Character("d") => self.view.toggle_theme(),
                 Key::Character("a") => self.view.select_all(),
+                Key::Character("c") | Key::Named(NamedKey::Insert) => self.copy(),
                 Key::Character("+" | "=") => self.set_zoom(self.zoom * 1.1),
                 Key::Character("-") => self.set_zoom(self.zoom / 1.1),
                 Key::Character("0") => self.set_zoom(1.0),

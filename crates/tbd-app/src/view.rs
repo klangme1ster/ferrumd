@@ -635,10 +635,6 @@ impl View {
     }
 
     /// The selected text as it is shown, without Markdown markers.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "waits for a clipboard dependency")
-    )]
     pub fn selected_text(&self) -> Option<String> {
         let (start, end) = self.ordered_selection()?;
         let mut out = String::new();

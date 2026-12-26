@@ -31,7 +31,7 @@ Options:
   -h, --help             show this help
 
 Keys: arrows, Page Up/Down, Space, Home, End scroll; Ctrl +/-/0 zoom;
-F5 reload; Alt+Left back; Ctrl+A select all; Esc clear selection;
+F5 reload; Alt+Left back; Ctrl+A select all; Ctrl+C copy; Esc clear selection;
 Ctrl+D dark theme; Ctrl+Q quit.
 Mouse: drag selects, double click selects a word, click follows links.";
 
