@@ -4,6 +4,7 @@
 icon-64.rgba: 64x64 pixels as RGBA, the window icon under X11.
 icon.res: the icon of the Windows program in several sizes, as a compiled resource file that the
 linker takes directly, so that building needs no resource compiler.
+icon.icns: the icon of the macOS program, which tools/mac_app.sh puts into its bundle.
 
 Needs librsvg and cairo with their Python bindings.
 """
@@ -80,3 +81,12 @@ with open(ASSETS + "icon.res", "wb") as f:
     # The empty entry marks the 32-bit format.
     f.write(struct.pack("<IIHHHH", 0, 32, 0xFFFF, 0, 0xFFFF, 0) + bytes(16))
     f.write(entries + resource(RT_GROUP_ICON, 1, group))
+
+# The types of the sizes that macOS reads as PNG; the later ones are for two pixels per point.
+sizes = [("icp4", 16), ("icp5", 32), ("ic07", 128), ("ic08", 256), ("ic11", 32), ("ic12", 64), ("ic13", 256)]
+images = b""
+for kind, size in sizes:
+    data = png(size)
+    images += kind.encode() + struct.pack(">I", len(data) + 8) + data
+with open(ASSETS + "icon.icns", "wb") as f:
+    f.write(b"icns" + struct.pack(">I", len(images) + 8) + images)

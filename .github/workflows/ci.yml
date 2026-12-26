@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,7 +21,33 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
-      - run: cargo build --release
+      - if: runner.os != 'macOS'
+        run: cargo build --release
+      # Nobody of the project has a Mac: start the packaged program and keep pictures of it.
+      - if: runner.os == 'macOS'
+        run: |
+          tools/mac_app.sh out
+          app=out/FerruMD.app/Contents/MacOS/ferrumd
+          lipo -info "$app"
+          "$app" --screenshot out/preview.ppm README.md
+          "$app" --edit --sidebar --screenshot out/source.ppm README.md
+          "$app" --timing README.md & timing=$!
+          ( sleep 60; kill "$timing" ) &
+          wait "$timing"
+          open -n out/FerruMD.app
+          sleep 5
+          pgrep -x ferrumd
+          screencapture -x out/screen.png || true
+          osascript -e 'quit app "FerruMD"' || true
+          sleep 2
+          ls -la "$HOME/Library/Application Support/ferrumd"
+          tar czf ferrumd-macos.tar.gz -C out .
+      - if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ferrumd-macos
+          path: ferrumd-macos.tar.gz
+          if-no-files-found: error
       - if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
         with:

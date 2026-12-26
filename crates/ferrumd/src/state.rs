@@ -41,6 +41,8 @@ pub fn default_path() -> Option<PathBuf> {
     let folder = |name| std::env::var_os(name).filter(|v| !v.is_empty());
     let base = if cfg!(windows) {
         PathBuf::from(folder("APPDATA")?)
+    } else if cfg!(target_os = "macos") {
+        PathBuf::from(folder("HOME")?).join("Library/Application Support")
     } else {
         folder("XDG_STATE_HOME")
             .map(PathBuf::from)

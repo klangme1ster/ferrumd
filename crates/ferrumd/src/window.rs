@@ -25,7 +25,8 @@ use std::time::{Duration, Instant};
 use cosmic_text::{Family, FontSystem, SwashCache};
 use ferrumd_editor::Editor;
 use winit::application::ApplicationHandler;
-use winit::dpi::{PhysicalPosition, PhysicalSize};
+use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize, Size};
+use winit::error::EventLoopError;
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
@@ -37,6 +38,7 @@ use crate::compose::Format;
 use crate::file::{self, Loaded, SaveError};
 use crate::icon;
 use crate::images;
+use crate::keys::{self, Held};
 use crate::links::{self, Target};
 use crate::recovery::Recovery;
 use crate::sidebar::{Panel, Sidebar};
@@ -265,7 +267,7 @@ pub fn run(
     loaded: Loaded,
     fonts: JoinHandle<FontSystem>,
 ) -> Result<(), Box<dyn Error>> {
-    let events = EventLoop::new()?;
+    let events = event_loop()?;
     events.set_control_flow(ControlFlow::Wait);
     let proxy = events.create_proxy();
     images::on_ready(move || {
@@ -293,6 +295,39 @@ pub fn run(
     app.error.map_or(Ok(()), Err)
 }
 
+/// The folder of the sidebar when none is given: the current one, or the user's own for a program
+/// started from the Finder of a Mac, where the current folder is the root of the disk.
+fn start_folder() -> PathBuf {
+    let at_root = || std::env::current_dir().is_ok_and(|folder| folder.parent().is_none());
+    let home = std::env::var_os("HOME").filter(|_| keys::MAC && at_root());
+    home.map_or_else(|| PathBuf::from("."), PathBuf::from)
+}
+
+/// The event loop. On a Mac without the ready-made menu, whose entry to quit would end the
+/// program without asking about unsaved texts.
+fn event_loop() -> Result<EventLoop<()>, EventLoopError> {
+    let mut builder = EventLoop::builder();
+    #[cfg(target_os = "macos")]
+    winit::platform::macos::EventLoopBuilderExtMacOS::with_default_menu(&mut builder, false);
+    builder.build()
+}
+
+/// Cmd+H and Cmd+M, which a Mac leaves to the menu of the program; true if it was one of them.
+#[cfg(target_os = "macos")]
+fn system_key(events: &ActiveEventLoop, screen: Option<&Screen>, key: &Key) -> bool {
+    use winit::platform::macos::ActiveEventLoopExtMacOS;
+    match key.as_ref() {
+        Key::Character("h") => events.hide_application(),
+        Key::Character("m") => {
+            if let Some(screen) = screen {
+                screen.window.set_minimized(true);
+            }
+        }
+        _ => return false,
+    }
+    true
+}
+
 impl App {
     /// `loaded` is the content of the first file, or the start screen.
     pub fn new(started: Instant, args: Args, loaded: Loaded, fonts: FontSystem) -> App {
@@ -312,7 +347,7 @@ impl App {
             let parent = first.as_deref().and_then(|file| file.parent());
             parent.filter(|p| !p.as_os_str().is_empty()).map(Into::into)
         });
-        sidebar.set_root(identity(&folder.unwrap_or_else(|| PathBuf::from("."))));
+        sidebar.set_root(identity(&folder.unwrap_or_else(start_folder)));
         let others: Vec<PathBuf> = args.files.iter().skip(1).cloned().collect();
         let mut app = App {
             started,
@@ -661,9 +696,16 @@ impl App {
     /// Creates the window.
     fn open(&mut self, events: &ActiveEventLoop) -> Result<Screen, Box<dyn Error>> {
         self.title = self.current_title();
+        let (width, height) = self.args.size;
+        // Nearly every Mac has a screen with two pixels per point.
+        let size: Size = if keys::MAC {
+            LogicalSize::new(width, height).into()
+        } else {
+            PhysicalSize::new(width, height).into()
+        };
         let attributes = Window::default_attributes()
             .with_title(self.title.clone())
-            .with_inner_size(PhysicalSize::new(self.args.size.0, self.args.size.1));
+            .with_inner_size(size);
         let window = Rc::new(events.create_window(icon::apply(attributes))?);
         let chosen = self.memory.dark.is_some() || self.args.theme.is_some();
         if !chosen && window.theme() == Some(SystemTheme::Dark) && !self.dark {
@@ -717,7 +759,7 @@ impl App {
         self.refresh_matches();
         self.sync();
         let (layout, scale) = (self.layout(), self.scale());
-        let status = self.status_text();
+        let status = keys::shown(&self.status_text());
         let theme = self.tab().view.theme();
         if self.sidebar.shows(Panel::Outline) {
             let tab = &self.tabs[self.active];
@@ -1907,7 +1949,7 @@ impl App {
         } else if let Some(pane) = self.pane_at(x, y) {
             let (px, py) = self.local(pane);
             let on_box = pane == Pane::View && self.checkbox_at(px, py).is_some();
-            let follows = !self.is_writing() || self.modifiers.control_key();
+            let follows = !self.is_writing() || self.held().command();
             let tab = &mut self.tabs[self.active];
             match pane {
                 _ if on_box => CursorIcon::Pointer,
@@ -2048,10 +2090,16 @@ impl App {
         }
     }
 
+    /// What the held modifier keys mean.
+    fn held(&self) -> Held {
+        Held::new(self.modifiers)
+    }
+
     /// Shortcuts that work everywhere. False if the key is none of them.
     fn shortcut(&mut self, key: &Key, letter: &str, previous: Option<Confirm>) -> bool {
-        // Ctrl+Alt is AltGr on Windows: that types characters and is no shortcut.
-        let command = self.modifiers.control_key() && !self.modifiers.alt_key();
+        let command = self.held().command();
+        // Together with the command key only on a Mac.
+        let option = self.modifiers.alt_key();
         let shift = self.modifiers.shift_key();
         let tabs = self.tabs.len();
         // These keys belong to a text field that has the focus.
@@ -2061,7 +2109,11 @@ impl App {
             (Key::Named(NamedKey::F5), _) => Command::Reload,
             (Key::Named(NamedKey::F3), _) if shift => Command::FindPrevious,
             (Key::Named(NamedKey::F3), _) => Command::FindNext,
-            _ if !command => return false,
+            (Key::Named(NamedKey::Tab | NamedKey::PageDown | NamedKey::PageUp), _)
+                if !self.held().tabs() =>
+            {
+                return false;
+            }
             (Key::Named(NamedKey::Tab), _) if shift => {
                 self.activate((self.active + tabs - 1) % tabs);
                 return true;
@@ -2074,6 +2126,11 @@ impl App {
                 self.activate((self.active + tabs - 1) % tabs);
                 return true;
             }
+            _ if !command => return false,
+            (_, "f") if option => Command::Replace,
+            _ if option => return false,
+            (_, "g") if keys::MAC && shift => Command::FindPrevious,
+            (_, "g") if keys::MAC => Command::FindNext,
             (_, "n") => Command::New,
             (_, "o") if shift => Command::OpenFolder,
             (_, "o") => Command::OpenFile,
@@ -2113,7 +2170,13 @@ impl App {
     fn key(&mut self, key: &Key, text: Option<&str>) {
         if matches!(
             key,
-            Key::Named(NamedKey::Shift | NamedKey::Control | NamedKey::Alt | NamedKey::AltGraph)
+            Key::Named(
+                NamedKey::Shift
+                    | NamedKey::Control
+                    | NamedKey::Alt
+                    | NamedKey::AltGraph
+                    | NamedKey::Super
+            )
         ) {
             return;
         }
@@ -2134,15 +2197,22 @@ impl App {
             Key::Character(c) => c.to_lowercase(),
             _ => String::new(),
         };
-        let command = self.modifiers.control_key() && !self.modifiers.alt_key();
+        if self.dialog.is_none() && self.shortcut(key, &letter, previous) {
+            return;
+        }
+        let writing = self.is_writing();
+        let in_field = self.dialog.is_some() || self.finder.focus.is_some();
+        let formatted = self.mode == Mode::View && !in_field;
+        let (key, command) = self.held().read(key, formatted, writing);
+        let key = &key;
         if self.dialog.is_some() {
-            self.dialog_key(key, text, &letter);
-        } else if !self.shortcut(key, &letter, previous) {
+            self.dialog_key(key, text, &letter, command);
+        } else {
             if self.finder.focus.is_some() {
-                self.find_key(key, text, &letter);
+                self.find_key(key, text, &letter, command);
             } else if self.finder.open && *key == Key::Named(NamedKey::Escape) {
                 self.close_find();
-            } else if self.is_writing() {
+            } else if writing {
                 self.write_key(key, text, &letter, command);
             } else if self.mode == Mode::View {
                 self.view_key(key, &letter, command);
@@ -2194,9 +2264,16 @@ impl App {
     }
 
     /// Editing keys of a one-line field; true if its text changed.
-    fn edit_field(&mut self, input: Input, key: &Key, text: Option<&str>, letter: &str) -> bool {
-        let (ctrl, alt) = (self.modifiers.control_key(), self.modifiers.alt_key());
-        let (command, shift) = (ctrl && !alt, self.modifiers.shift_key());
+    fn edit_field(
+        &mut self,
+        input: Input,
+        key: &Key,
+        text: Option<&str>,
+        letter: &str,
+        command: bool,
+    ) -> bool {
+        let types = self.held().types();
+        let shift = self.modifiers.shift_key();
         let pasted = (command && letter == "v") || (shift && *key == Key::Named(NamedKey::Insert));
         let pasted = pasted.then(|| {
             let content = self.clipboard().and_then(|c| c.get_text().ok());
@@ -2230,9 +2307,9 @@ impl App {
             Key::Named(NamedKey::Delete) => field.delete(command),
             _ if command && letter == "a" => field.select_all(),
             _ if command && letter == "x" => field.delete_selection(),
+            _ if command && (letter == "y" || (shift && letter == "z")) => field.redo(),
             _ if command && letter == "z" => field.undo(),
-            _ if command && letter == "y" => field.redo(),
-            _ if ctrl == alt => {
+            _ if types => {
                 if let Some(text) = text.filter(|t| !t.chars().any(char::is_control)) {
                     field.type_text(text);
                 }
@@ -2243,7 +2320,7 @@ impl App {
     }
 
     /// Keys while a dialog is open.
-    fn dialog_key(&mut self, key: &Key, text: Option<&str>, letter: &str) {
+    fn dialog_key(&mut self, key: &Key, text: Option<&str>, letter: &str, command: bool) {
         let Some(dialog) = &mut self.dialog else {
             return;
         };
@@ -2258,7 +2335,7 @@ impl App {
                 }
             }
             _ => {
-                if self.edit_field(Input::Dialog, key, text, letter)
+                if self.edit_field(Input::Dialog, key, text, letter, command)
                     && let Some(dialog) = &mut self.dialog
                 {
                     dialog.update();
@@ -2268,11 +2345,11 @@ impl App {
     }
 
     /// Keys while a field of the find bar has the focus.
-    fn find_key(&mut self, key: &Key, text: Option<&str>, letter: &str) {
+    fn find_key(&mut self, key: &Key, text: Option<&str>, letter: &str, command: bool) {
         let Some(input) = self.finder.focus else {
             return;
         };
-        let (ctrl, alt) = (self.modifiers.control_key(), self.modifiers.alt_key());
+        let option = self.held().option();
         let shift = self.modifiers.shift_key();
         match key {
             Key::Named(NamedKey::Escape) => self.close_find(),
@@ -2283,15 +2360,15 @@ impl App {
                     Input::Find
                 });
             }
-            Key::Named(NamedKey::Enter) if ctrl => self.replace_all(),
+            Key::Named(NamedKey::Enter) if command => self.replace_all(),
             Key::Named(NamedKey::Enter) if input == Input::Replace => self.replace_one(),
             Key::Named(NamedKey::Enter) if self.finder.folder => self.search_folder(),
             Key::Named(NamedKey::Enter) => self.find_step(!shift),
-            _ if alt && !ctrl && letter == "c" => self.toggle_option(Toggle::Case),
-            _ if alt && !ctrl && letter == "w" => self.toggle_option(Toggle::Word),
-            _ if alt && !ctrl && letter == "r" => self.toggle_option(Toggle::Regex),
+            _ if option && letter == "c" => self.toggle_option(Toggle::Case),
+            _ if option && letter == "w" => self.toggle_option(Toggle::Word),
+            _ if option && letter == "r" => self.toggle_option(Toggle::Regex),
             _ => {
-                if self.edit_field(input, key, text, letter) && input == Input::Find {
+                if self.edit_field(input, key, text, letter, command) && input == Input::Find {
                     self.pattern_changed();
                 }
             }
@@ -2304,10 +2381,8 @@ impl App {
         let line = 48.0 * self.zoom;
         let page = self.tab().view.page();
         let shift = self.modifiers.shift_key();
-        if self.modifiers.alt_key() && *key == Key::Named(NamedKey::ArrowLeft) {
-            return self.back();
-        }
         match key.as_ref() {
+            Key::Named(NamedKey::BrowserBack) => self.back(),
             _ if command && letter == "a" => self.tab_mut().view.select_all(),
             _ if command && shift && letter == "c" => self.copy_plain(),
             _ if command && (letter == "c" || *key == Key::Named(NamedKey::Insert)) => {
@@ -2379,7 +2454,7 @@ impl App {
                 "y" => self.edit(Editor::redo),
                 _ => {}
             }
-        } else if self.modifiers.control_key() == self.modifiers.alt_key()
+        } else if self.held().types()
             && let Some(text) = text
             && !text.chars().any(char::is_control)
         {
@@ -2484,6 +2559,15 @@ impl ApplicationHandler for App {
         }
     }
 
+    /// The program ends. If that is not the user's answer to `may_quit`, as when a Mac quits it
+    /// from the Dock, the unsaved texts are there again at the next start.
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        if !self.exit {
+            self.write_copies();
+            self.store_memory();
+        }
+    }
+
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
         let copy_due = self.tend_copies();
         let watch_due = self.tend_watch();
@@ -2529,6 +2613,13 @@ impl ApplicationHandler for App {
             }
             WindowEvent::ModifiersChanged(modifiers) => self.modifiers = modifiers.state(),
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                #[cfg(target_os = "macos")]
+                if self.held().command()
+                    && !self.modifiers.alt_key()
+                    && system_key(events, self.screen.as_ref(), &event.logical_key)
+                {
+                    return;
+                }
                 self.key(&event.logical_key, event.text.as_deref());
                 self.update_ime();
                 self.redraw_later();
@@ -2540,7 +2631,7 @@ impl ApplicationHandler for App {
                     MouseScrollDelta::PixelDelta(p) => (p.y as f32 / WHEEL_LINE, Some(-p.y as f32)),
                 };
                 let pane = self.pane_at(self.pointer.0 as f32, self.pointer.1 as f32);
-                if self.modifiers.control_key() {
+                if self.held().command() {
                     self.zoom_wheel(pane, lines);
                 } else {
                     let zoom = pane.map_or(1.0, |pane| self.zoom_of(pane));

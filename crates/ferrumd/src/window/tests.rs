@@ -201,13 +201,32 @@ fn every_mode_draws_in_any_window_size() {
     assert_eq!(app.sidebar.headings.len(), 2);
 }
 
+/// The key for shortcuts on this system.
+const COMMAND: ModifiersState = if keys::MAC {
+    ModifiersState::SUPER
+} else {
+    ModifiersState::CONTROL
+};
+
+/// What is held for the larger step of a named key: Ctrl, on a Mac Option for words, Cmd for the
+/// whole text and Ctrl for tabs.
+fn held_for(key: &Key) -> ModifiersState {
+    match key {
+        Key::Named(NamedKey::Tab | NamedKey::PageUp | NamedKey::PageDown) => {
+            ModifiersState::CONTROL
+        }
+        Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight) if keys::MAC => ModifiersState::ALT,
+        _ => COMMAND,
+    }
+}
+
 fn press_keys(app: &mut App, ctrl: bool, keys: &[Key]) {
-    app.modifiers = if ctrl {
-        ModifiersState::CONTROL
-    } else {
-        ModifiersState::empty()
-    };
     for key in keys {
+        app.modifiers = if ctrl {
+            held_for(key)
+        } else {
+            ModifiersState::empty()
+        };
         let text = match key {
             Key::Character(c) if !ctrl => Some(c.as_str()),
             _ => None,
@@ -1154,11 +1173,11 @@ fn any_input_leaves_view_and_text_in_agreement() {
         for _ in 0..60 {
             let mut held = ModifiersState::empty();
             held.set(ModifiersState::SHIFT, below(4) == 0);
-            held.set(ModifiersState::CONTROL, below(6) == 0);
+            held.set(COMMAND, below(6) == 0);
             let (key, text) = match below(10) {
                 0..5 => (Key::Named(keys[below(keys.len())]), None),
                 5 => {
-                    held = ModifiersState::CONTROL;
+                    held = COMMAND;
                     let letter = ["b", "i", "`", "z", "y"][below(5)];
                     (Key::Character(letter.into()), None)
                 }

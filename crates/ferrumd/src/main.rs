@@ -12,6 +12,7 @@ mod highlight;
 mod html;
 mod icon;
 mod images;
+mod keys;
 mod links;
 mod recovery;
 mod scroll;
@@ -194,11 +195,11 @@ fn main() -> ExitCode {
     let args = match parse_args(std::env::args_os().skip(1)) {
         Ok(Some(args)) => args,
         Ok(None) => {
-            println!("{USAGE}");
+            println!("{}", keys::shown(USAGE));
             return ExitCode::SUCCESS;
         }
         Err(message) => {
-            eprintln!("ferrumd: {message}\n\n{USAGE}");
+            eprintln!("ferrumd: {message}\n\n{}", keys::shown(USAGE));
             return ExitCode::from(2);
         }
     };

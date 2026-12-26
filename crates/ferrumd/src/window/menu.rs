@@ -4,6 +4,7 @@ use super::Command;
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
 use crate::compose::Format;
+use crate::keys;
 use crate::theme::{self, Theme};
 
 /// Name, shortcut and command; `None` is a separator.
@@ -216,6 +217,7 @@ pub fn draw(
             pen.text(canvas, "✓", line, 8.0 * s, theme.text, false);
         }
         pen.text(canvas, name, line, 28.0 * s, theme.text, false);
+        let shortcut = &keys::shown(shortcut);
         let indent = line.width - pen.width(shortcut) - 12.0 * s;
         pen.text(canvas, shortcut, line, indent, theme.muted, false);
         hits.add(line, Action::Entry(command, index));

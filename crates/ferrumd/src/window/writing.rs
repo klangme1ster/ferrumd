@@ -125,13 +125,11 @@ impl App {
     /// The left button was pressed on the formatted text, at a point of its pane.
     pub(super) fn press_text(&mut self, (x, y): (f32, f32), double: bool, extend: bool) {
         self.tab_mut().refresh_view();
+        let command = self.held().command();
         let tab = &mut self.tabs[self.active];
         let writing = tab.view.is_writing();
-        // While writing a click on a link is for its text; with Ctrl it follows the link.
-        if (!writing || self.modifiers.control_key())
-            && !double
-            && tab.view.link_at(&mut self.fonts, x, y).is_some()
-        {
+        // While writing a click on a link is for its text; with Ctrl or Cmd it follows the link.
+        if (!writing || command) && !double && tab.view.link_at(&mut self.fonts, x, y).is_some() {
             self.drag = Drag::Pressed(self.pointer.0, self.pointer.1);
             if let Some(at) = tab.view.hit(&mut self.fonts, x, y)
                 && !writing
@@ -222,7 +220,7 @@ impl App {
                 self.tab_mut().view.forget_column();
             }
             match key {
-                NamedKey::ArrowLeft if self.modifiers.alt_key() => return self.back(),
+                NamedKey::BrowserBack => return self.back(),
                 NamedKey::ArrowLeft | NamedKey::ArrowRight => {
                     let selection = self.tab().editor.selection();
                     let to = if selection.is_empty() || shift || command {
@@ -288,7 +286,7 @@ impl App {
                 "v" => self.paste(),
                 _ => {}
             }
-        } else if self.modifiers.control_key() == self.modifiers.alt_key()
+        } else if self.held().types()
             && let Some(text) = text
             && !text.chars().any(char::is_control)
         {
