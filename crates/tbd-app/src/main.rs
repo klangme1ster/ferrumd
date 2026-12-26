@@ -9,6 +9,7 @@ mod file;
 mod links;
 mod sidebar;
 mod source_view;
+mod state;
 mod tab;
 mod view;
 mod window;

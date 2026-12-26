@@ -14,6 +14,7 @@ pub const MENUS: [(&str, &[Entry]); 3] = [
             Some(("New", "Ctrl+N", Command::New)),
             Some(("Open File…", "Ctrl+O", Command::OpenFile)),
             Some(("Open Folder…", "Ctrl+Shift+O", Command::OpenFolder)),
+            Some(("Open Recent…", "Ctrl+R", Command::OpenRecent)),
             None,
             Some(("Save", "Ctrl+S", Command::Save)),
             Some(("Save As…", "Ctrl+Shift+S", Command::SaveAs)),

@@ -36,7 +36,7 @@ fn fingerprint(bytes: &[u8]) -> u64 {
     hasher.finish()
 }
 
-fn read_stamp(path: &Path) -> io::Result<Option<u64>> {
+pub fn read_stamp(path: &Path) -> io::Result<Option<u64>> {
     match fs::read(path) {
         Ok(bytes) => Ok(Some(fingerprint(&bytes))),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),

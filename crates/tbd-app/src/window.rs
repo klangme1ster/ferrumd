@@ -25,6 +25,7 @@ use crate::chrome::{self, Action, Hits, Labels, Pen};
 use crate::file::{self, Loaded, SaveError};
 use crate::links::{self, Target};
 use crate::sidebar::Sidebar;
+use crate::state::{self, State};
 use crate::tab::{Mode, Tab, identity};
 use crate::{Args, load};
 
@@ -83,6 +84,7 @@ pub enum Command {
     New,
     OpenFile,
     OpenFolder,
+    OpenRecent,
     Save,
     SaveAs,
     Reload,
@@ -145,6 +147,10 @@ pub struct App {
     finder: FindBar,
     /// Set when the program should end.
     exit: bool,
+    /// Recently used files and the settings, and where they are kept between runs. Nothing
+    /// is stored without a path, as in tests and for screenshots.
+    memory: State,
+    memory_path: Option<PathBuf>,
     dark: bool,
     hits: Hits,
     labels: Labels,
@@ -188,7 +194,14 @@ pub fn run(
     events.set_control_flow(ControlFlow::Wait);
     let fonts = fonts.join().map_err(|_| "loading the fonts failed")?;
     let mut app = App::new(started, args, loaded, fonts);
+    // Measurements must not depend on, or change, what the user did before.
+    if !app.args.timing
+        && let Some(path) = state::default_path()
+    {
+        app.restore_memory(path);
+    }
     events.run_app(&mut app)?;
+    app.store_memory();
     app.error.map_or(Ok(()), Err)
 }
 
@@ -224,6 +237,8 @@ impl App {
             dialog: None,
             finder: FindBar::default(),
             exit: false,
+            memory: State::default(),
+            memory_path: None,
             dark: args.dark,
             hits: Hits::default(),
             labels: Labels::default(),
@@ -280,6 +295,80 @@ impl App {
             Ok(loaded) => {
                 self.tabs.push(Tab::new(self.next_id, Some(file), loaded));
                 self.next_id += 1;
+            }
+            Err(message) => self.say(message),
+        }
+    }
+
+    /// Takes over what an earlier run stored; options on the command line go first.
+    fn restore_memory(&mut self, path: PathBuf) {
+        let memory = State::load(&path);
+        self.memory_path = Some(path);
+        self.dark |= memory.dark == Some(true);
+        if let Some(sidebar) = memory.sidebar {
+            self.sidebar.visible |= sidebar;
+        }
+        self.sidebar_width = memory.sidebar_width.unwrap_or(self.sidebar_width);
+        self.split = memory.split.unwrap_or(self.split);
+        self.zoom = memory.zoom.unwrap_or(self.zoom);
+        self.memory = memory;
+        let dark = self.dark;
+        self.tab_mut().view.set_dark(dark);
+        for file in self.tabs.iter().filter_map(|t| t.file.as_deref()) {
+            if file.exists() {
+                self.memory.remember(identity(file));
+            }
+        }
+    }
+
+    fn store_memory(&mut self) {
+        let Some(path) = &self.memory_path else {
+            return;
+        };
+        self.memory.sidebar = Some(self.sidebar.visible);
+        self.memory.sidebar_width = Some(self.sidebar_width);
+        self.memory.split = Some(self.split);
+        self.memory.zoom = Some(self.zoom);
+        // Forgetting the history is no reason to disturb anyone.
+        let _ = self.memory.save(path);
+    }
+
+    /// Notes a file that was opened or saved.
+    fn remember(&mut self, file: &std::path::Path) {
+        self.memory.remember(identity(file));
+        self.store_memory();
+    }
+
+    /// Looks whether another program changed the file of the shown tab. An unchanged text is
+    /// loaded again; unsaved changes stay, and saving will ask.
+    fn check_disk(&mut self) {
+        let tab = &self.tabs[self.active];
+        let Some(path) = &tab.file else {
+            return;
+        };
+        let Ok(stamp) = file::read_stamp(path) else {
+            return;
+        };
+        // A file that has disappeared may be in the middle of being replaced.
+        if stamp.is_none() || stamp == tab.disk.stamp {
+            return;
+        }
+        if tab.editor.is_modified() {
+            return self.say("The file changed on disk. F5 loads it; saving will ask first.");
+        }
+        let (cursor, top) = (tab.editor.cursor(), tab.source.top_line());
+        match load(Some(path)) {
+            Ok(loaded) => {
+                let tab = self.tab_mut();
+                tab.take(loaded);
+                tab.editor.set_cursor(cursor, false);
+                self.finder.forget_matches();
+                self.sidebar.headings_of = None;
+                if self.mode != Mode::View {
+                    self.sync();
+                    self.tab_mut().source.show_line(top);
+                }
+                self.say("Reloaded: the file changed on disk");
             }
             Err(message) => self.say(message),
         }
@@ -468,7 +557,8 @@ impl App {
             .with_title(self.title.clone())
             .with_inner_size(PhysicalSize::new(self.args.size.0, self.args.size.1));
         let window = Rc::new(events.create_window(attributes)?);
-        if window.theme() == Some(SystemTheme::Dark) && !self.dark {
+        let chosen = self.memory.dark.is_some();
+        if !chosen && window.theme() == Some(SystemTheme::Dark) && !self.dark {
             self.toggle_theme();
         }
         window.set_ime_allowed(self.mode != Mode::View);
@@ -805,12 +895,14 @@ impl App {
             .position(|t| t.file.as_deref().map(identity) == Some(wanted.clone()));
         if let Some(index) = open {
             self.activate(index);
+            self.remember(&path);
             return true;
         }
         match load(Some(&path)) {
             Ok(loaded) if loaded.stamp.is_none() => self.say("That file does not exist"),
             Ok(loaded) => {
                 let read_only = loaded.read_only;
+                self.remember(&path);
                 let tab = Tab::new(self.next_id, Some(path), loaded);
                 self.next_id += 1;
                 if self.tab().is_placeholder() {
@@ -1600,7 +1692,11 @@ impl App {
                 (self.sidebar.visible, self.sidebar.outline) = (true, true);
                 self.tab_mut().refresh_view();
             }
-            Command::Theme => self.toggle_theme(),
+            Command::Theme => {
+                self.toggle_theme();
+                self.memory.dark = Some(self.dark);
+            }
+            Command::OpenRecent => self.open_dialog(Purpose::Recent),
             Command::ZoomIn => self.set_zoom(self.zoom * 1.1),
             Command::ZoomOut => self.set_zoom(self.zoom / 1.1),
             Command::ZoomReset => self.set_zoom(1.0),
@@ -1654,6 +1750,7 @@ impl App {
             (_, "n") => Command::New,
             (_, "o") if shift => Command::OpenFolder,
             (_, "o") => Command::OpenFile,
+            (_, "r") => Command::OpenRecent,
             (_, "s") if shift => Command::SaveAs,
             (_, "s") => Command::Save,
             (_, "q") => Command::Quit,
@@ -2055,6 +2152,10 @@ impl ApplicationHandler for App {
                     self.resized(&screen);
                     self.screen = Some(screen);
                 }
+                self.redraw_later();
+            }
+            WindowEvent::Focused(true) => {
+                self.check_disk();
                 self.redraw_later();
             }
             WindowEvent::ModifiersChanged(modifiers) => self.modifiers = modifiers.state(),
@@ -2466,7 +2567,7 @@ mod tests {
         for expected in [false, true] {
             named(&mut app, NamedKey::F10);
             draw(&mut app);
-            for _ in 0..6 {
+            for _ in 0..7 {
                 named(&mut app, NamedKey::ArrowDown);
             }
             assert_eq!(
@@ -2535,5 +2636,44 @@ mod tests {
         click(&mut app, 70.0, 48.0);
         drag_to(&mut app, 400.0, 48.0);
         assert_eq!(app.finder.find.selected(), "text");
+    }
+
+    #[test]
+    fn recent_files_and_settings_come_back() {
+        let (mut app, path) = app("recent", b"first\n");
+        let other = path.with_file_name("b.md");
+        fs::write(&other, "second\n").expect("write");
+        let store = path.with_file_name("state");
+        let _ = fs::remove_file(&store);
+        app.restore_memory(store.clone());
+        assert!(app.open_file(other.clone()));
+        app.split = 0.3;
+        app.store_memory();
+
+        let kept = State::load(&store);
+        assert_eq!(kept.recent, [identity(&other), identity(&path)]);
+        assert_eq!(kept.split, Some(0.3));
+
+        assert!(!app.close(app.active, None));
+        ctrl(&mut app, "r");
+        typed(&mut app, "b.md");
+        draw(&mut app);
+        named(&mut app, NamedKey::Enter);
+        assert_eq!(app.tab().editor.text(), "second\n");
+    }
+
+    #[test]
+    fn foreign_changes_are_loaded_only_into_an_unchanged_text() {
+        let (mut app, path) = app("focus", b"one\n");
+        fs::write(&path, "two\n").expect("write");
+        app.check_disk();
+        assert_eq!(app.tab().editor.text(), "two\n");
+        app.edit(|e| e.type_text("mine "));
+        fs::write(&path, "three\n").expect("write");
+        app.check_disk();
+        assert_eq!(app.tab().editor.text(), "mine two\n");
+        // And saving still asks.
+        app.save(None);
+        assert_eq!(read(&path), "three\n");
     }
 }

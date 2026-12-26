@@ -1,0 +1,143 @@
+//! What is remembered between runs: recently opened files and the window settings.
+//!
+//! The file holds one `key value` line per entry. Unknown and damaged lines are ignored.
+
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+
+pub const RECENT_LIMIT: usize = 30;
+
+#[derive(Debug, Default, PartialEq)]
+pub struct State {
+    /// Newest first.
+    pub recent: Vec<PathBuf>,
+    /// The theme the user chose; without a choice the system decides.
+    pub dark: Option<bool>,
+    pub sidebar: Option<bool>,
+    pub sidebar_width: Option<f32>,
+    pub split: Option<f32>,
+    pub zoom: Option<f32>,
+}
+
+/// Where the state is stored for this user.
+pub fn default_path() -> Option<PathBuf> {
+    let folder = |name| std::env::var_os(name).filter(|v| !v.is_empty());
+    let base = if cfg!(windows) {
+        PathBuf::from(folder("APPDATA")?)
+    } else {
+        folder("XDG_STATE_HOME")
+            .map(PathBuf::from)
+            .or_else(|| Some(PathBuf::from(folder("HOME")?).join(".local/state")))?
+    };
+    Some(base.join("tbd").join("state"))
+}
+
+impl State {
+    pub fn parse(content: &str) -> State {
+        let mut state = State::default();
+        // Out of range values are treated like damage.
+        let number = |v: &str, low: f32, high: f32| {
+            let v: f32 = v.parse().ok()?;
+            (low..=high).contains(&v).then_some(v)
+        };
+        for line in content.lines() {
+            let Some((key, value)) = line.split_once(' ') else {
+                continue;
+            };
+            match key {
+                "recent" if state.recent.len() < RECENT_LIMIT => {
+                    state.recent.push(PathBuf::from(value));
+                }
+                "dark" => state.dark = value.parse().ok(),
+                "sidebar" => state.sidebar = value.parse().ok(),
+                "sidebar_width" => state.sidebar_width = number(value, 140.0, 600.0),
+                "split" => state.split = number(value, 0.15, 0.85),
+                "zoom" => state.zoom = number(value, 0.5, 3.0),
+                _ => {}
+            }
+        }
+        state
+    }
+
+    fn serialize(&self) -> String {
+        let mut out = String::new();
+        let mut line = |key: &str, value: String| {
+            out.push_str(key);
+            out.push(' ');
+            out.push_str(&value);
+            out.push('\n');
+        };
+        for path in &self.recent {
+            // A name that does not fit on a line is not remembered.
+            if let Some(path) = path.to_str().filter(|p| !p.contains(['\n', '\r'])) {
+                line("recent", path.to_owned());
+            }
+        }
+        if let Some(dark) = self.dark {
+            line("dark", dark.to_string());
+        }
+        if let Some(sidebar) = self.sidebar {
+            line("sidebar", sidebar.to_string());
+        }
+        for (key, value) in [
+            ("sidebar_width", self.sidebar_width),
+            ("split", self.split),
+            ("zoom", self.zoom),
+        ] {
+            if let Some(value) = value {
+                line(key, value.to_string());
+            }
+        }
+        out
+    }
+
+    /// An unreadable file counts as empty.
+    pub fn load(path: &Path) -> State {
+        fs::read_to_string(path).map_or_else(|_| State::default(), |c| State::parse(&c))
+    }
+
+    pub fn save(&self, path: &Path) -> io::Result<()> {
+        if let Some(folder) = path.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
+        fs::write(&temporary, self.serialize())?;
+        fs::rename(&temporary, path)
+    }
+
+    /// Puts a file at the top of the recent ones.
+    pub fn remember(&mut self, file: PathBuf) {
+        self.recent.retain(|known| *known != file);
+        self.recent.insert(0, file);
+        self.recent.truncate(RECENT_LIMIT);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn state_survives_saving_and_tolerates_damage() {
+        let folder = std::env::temp_dir().join(format!("tbd-state-{}", std::process::id()));
+        let path = folder.join("tbd/state");
+        let mut state = State {
+            dark: Some(true),
+            split: Some(0.3),
+            ..State::default()
+        };
+        for name in ["/a b.md", "/c.md", "/a b.md"] {
+            state.remember(name.into());
+        }
+        assert_eq!(
+            state.recent,
+            [PathBuf::from("/a b.md"), PathBuf::from("/c.md")]
+        );
+        state.save(&path).expect("save");
+        assert_eq!(State::load(&path), state);
+        let damaged = State::parse("zoom 99\nsplit x\nnonsense\nsidebar true");
+        assert_eq!(damaged.sidebar, Some(true));
+        assert_eq!((damaged.zoom, damaged.split), (None, None));
+    }
+}

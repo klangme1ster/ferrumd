@@ -17,6 +17,8 @@ pub enum Purpose {
     OpenFile,
     OpenFolder,
     SaveAs,
+    /// Recently used files, narrowed by any part of their path.
+    Recent,
 }
 
 pub struct Dialog {
@@ -28,6 +30,8 @@ pub struct Dialog {
     listed: Option<(PathBuf, bool, Vec<Entry>)>,
     pub shown: Vec<Entry>,
     pub selected: Option<usize>,
+    /// The files offered for `Purpose::Recent`.
+    recent: Vec<PathBuf>,
     /// First visible row.
     first: usize,
     rows: usize,
@@ -51,6 +55,13 @@ fn with_separator(folder: &Path) -> String {
 }
 
 impl Dialog {
+    pub fn recent(files: Vec<PathBuf>) -> Dialog {
+        let mut dialog = Dialog::new(Purpose::Recent, PathBuf::from("."));
+        dialog.recent = files;
+        dialog.set_input("");
+        dialog
+    }
+
     pub fn new(purpose: Purpose, base: PathBuf) -> Dialog {
         let mut dialog = Dialog {
             purpose,
@@ -59,13 +70,16 @@ impl Dialog {
             listed: None,
             shown: Vec::new(),
             selected: None,
+            recent: Vec::new(),
             first: 0,
             rows: 10,
             message: None,
             overwrite: None,
         };
-        let start = with_separator(&dialog.base);
-        dialog.set_input(&start);
+        if purpose != Purpose::Recent {
+            let start = with_separator(&dialog.base);
+            dialog.set_input(&start);
+        }
         dialog
     }
 
@@ -100,6 +114,25 @@ impl Dialog {
 
     /// Call after every change of the field.
     pub fn update(&mut self) {
+        if self.purpose == Purpose::Recent {
+            let wanted = self.input.text().to_lowercase();
+            self.shown = self
+                .recent
+                .iter()
+                .map(|path| Entry {
+                    path: path.clone(),
+                    name: readable(path),
+                    folder: false,
+                    depth: 0,
+                    open: false,
+                })
+                .filter(|e| e.name.to_lowercase().contains(&wanted))
+                .collect();
+            self.selected = (!self.shown.is_empty()).then_some(0);
+            self.first = 0;
+            self.message = None;
+            return;
+        }
         let (folder, name) = self.split();
         let hidden = name.starts_with('.');
         let current = self
@@ -202,6 +235,9 @@ impl Dialog {
         if let Some(at) = self.selected {
             return self.pick(at);
         }
+        if self.purpose == Purpose::Recent {
+            return None;
+        }
         let path = self.path();
         if self.input.text().is_empty() {
             None
@@ -244,6 +280,7 @@ impl Dialog {
             Purpose::OpenFile => ("Open File", "Open"),
             Purpose::OpenFolder => ("Open Folder", "Open Folder"),
             Purpose::SaveAs => ("Save As", "Save"),
+            Purpose::Recent => ("Open Recent: type to narrow the list", "Open"),
         };
         let mut y = area.y + pad;
         pen.text(canvas, title, inner(y, row), 0.0, theme.text, true);
@@ -301,7 +338,10 @@ impl App {
             .map_or_else(|| self.sidebar.root().to_path_buf(), Path::to_path_buf);
         self.menu = None;
         self.finder.focus = None;
-        self.dialog = Some(Dialog::new(purpose, base));
+        self.dialog = Some(match purpose {
+            Purpose::Recent => Dialog::recent(self.memory.recent.clone()),
+            _ => Dialog::new(purpose, base),
+        });
     }
 
     /// The dialog has chosen `path`.
@@ -310,7 +350,7 @@ impl App {
             return;
         };
         match dialog.purpose {
-            Purpose::OpenFile => {
+            Purpose::OpenFile | Purpose::Recent => {
                 if !self.open_file(path) {
                     dialog.message = self.message.take();
                     self.dialog = Some(dialog);
@@ -353,6 +393,7 @@ impl App {
                 tab.disk.stamp = Some(stamp);
                 tab.file = Some(path.to_path_buf());
                 tab.editor.mark_saved();
+                self.remember(path);
                 self.sidebar.refresh();
                 self.say("Saved");
                 Ok(())
