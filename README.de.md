@@ -51,11 +51,14 @@ Front Matter.
 
 ## Installation
 
-Veröffentlichte Versionen gibt es noch nicht. Für Windows bewahrt GitHub das Programm aus jedem
-neueren Lauf auf: anmelden, unter [Actions](https://github.com/klangme1ster/ferrumd/actions) den
-letzten erfolgreichen Lauf öffnen und unten `ferrumd-windows` herunterladen. Das ist eine ZIP-Datei
-mit `ferrumd.exe`, die keine Installation braucht. Sie ist nicht signiert, deshalb warnt Windows
-vielleicht vor dem ersten Start.
+Lade das Programm von der Seite der
+[Veröffentlichungen](https://github.com/klangme1ster/ferrumd/releases) herunter und entpacke es; zu
+installieren ist nichts.
+
+- **Linux** (x86-64, Ubuntu 22.04, Mint 21, Debian 12 oder neuer):
+  `ferrumd-…-linux-x86_64.tar.gz`
+- **Windows** (64 Bit): `ferrumd-…-windows-x86_64.zip`. Das Programm ist nicht signiert, deshalb
+  warnt Windows vielleicht vor dem ersten Start.
 
 Zum Selberbauen brauchst du [Rust](https://rustup.rs) (`rustup` holt
 die passende Version von selbst) und die C-Werkzeuge zum Linken: `build-essential` unter Debian,

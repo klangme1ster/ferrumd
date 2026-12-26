@@ -22,3 +22,7 @@ Performance: `ferrumd [--edit] --timing FILE`, `cargo test --release -p ferrumd 
 - Ported files carry `// Ported from marktext/marktext@a520bef <path> (MIT).`
 - Never edit files under `upstream/` or `fixtures/golden/`. Never weaken or delete a test to make it pass.
 - No `unwrap()` outside tests.
+
+## Releases
+Raise `version` in `Cargo.toml`, write `docs/releases/VERSION.md`, commit, then push the tag `vVERSION`;
+`.github/workflows/release.yml` builds and publishes the packages.

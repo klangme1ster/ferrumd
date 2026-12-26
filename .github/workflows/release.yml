@@ -1,0 +1,72 @@
+name: Release
+
+# A tag like v0.1.0 builds the program for Linux and Windows and publishes both.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          # The program needs at least the C library of the system it was built on.
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - run: rustup show
+      - name: The tag must match the version of the program
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - run: cargo test --workspace --locked
+      - run: cargo build --release --locked
+      - name: Package
+        run: |
+          name="ferrumd-${GITHUB_REF_NAME#v}-${{ runner.os == 'Linux' && 'linux' || 'windows' }}-x86_64"
+          mkdir "$name"
+          python3 tools/gen_licenses.py ${{ matrix.target }} > "$name/LICENSES-CRATES.txt" ||
+            python tools/gen_licenses.py ${{ matrix.target }} > "$name/LICENSES-CRATES.txt"
+          cp LICENSE THIRD-PARTY-NOTICES.md "$name/"
+          if [ "$RUNNER_OS" = Linux ]; then
+            cp target/release/ferrumd crates/ferrumd/assets/ferrumd.{svg,desktop} "$name/"
+            tar czf "$name.tar.gz" "$name"
+          else
+            cp target/release/ferrumd.exe "$name/"
+            7z a "$name.zip" "$name"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            ferrumd-*.tar.gz
+            ferrumd-*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - run: cd packages && sha256sum ferrumd-* > SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" packages/* --verify-tag
+          --title "FerruMD ${GITHUB_REF_NAME#v}"
+          --notes-file "docs/releases/${GITHUB_REF_NAME#v}.md"

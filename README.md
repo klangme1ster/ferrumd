@@ -45,10 +45,12 @@ as well as footnotes, alerts such as `> [!TIP]`, `==highlights==` and front matt
 
 ## Installation
 
-There are no releases yet. For Windows, GitHub keeps the program of every recent build: sign in, open
-the latest successful run under [Actions](https://github.com/klangme1ster/ferrumd/actions) and
-download `ferrumd-windows` at the bottom. It is a ZIP file with `ferrumd.exe`, which needs no
-installation. It is not signed, so Windows may warn before the first start.
+Download the program from the [releases](https://github.com/klangme1ster/ferrumd/releases) and unpack
+it; there is nothing to install.
+
+- **Linux** (x86-64, Ubuntu 22.04, Mint 21, Debian 12 or later): `ferrumd-…-linux-x86_64.tar.gz`
+- **Windows** (64 bit): `ferrumd-…-windows-x86_64.zip`. The program is not signed, so Windows may
+  warn before the first start.
 
 To build the program yourself you need
 [Rust](https://rustup.rs) (`rustup` fetches the right version by itself) and a C toolchain for
