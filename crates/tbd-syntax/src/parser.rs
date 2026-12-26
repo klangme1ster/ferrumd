@@ -181,7 +181,11 @@ impl<'a> Parser<'a> {
         self.attach(open.block);
     }
 
-    fn attach(&mut self, block: Block) {
+    fn attach(&mut self, mut block: Block) {
+        // A vector reserves four places with its first entry, and most blocks have one. The
+        // unused places would be several times the size of a large file.
+        block.text.shrink_to_fit();
+        block.children.shrink_to_fit();
         let parent = &mut self.top_mut().block;
         parent.span.end = parent.span.end.max(block.span.end);
         parent.last_line = parent.last_line.max(block.last_line);
@@ -672,13 +676,14 @@ impl<'a> Parser<'a> {
         for (start, end) in scan::table_cells(text) {
             let mut cell = new_block(BlockKind::TableCell, segment.start + start, line);
             cell.span.end = segment.start + end;
-            cell.text.push(Segment {
+            cell.text = vec![Segment {
                 start: segment.start + start,
                 end: segment.start + end,
                 pad: 0,
-            });
+            }];
             row.children.push(cell);
         }
+        row.children.shrink_to_fit();
         row
     }
 

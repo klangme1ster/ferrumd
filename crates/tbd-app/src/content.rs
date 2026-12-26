@@ -193,7 +193,7 @@ struct Builder<'a> {
 }
 
 pub fn build(source: String) -> Document {
-    let block = parse(&source, &Options::all());
+    let mut block = parse(&source, &Options::all());
     let mut labels = Labels::new();
     collect_labels(&block, &mut labels);
     let mut builder = Builder {
@@ -208,8 +208,12 @@ pub fn build(source: String) -> Document {
         list_depth: 0,
         tight: false,
     };
-    builder.block(&block);
-    let items = builder.items;
+    // Each part of the tree is freed once its items exist, so that the two do not add up.
+    for child in std::mem::take(&mut block.children) {
+        builder.block(&child);
+    }
+    let mut items = builder.items;
+    items.shrink_to_fit();
     Document {
         source,
         labels,
