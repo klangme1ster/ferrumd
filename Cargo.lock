@@ -1888,6 +1888,7 @@ name = "tbd-editor"
 version = "0.1.0"
 dependencies = [
  "proptest",
+ "unicode-segmentation",
 ]
 
 [[package]]

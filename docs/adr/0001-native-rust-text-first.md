@@ -23,6 +23,8 @@ MarkText's JavaScript around a Rust core; it expected 130-200 MB of memory.
    X11, under Wayland through XWayland: Cinnamon 6.8 offers no data-control protocol, so the
    native Wayland feature of `arboard` would not work there. Rejected: `smithay-clipboard` plus
    `clipboard-win` (two code paths, no X11 session support); our own X11 and Wayland code.
+5. **`unicode-segmentation` for cursor units** (added 2026-12-26), already linked through
+   `cosmic-text`, so it costs no size. Rejected: our own approximation of grapheme clusters.
 
 ## Consequences
 - Saving cannot change text the user did not edit.
