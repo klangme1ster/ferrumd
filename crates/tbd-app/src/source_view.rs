@@ -6,11 +6,12 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
-use cosmic_text::{Attrs, Buffer, Family, FontSystem, Shaping, SwashCache};
+use cosmic_text::{Attrs, Buffer, Family, FontSystem, Shaping, Stretch, SwashCache, Weight};
 use tbd_editor::{Editor, LineChange};
 
 use crate::canvas::Canvas;
 use crate::content::Role;
+use crate::highlight::{self, Ink, LineKind};
 use crate::view::{Theme, color, metrics, paint_buffer};
 
 const COLUMN_WIDTH: f32 = 900.0;
@@ -23,7 +24,9 @@ pub struct SourceView {
     /// Height of each line, exact where `exact` is set.
     heights: Vec<f32>,
     exact: Vec<bool>,
-    cache: HashMap<String, Buffer>,
+    cache: HashMap<(LineKind, String), Buffer>,
+    /// The kind of every line, for coloring.
+    kinds: Vec<LineKind>,
     width: f32,
     height: f32,
     scale: f32,
@@ -147,6 +150,35 @@ impl SourceView {
         ((self.height / self.line_height().max(1.0)) as isize - 1).max(1)
     }
 
+    /// Colors the changed lines on their own where no other line depends on them; false if
+    /// all lines have to be looked at again.
+    fn update_kinds(&mut self, editor: &Editor, changes: &[LineChange]) -> bool {
+        for &LineChange {
+            first,
+            removed,
+            inserted,
+        } in changes
+        {
+            // Later changes can move lines, which only a full pass handles.
+            if changes.len() > 1 || first == 0 || first + removed > self.kinds.len() {
+                return false;
+            }
+            let old = &self.kinds[first..first + removed];
+            let new: Vec<LineKind> = (first..first + inserted)
+                .map(|i| highlight::line_kind(editor.line(i)))
+                .collect();
+            // Code and front matter reach across lines, and so do their fences.
+            let simple = |kind: &LineKind| {
+                matches!(kind, LineKind::Text | LineKind::Heading | LineKind::Quote)
+            };
+            if !old.iter().chain(&new).all(simple) {
+                return false;
+            }
+            self.kinds.splice(first..first + removed, new);
+        }
+        self.kinds.len() == editor.line_count()
+    }
+
     /// Takes over size and text changes; must be called before the other methods.
     pub fn sync(&mut self, editor: &mut Editor, width: f32, height: f32, scale: f32) {
         let reflow = width != self.width || scale != self.scale;
@@ -155,6 +187,10 @@ impl SourceView {
             self.cache.clear();
         }
         let changes = editor.take_changes();
+        if self.heights.is_empty() || !self.update_kinds(editor, &changes) {
+            let lines = (0..editor.line_count()).map(|i| editor.line(i));
+            self.kinds = highlight::line_kinds(lines);
+        }
         if reflow || self.heights.is_empty() {
             self.heights = (0..editor.line_count())
                 .map(|i| self.estimate(editor.line_range(i).len()))
@@ -179,11 +215,19 @@ impl SourceView {
         self.top = self.top.min(self.heights.len().saturating_sub(1));
     }
 
-    fn buffer(&mut self, fonts: &mut FontSystem, text: &str, theme: &Theme) -> &Buffer {
+    fn buffer(
+        &mut self,
+        fonts: &mut FontSystem,
+        line: usize,
+        text: &str,
+        theme: &Theme,
+    ) -> &Buffer {
         if self.cache.len() > CACHE_LIMIT {
             self.cache.clear();
         }
-        if !self.cache.contains_key(text) {
+        let kind = self.kinds.get(line).copied().unwrap_or(LineKind::Text);
+        let key = (kind, text.to_owned());
+        if !self.cache.contains_key(&key) {
             let role = Role::Code {
                 first: false,
                 last: false,
@@ -191,14 +235,34 @@ impl SourceView {
             let mut buffer = Buffer::new_empty(metrics(role, self.scale));
             buffer.set_tab_width(4);
             buffer.set_size(Some(self.column().1), None);
-            let attrs = Attrs::new()
-                .family(Family::Monospace)
-                .color(color(theme.text));
-            buffer.set_text(text, &attrs, Shaping::Advanced, None);
+            let attrs = |ink: Ink| {
+                let ink_color = match ink {
+                    Ink::Text => theme.text,
+                    Ink::Accent => theme.link,
+                    Ink::Code => theme.code,
+                    Ink::Muted => theme.muted,
+                };
+                let attrs = Attrs::new()
+                    .family(Family::Monospace)
+                    .color(color(ink_color));
+                if kind == LineKind::Heading {
+                    attrs.weight(Weight::BOLD)
+                } else {
+                    attrs
+                }
+            };
+            let spans: Vec<(&str, Attrs)> = highlight::spans(text, kind)
+                .into_iter()
+                .map(|(range, ink)| (&text[range], attrs(ink)))
+                .collect();
+            // Default attributes that no span uses, or cosmic-text drops span styles on its
+            // fast path for ASCII words. See docs/known-issues.md.
+            let unused = attrs(Ink::Text).stretch(Stretch::UltraCondensed);
+            buffer.set_rich_text(spans, &unused, Shaping::Advanced, None);
             buffer.shape_until_scroll(fonts, false);
-            self.cache.insert(text.to_owned(), buffer);
+            self.cache.insert(key.clone(), buffer);
         }
-        &self.cache[text]
+        &self.cache[&key]
     }
 
     /// The shown text of a line (with composed text) and the cursor position in it.
@@ -222,7 +286,7 @@ impl SourceView {
     ) -> f32 {
         if !self.exact[line] {
             let (text, _) = self.shown(editor, line);
-            let buffer = self.buffer(fonts, &text, theme);
+            let buffer = self.buffer(fonts, line, &text, theme);
             let height = buffer
                 .layout_runs()
                 .last()
@@ -334,7 +398,7 @@ impl SourceView {
         }
         let (text, cursor) = self.shown(editor, target);
         let left = self.column().0;
-        let spot = spot(self.buffer(fonts, &text, theme), cursor?);
+        let spot = spot(self.buffer(fonts, target, &text, theme), cursor?);
         Some((left + spot.x, y + spot.y, spot.height))
     }
 
@@ -342,7 +406,10 @@ impl SourceView {
     pub fn reveal_cursor(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme) {
         let target = editor.line_of(editor.cursor());
         let (text, cursor) = self.shown(editor, target);
-        let spot = spot(self.buffer(fonts, &text, theme), cursor.unwrap_or(0));
+        let spot = spot(
+            self.buffer(fonts, target, &text, theme),
+            cursor.unwrap_or(0),
+        );
         let padding = self.padding();
         let above = target < self.top || (target == self.top && spot.y + padding < self.offset);
         if above {
@@ -387,7 +454,7 @@ impl SourceView {
         let left = self.column().0;
         let range = editor.line_range(line);
         let text = editor.line(line).to_owned();
-        let buffer = self.buffer(fonts, &text, theme);
+        let buffer = self.buffer(fonts, line, &text, theme);
         range.start + offset_at(buffer, x - left, (y - top).max(0.0)).min(range.len())
     }
 
@@ -408,14 +475,14 @@ impl SourceView {
         let mut line = editor.line_of(editor.cursor());
         let mut text = editor.line(line).to_owned();
         let at = editor.cursor() - editor.line_range(line).start;
-        let buffer = self.buffer(fonts, &text, theme);
+        let buffer = self.buffer(fonts, line, &text, theme);
         let start = spot(buffer, at);
         let x = *self.goal.get_or_insert(start.x);
         let height = start.height;
         let mut y = start.y;
         for _ in 0..steps.unsigned_abs() {
             let bottom = self
-                .buffer(fonts, &text, theme)
+                .buffer(fonts, line, &text, theme)
                 .layout_runs()
                 .last()
                 .map_or(0.0, |r| r.line_top);
@@ -427,7 +494,7 @@ impl SourceView {
                 line -= 1;
                 text = editor.line(line).to_owned();
                 y = self
-                    .buffer(fonts, &text, theme)
+                    .buffer(fonts, line, &text, theme)
                     .layout_runs()
                     .last()
                     .map_or(0.0, |r| r.line_top);
@@ -443,7 +510,7 @@ impl SourceView {
             }
         }
         let range = editor.line_range(line);
-        let offset = offset_at(self.buffer(fonts, &text, theme), x, y + 1.0);
+        let offset = offset_at(self.buffer(fonts, line, &text, theme), x, y + 1.0);
         editor.set_cursor(range.start + offset.min(range.len()), extend);
     }
 
@@ -459,7 +526,7 @@ impl SourceView {
         let line = editor.line_of(editor.cursor());
         let range = editor.line_range(line);
         let text = editor.line(line).to_owned();
-        let buffer = self.buffer(fonts, &text, theme);
+        let buffer = self.buffer(fonts, line, &text, theme);
         let y = spot(buffer, editor.cursor() - range.start).y;
         let x = if to_end { f32::MAX } else { -1.0 };
         let offset = offset_at(buffer, x, y + 1.0);
@@ -491,7 +558,7 @@ impl SourceView {
             let height = self.height_of(fonts, editor, line, theme);
             let range = editor.line_range(line);
             let (text, cursor) = self.shown(editor, line);
-            let buffer = self.buffer(fonts, &text, theme);
+            let buffer = self.buffer(fonts, line, &text, theme);
             let first = highlights.partition_point(|m| m.end <= range.start);
             for found in highlights[first..]
                 .iter()
@@ -671,5 +738,27 @@ mod tests {
         editor.undo();
         view.sync(&mut editor, 400.0, 300.0, 1.0);
         assert_eq!(view.heights.len(), 3);
+    }
+
+    #[test]
+    fn colors_after_edits_match_a_fresh_pass() {
+        let mut editor = Editor::new("text\n# head\n\n```\ncode\n```\n> q\nend".to_owned());
+        let mut view = SourceView::default();
+        view.sync(&mut editor, 400.0, 300.0, 1.0);
+        // Ordinary typing, a new fence, typing inside the block, undoing the fence.
+        type Change = fn(&mut Editor);
+        let changes: [Change; 5] = [
+            |e| e.set_cursor(5, false),
+            |e| e.type_text("x"),
+            |e| e.paste("```\n"),
+            |e| e.type_text("y"),
+            Editor::undo,
+        ];
+        for change in changes {
+            change(&mut editor);
+            view.sync(&mut editor, 400.0, 300.0, 1.0);
+            let fresh = highlight::line_kinds((0..editor.line_count()).map(|i| editor.line(i)));
+            assert_eq!(view.kinds, fresh, "{:?}", editor.text());
+        }
     }
 }

@@ -7,7 +7,9 @@ use tbd_editor::{Editor, Search};
 use super::{App, Input, Pane};
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, BAR_HEIGHT, Hits, Pen};
-use crate::tab::Mode;
+use crate::folder::{self, Row};
+use crate::sidebar::Panel;
+use crate::tab::{Mode, identity};
 
 /// Matches that are remembered and highlighted; more are only counted.
 const MATCH_LIMIT: usize = 100_000;
@@ -17,6 +19,8 @@ pub enum Toggle {
     Case,
     Word,
     Regex,
+    /// Search all files of the folder instead of the shown one.
+    Folder,
 }
 
 pub struct FindBar {
@@ -30,6 +34,7 @@ pub struct FindBar {
     case_sensitive: bool,
     whole_word: bool,
     regex: bool,
+    pub folder: bool,
     total: usize,
     /// Tab and text revision the matches belong to.
     searched: Option<(u64, u64)>,
@@ -49,6 +54,7 @@ impl Default for FindBar {
             case_sensitive: false,
             whole_word: false,
             regex: false,
+            folder: false,
             total: 0,
             searched: None,
             error: None,
@@ -105,6 +111,7 @@ impl FindBar {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &self,
         canvas: &mut Canvas,
@@ -113,6 +120,7 @@ impl FindBar {
         area: Rect,
         current: Option<usize>,
         preview: bool,
+        folder_summary: Option<String>,
     ) {
         let (theme, s) = (pen.theme, pen.scale);
         canvas.rect(area.x, area.y, area.width, area.height, theme.panel);
@@ -128,7 +136,7 @@ impl FindBar {
         let gap = 4.0 * s;
         let height = row - 2.0 * gap;
         let label = 62.0 * s;
-        let field = (area.width - 420.0 * s).clamp(80.0 * s, 420.0 * s);
+        let field = (area.width - 480.0 * s).clamp(80.0 * s, 420.0 * s);
         let place = |x: f32, width: f32, line: f32| Rect {
             x,
             y: area.y + line * row + gap,
@@ -159,6 +167,10 @@ impl FindBar {
             pen.button(canvas, hits, at, name, on, Action::Toggle(toggle));
             x += 32.0 * s;
         }
+        let at = place(x, 58.0 * s, 0.0);
+        let toggle = Action::Toggle(Toggle::Folder);
+        pen.button(canvas, hits, at, "Folder", self.folder, toggle);
+        x += 60.0 * s;
         for (name, forward) in [("‹", false), ("›", true)] {
             let at = place(x, 26.0 * s, 0.0);
             pen.button(canvas, hits, at, name, false, Action::Step(forward));
@@ -166,7 +178,11 @@ impl FindBar {
         }
         let close = place(area.x + area.width - 30.0 * s, 26.0 * s, 0.0);
         let room = (close.x - x - gap).max(0.0);
-        let summary = self.summary(current, preview);
+        let summary = match folder_summary {
+            Some(summary) if self.folder && self.error.is_none() => summary,
+            _ if self.folder => "Enter searches the folder".to_owned(),
+            _ => self.summary(current, preview),
+        };
         pen.text(
             canvas,
             &summary,
@@ -223,6 +239,7 @@ impl App {
             bar.replacing = false;
         }
         bar.open = true;
+        bar.folder = false;
         bar.replacing |= replacing;
         bar.focus = Some(Input::Find);
         bar.origin = origin;
@@ -268,6 +285,10 @@ impl App {
     pub(super) fn pattern_changed(&mut self) {
         self.finder.searched = None;
         self.refresh_matches();
+        // A search through the folder waits for Enter and leaves the text where it is.
+        if self.finder.folder {
+            return;
+        }
         if self.view_has_focus() {
             self.tab_mut().view.clear_selection();
             self.find_step(true);
@@ -287,9 +308,59 @@ impl App {
             Toggle::Case => &mut bar.case_sensitive,
             Toggle::Word => &mut bar.whole_word,
             Toggle::Regex => &mut bar.regex,
+            Toggle::Folder => &mut bar.folder,
         };
         *option = !*option;
         self.pattern_changed();
+    }
+
+    pub(super) fn open_folder_find(&mut self) {
+        self.open_find(false);
+        self.finder.folder = true;
+    }
+
+    /// Searches all files of the sidebar's folder and lists the hits there.
+    pub(super) fn search_folder(&mut self) {
+        let Some(search) = self.finder.search() else {
+            return;
+        };
+        match search {
+            Ok(search) => {
+                let open: Vec<_> = self
+                    .tabs
+                    .iter()
+                    .filter_map(|t| Some((identity(t.file.as_deref()?), t.editor.text())))
+                    .collect();
+                let results = folder::search(self.sidebar.root(), &search, |path| {
+                    let wanted = identity(path);
+                    let found = open.iter().find(|(file, _)| *file == wanted);
+                    found.map(|&(_, text)| text)
+                });
+                self.sidebar.results = Some(results);
+                self.sidebar.scroll[Panel::Results as usize] = 0.0;
+                (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Results);
+            }
+            Err(error) => self.say(error),
+        }
+    }
+
+    /// Opens the file of a hit and selects the match.
+    pub(super) fn open_hit(&mut self, index: usize) {
+        let results = self.sidebar.results.as_ref();
+        let Some(Row::Hit { path, range, .. }) = results.and_then(|r| r.rows.get(index)) else {
+            return;
+        };
+        let (path, range) = (path.clone(), range.clone());
+        if !self.open_file(path) {
+            return;
+        }
+        if self.mode == Mode::View {
+            let tab = self.tab_mut();
+            tab.view.show_source(range.start);
+        } else {
+            self.focus = Pane::Source;
+            self.select_match(range);
+        }
     }
 
     fn select_match(&mut self, found: Range<usize>) {

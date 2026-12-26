@@ -5,3 +5,5 @@
 - 2026-12-26 | tbd-app source mode: cursor and selection assume left-to-right text; in right-to-left lines the caret is misplaced | Workaround: none yet.
 - 2026-12-26 | tbd-app split mode: texts over 200 KB are formatted again as a whole 250 ms after the last key, which can stall input for large files (parsing alone is about 24 ms per MB) | Workaround: use source mode; incremental parsing would fix it.
 - 2026-12-26 | tbd-app find in the preview: matches are found in the shown text of one paragraph or table cell at a time, only the current one is highlighted and there is no count | Workaround: search in source or split mode.
+- 2026-12-26 | tbd-app find in folder: runs on the window thread and stops after 2 s, 5000 files or 1000 hits; files over 4 MB and `target`/`node_modules` are skipped ("+" behind the hit count marks a search that was cut off, but not skipped files) | Workaround: open a smaller folder.
+- 2026-12-26 | tbd-app source colors: line by line; indented code blocks and code spans over several lines are not recognized | Workaround: none needed for editing.

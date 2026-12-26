@@ -6,6 +6,8 @@ mod canvas;
 mod chrome;
 mod content;
 mod file;
+mod folder;
+mod highlight;
 mod links;
 mod sidebar;
 mod source_view;
@@ -41,7 +43,8 @@ Options:
   --size WxH             window or image size in pixels (default 1000x800)
   -h, --help             show this help
 
-Keys: F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+N new;
+Keys: F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+R open recent; Ctrl+N new;
+Ctrl+Shift+F find in all files of the folder;
 Ctrl+Shift+S save as; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
 in the find bar Alt+C case, Alt+W whole word, Alt+R regular expression, Ctrl+Enter
 replace all. Ctrl+E preview/source; Ctrl+P split view; Ctrl+B sidebar; Ctrl+S save; F5 reload;

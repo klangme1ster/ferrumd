@@ -7,7 +7,8 @@ use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping, SwashCach
 use tbd_editor::Editor;
 
 use crate::canvas::{Canvas, Rect};
-use crate::sidebar::Sidebar;
+use crate::folder::Row;
+use crate::sidebar::{Panel, Sidebar};
 use crate::tab::{Mode, Tab, identity};
 use crate::view::{Theme, color, paint_buffer};
 use crate::window::{Command, Input, Toggle};
@@ -49,6 +50,8 @@ pub enum Action {
     Outline,
     File(usize),
     Heading(usize),
+    Results,
+    Hit(usize),
 }
 
 /// The clickable areas of the last frame; later ones lie on top.
@@ -346,13 +349,13 @@ pub fn sidebar(
         height: area.height - header,
         ..area
     };
-    let outline = sidebar.outline;
-    let count = if outline {
-        sidebar.headings.len()
-    } else {
-        sidebar.entries.len()
+    let panel = sidebar.panel;
+    let count = match panel {
+        Panel::Files => sidebar.entries.len(),
+        Panel::Outline => sidebar.headings.len(),
+        Panel::Results => sidebar.results.as_ref().map_or(0, |r| r.rows.len()),
     };
-    let slot = usize::from(outline);
+    let slot = panel as usize;
     let limit = (count as f32 * row - list.height + row).max(0.0);
     sidebar.scroll[slot] = sidebar.scroll[slot].clamp(0.0, limit);
     let scroll = sidebar.scroll[slot].round();
@@ -376,47 +379,64 @@ pub fn sidebar(
             width: line.width,
             height: row + y.min(0.0),
         };
-        if outline {
-            let (level, text, _) = &sidebar.headings[index];
-            let indent = 10.0 * s + f32::from(level.saturating_sub(1)) * 14.0 * s;
-            pen.text(&mut pane, text, line, indent, theme.text, *level == 1);
-            hits.0.push((shown, Action::Heading(index)));
-        } else {
-            let entry = &sidebar.entries[index];
-            if !entry.folder && current.as_deref() == Some(entry.path.as_path()) {
-                pane.rect(0.0, y, line.width, row, theme.selection);
+        match panel {
+            Panel::Outline => {
+                let (level, text, _) = &sidebar.headings[index];
+                let indent = 10.0 * s + f32::from(level.saturating_sub(1)) * 14.0 * s;
+                pen.text(&mut pane, text, line, indent, theme.text, *level == 1);
+                hits.0.push((shown, Action::Heading(index)));
             }
-            let indent = 10.0 * s + entry.depth as f32 * 14.0 * s;
-            if entry.folder {
-                let arrow = if entry.open { "▾" } else { "▸" };
-                pen.text(&mut pane, arrow, line, indent, theme.muted, false);
+            Panel::Files => {
+                let entry = &sidebar.entries[index];
+                if !entry.folder && current.as_deref() == Some(entry.path.as_path()) {
+                    pane.rect(0.0, y, line.width, row, theme.selection);
+                }
+                let indent = 10.0 * s + entry.depth as f32 * 14.0 * s;
+                if entry.folder {
+                    let arrow = if entry.open { "▾" } else { "▸" };
+                    pen.text(&mut pane, arrow, line, indent, theme.muted, false);
+                }
+                let name = indent + 14.0 * s;
+                pen.text(&mut pane, &entry.name, line, name, theme.text, false);
+                hits.0.push((shown, Action::File(index)));
             }
-            let name = indent + 14.0 * s;
-            pen.text(&mut pane, &entry.name, line, name, theme.text, false);
-            hits.0.push((shown, Action::File(index)));
+            Panel::Results => match sidebar.results.as_ref().and_then(|r| r.rows.get(index)) {
+                Some(Row::File(name)) => {
+                    pen.text(&mut pane, name, line, 8.0 * s, theme.text, true);
+                }
+                Some(Row::Hit {
+                    line: number,
+                    preview,
+                    ..
+                }) => {
+                    let text = format!("{number}: {preview}");
+                    pen.text(&mut pane, &text, line, 18.0 * s, theme.muted, false);
+                    hits.0.push((shown, Action::Hit(index)));
+                }
+                None => {}
+            },
         }
     }
 
-    // The header lies over the list.
     let inset = (HAMBURGER_WIDTH * s).round();
     canvas.rect(area.x, area.y, area.width, header, theme.panel);
-    let half = ((area.width - inset) / 2.0).floor().max(0.0);
-    let tab = |x: f32| Rect {
-        x,
-        y: area.y,
-        width: half,
-        height: header,
-    };
-    pen.button(
-        canvas,
-        hits,
-        tab(area.x + inset),
-        "Files",
-        !outline,
-        Action::Files,
-    );
-    let second = tab(area.x + inset + half);
-    pen.button(canvas, hits, second, "Outline", outline, Action::Outline);
+    let mut lists = vec![
+        ("Files", Panel::Files, Action::Files),
+        ("Outline", Panel::Outline, Action::Outline),
+    ];
+    if sidebar.results.is_some() {
+        lists.push(("Results", Panel::Results, Action::Results));
+    }
+    let width = ((area.width - inset) / lists.len() as f32).floor().max(0.0);
+    for (number, (name, shows, action)) in lists.into_iter().enumerate() {
+        let tab = Rect {
+            x: area.x + inset + number as f32 * width,
+            y: area.y,
+            width,
+            height: header,
+        };
+        pen.button(canvas, hits, tab, name, panel == shows, action);
+    }
     canvas.rect(
         area.x + area.width - 1.0,
         area.y,

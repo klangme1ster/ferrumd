@@ -3,6 +3,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::folder::Results;
+
 /// More entries of one folder than this are not listed.
 const FOLDER_LIMIT: usize = 2000;
 const EXTENSIONS: [&str; 5] = ["md", "markdown", "mdown", "mkd", "txt"];
@@ -16,23 +18,33 @@ pub struct Entry {
     pub open: bool,
 }
 
+/// What the sidebar lists.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum Panel {
+    #[default]
+    Files,
+    Outline,
+    Results,
+}
+
 #[derive(Default)]
 pub struct Sidebar {
     pub visible: bool,
-    /// Shows headings instead of files.
-    pub outline: bool,
+    pub panel: Panel,
+    /// Hits of the last search through the folder.
+    pub results: Option<Results>,
     root: PathBuf,
     /// The visible part of the tree from top to bottom; folders are read when opened.
     pub entries: Vec<Entry>,
-    /// Scroll position in pixels, for each of the two lists.
-    pub scroll: [f32; 2],
+    /// Scroll position in pixels, for each list.
+    pub scroll: [f32; 3],
     /// Level, text and source position of the headings.
     pub headings: Vec<(u8, String, usize)>,
     /// Tab and text revision the headings were taken from.
     pub headings_of: Option<(u64, u64)>,
 }
 
-fn is_text(path: &Path) -> bool {
+pub fn is_text(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .is_some_and(|e| EXTENSIONS.iter().any(|known| e.eq_ignore_ascii_case(known)))

@@ -30,6 +30,8 @@ pub struct Theme {
     pub mark: u32,
     pub line: u32,
     pub selection: u32,
+    /// Code in the source.
+    pub code: u32,
 }
 
 pub const LIGHT: Theme = Theme {
@@ -41,6 +43,7 @@ pub const LIGHT: Theme = Theme {
     mark: 0x00ff_ec8b,
     line: 0x00d8_dbde,
     selection: 0x00b4_d5fe,
+    code: 0x008a_4b08,
 };
 
 pub const DARK: Theme = Theme {
@@ -52,6 +55,7 @@ pub const DARK: Theme = Theme {
     mark: 0x0066_5a1e,
     line: 0x0044_474c,
     selection: 0x0026_4f78,
+    code: 0x00d7_a65f,
 };
 
 pub(crate) fn color(value: u32) -> cosmic_text::Color {

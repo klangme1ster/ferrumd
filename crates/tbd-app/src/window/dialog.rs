@@ -9,7 +9,7 @@ use super::{App, Input};
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
 use crate::file::{self, SaveError};
-use crate::sidebar::{self, Entry};
+use crate::sidebar::{self, Entry, Panel};
 use crate::tab::identity;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -358,7 +358,7 @@ impl App {
             }
             Purpose::OpenFolder => {
                 self.sidebar.set_root(identity(&path));
-                (self.sidebar.visible, self.sidebar.outline) = (true, false);
+                (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Files);
             }
             Purpose::SaveAs => {
                 if let Err(message) = self.save_as(&path, dialog.overwrite.as_ref()) {

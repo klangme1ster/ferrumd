@@ -24,7 +24,7 @@ use crate::canvas::{Canvas, Rect};
 use crate::chrome::{self, Action, Hits, Labels, Pen};
 use crate::file::{self, Loaded, SaveError};
 use crate::links::{self, Target};
-use crate::sidebar::Sidebar;
+use crate::sidebar::{Panel, Sidebar};
 use crate::state::{self, State};
 use crate::tab::{Mode, Tab, identity};
 use crate::{Args, load};
@@ -100,6 +100,7 @@ pub enum Command {
     Replace,
     FindNext,
     FindPrevious,
+    FindInFolder,
     Preview,
     Split,
     Source,
@@ -491,7 +492,8 @@ impl App {
     /// Formats the text again where the formatted text or its headings are on screen.
     /// Long texts wait for a pause in typing.
     fn refresh_preview(&mut self) {
-        let shown = self.mode == Mode::Split || (self.sidebar.visible && self.sidebar.outline);
+        let shown = self.mode == Mode::Split
+            || (self.sidebar.visible && self.sidebar.panel == Panel::Outline);
         let tab = &mut self.tabs[self.active];
         if !shown || !tab.view_is_stale() {
             self.preview_due = None;
@@ -602,7 +604,7 @@ impl App {
         let (layout, scale) = (self.layout(), self.scale());
         let status = self.status_text();
         let theme = self.tab().view.theme();
-        if self.sidebar.visible && self.sidebar.outline {
+        if self.sidebar.visible && self.sidebar.panel == Panel::Outline {
             let tab = &self.tabs[self.active];
             let key = Some((tab.id, tab.view_revision));
             if self.sidebar.headings_of != key {
@@ -682,6 +684,7 @@ impl App {
                 layout.find,
                 current,
                 preview,
+                self.sidebar.results.as_ref().map(|r| r.summary()),
             );
         }
         // Menus and dialogs lie over everything else.
@@ -726,11 +729,11 @@ impl App {
         }];
         if self.sidebar.visible {
             checked.push(Command::Sidebar);
-            checked.push(if self.sidebar.outline {
-                Command::Outline
-            } else {
-                Command::Files
-            });
+            match self.sidebar.panel {
+                Panel::Files => checked.push(Command::Files),
+                Panel::Outline => checked.push(Command::Outline),
+                Panel::Results => {}
+            }
         }
         if self.dark {
             checked.push(Command::Theme);
@@ -1333,9 +1336,11 @@ impl App {
             Action::Show(mode) => self.set_mode(mode),
             Action::Tab(index) => self.activate(index),
             Action::Close(index) => self.exit |= self.close(index, previous),
-            Action::Files => self.sidebar.outline = false,
+            Action::Files => self.sidebar.panel = Panel::Files,
+            Action::Results => self.sidebar.panel = Panel::Results,
+            Action::Hit(index) => self.open_hit(index),
             Action::Outline => {
-                self.sidebar.outline = true;
+                self.sidebar.panel = Panel::Outline;
                 self.tab_mut().refresh_view();
             }
             Action::File(index) => {
@@ -1608,7 +1613,9 @@ impl App {
         } else if let Some(action) = self.hits.at(x, y) {
             match action {
                 Action::Field(..) => CursorIcon::Text,
-                Action::Nothing | Action::Files | Action::Outline => CursorIcon::Default,
+                Action::Nothing | Action::Files | Action::Outline | Action::Results => {
+                    CursorIcon::Default
+                }
                 _ => CursorIcon::Pointer,
             }
         } else if let Some(pane) = self.pane_at(x, y) {
@@ -1645,7 +1652,7 @@ impl App {
         let layout = self.layout();
         if layout.sidebar.is_some_and(|a| a.contains(x, y)) {
             // Clamped when drawn.
-            self.sidebar.scroll[usize::from(self.sidebar.outline)] += pixels;
+            self.sidebar.scroll[self.sidebar.panel as usize] += pixels;
         } else if let Some(pane) = self.pane_at(x, y) {
             self.scroll(pane, pixels);
         }
@@ -1683,13 +1690,14 @@ impl App {
             Command::Replace => self.open_find(true),
             Command::FindNext => self.find_step(true),
             Command::FindPrevious => self.find_step(false),
+            Command::FindInFolder => self.open_folder_find(),
             Command::Preview => self.set_mode(Mode::View),
             Command::Split => self.set_mode(Mode::Split),
             Command::Source => self.set_mode(Mode::Source),
             Command::Sidebar => self.sidebar.visible = !self.sidebar.visible,
-            Command::Files => (self.sidebar.visible, self.sidebar.outline) = (true, false),
+            Command::Files => (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Files),
             Command::Outline => {
-                (self.sidebar.visible, self.sidebar.outline) = (true, true);
+                (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Outline);
                 self.tab_mut().refresh_view();
             }
             Command::Theme => {
@@ -1755,6 +1763,7 @@ impl App {
             (_, "s") => Command::Save,
             (_, "q") => Command::Quit,
             (_, "w") => Command::CloseTab,
+            (_, "f") if shift => Command::FindInFolder,
             (_, "f") => Command::Find,
             (_, "h") => Command::Replace,
             (_, "e") => {
@@ -1943,6 +1952,7 @@ impl App {
             }
             Key::Named(NamedKey::Enter) if ctrl => self.replace_all(),
             Key::Named(NamedKey::Enter) if input == Input::Replace => self.replace_one(),
+            Key::Named(NamedKey::Enter) if self.finder.folder => self.search_folder(),
             Key::Named(NamedKey::Enter) => self.find_step(!shift),
             _ if alt && !ctrl && letter == "c" => self.toggle_option(Toggle::Case),
             _ if alt && !ctrl && letter == "w" => self.toggle_option(Toggle::Word),
@@ -2391,8 +2401,8 @@ mod tests {
             app.size = (width, height);
             for mode in [Mode::View, Mode::Split, Mode::Source] {
                 app.set_mode(mode);
-                for outline in [false, true] {
-                    app.sidebar.outline = outline;
+                for panel in [Panel::Files, Panel::Outline] {
+                    app.sidebar.panel = panel;
                     let mut pixels = vec![0; width as usize * height as usize];
                     let mut canvas = Canvas::new(&mut pixels, width as usize, height as usize);
                     app.render(&mut canvas);
@@ -2675,5 +2685,23 @@ mod tests {
         // And saving still asks.
         app.save(None);
         assert_eq!(read(&path), "three\n");
+    }
+
+    #[test]
+    fn hits_in_the_folder_open_their_file_at_the_match() {
+        let (mut app, path) = app("folderfind", b"nothing here\n");
+        fs::write(path.with_file_name("b.md"), "one\ntwo needle\n").expect("write");
+        app.sidebar
+            .set_root(identity(path.parent().expect("folder")));
+        press_keys(&mut app, false, &[]);
+        app.open_folder_find();
+        typed(&mut app, "needle");
+        named(&mut app, NamedKey::Enter);
+        draw(&mut app);
+        let results = app.sidebar.results.as_ref().expect("results");
+        assert_eq!((results.hits, app.sidebar.panel), (1, Panel::Results));
+        app.act(Action::Hit(1), None);
+        assert_eq!(app.tab().editor.selected(), "needle");
+        assert_eq!(app.tabs.len(), 2);
     }
 }
