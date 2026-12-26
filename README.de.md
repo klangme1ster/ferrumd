@@ -18,7 +18,8 @@ Rechner in Ruhe, wenn du nichts tust.
 
 ## Funktionen
 
-- **Drei Ansichten**: formatierte Vorschau, Markdown-Quelltext oder beides nebeneinander
+- **Schreiben im formatierten Text**: Markdown-Zeichen erscheinen nur dort, wo der Cursor steht
+- **Drei Ansichten**: formatierter Text, Markdown-Quelltext oder beides nebeneinander
 - **Tabs**, ein **Dateibaum** und eine **Gliederung** aus den Überschriften
 - **Suchen und Ersetzen** im Text und **Suche in allen Dateien** eines Ordners, auch mit
   regulären Ausdrücken
@@ -38,7 +39,7 @@ Front Matter.
 - **Mathematik, Diagramme und HTML-Blöcke** erscheinen als Quelltext.
 - Hoch- und Tiefgestelltes ist kleiner, aber nicht versetzt.
 - Codeblöcke haben keine Syntaxfarben.
-- Die Vorschau lässt sich nicht bearbeiten; geschrieben wird im Quelltext.
+- Die Sprache eines Codeblocks und die Spalten einer Tabelle lassen sich nur im Quelltext ändern.
 - Es gibt keinen Export nach HTML oder PDF und keine Rechtschreibprüfung.
 - In der Quelltextansicht steht der Cursor in Texten, die von rechts nach links laufen, an der
   falschen Stelle.
@@ -91,6 +92,30 @@ zwischen **Preview** (Vorschau), **Split** (geteilt) und **Source** (Quelltext) 
 
 ## Bedienung
 
+### Schreiben
+
+Klicke in den formatierten Text, um ihn zu bearbeiten; `Esc` führt zurück zum Lesen, wo die Tasten
+blättern. Die Zeichen um fetten Text, Links usw. erscheinen, sobald der Cursor sie erreicht, und
+lassen sich wie jeder andere Text ändern. Markdown wird beim Tippen erkannt:
+
+| Eingabe | Ergebnis |
+| --- | --- |
+| `# `, `## ` … | eine Überschrift |
+| `- `, `1. `, `- [ ] ` | eine Liste, nummerierte Liste, Aufgabenliste |
+| `> ` | ein Zitat |
+| drei Backticks | ein Codeblock |
+| <code>&#124; a &#124; b &#124;</code> und `Enter` | eine Tabelle |
+| `---` | eine Linie |
+
+- `Enter` beginnt einen neuen Absatz, Listeneintrag oder eine Tabellenzeile; auf einem leeren
+  Listeneintrag beendet es die Liste. `Umschalt+Enter` beginnt eine neue Zeile im selben Absatz.
+- `Rücktaste` am Anfang von Überschrift, Listeneintrag oder Zitat macht daraus einen gewöhnlichen
+  Absatz.
+- `Tab` und `Umschalt+Tab` rücken einen Listeneintrag ein oder aus oder springen zur nächsten oder
+  vorigen Tabellenzelle.
+- Ein Klick auf ein Kästchen hakt es ab, auch beim Lesen.
+- `Strg+C` kopiert die Auswahl beim Bearbeiten als Markdown, `Strg+Umschalt+C` als reinen Text.
+
 ### Dateien und Ordner
 
 *Open File* (Datei öffnen), *Open Folder* (Ordner öffnen) und *Save As* (Speichern unter) nutzen
@@ -106,7 +131,7 @@ beschädigt werden.
 
 ### Links
 
-Ein Klick in der Vorschau folgt einem Link. Links auf lokale Textdateien öffnen einen Tab, Links
+Ein Klick im formatierten Text folgt einem Link, beim Bearbeiten mit gedrückter `Strg`-Taste. Links auf lokale Textdateien öffnen einen Tab, Links
 auf eine Überschrift springen dorthin, Web- und Mailadressen öffnen sich im gewohnten Programm.
 Alles andere wird aus Sicherheitsgründen nicht geöffnet. `Alt+Links` führt zurück.
 
@@ -138,8 +163,7 @@ versteckte Dateien, Ordner namens `target` oder `node_modules` und Dateien über
 
 Die Datei, die du gerade siehst, wird einmal pro Sekunde geprüft.
 
-- **Ohne ungespeicherte Änderungen** wird der neue Inhalt geladen. `Strg+Z` im Quelltext holt den
-  alten zurück.
+- **Ohne ungespeicherte Änderungen** wird der neue Inhalt geladen. `Strg+Z` holt den alten zurück.
 - **Mit ungespeicherten Änderungen** wird nichts überschrieben. Ein Hinweis mit `⚠` bleibt stehen,
   bis du entscheidest: Zweimal `Strg+S` behält deine Fassung, zweimal `F5` lädt die andere.
 
@@ -163,15 +187,19 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 | `Strg+Tab` / `Strg+Umschalt+Tab` | nächster / voriger Tab, auch `Strg+Bild ab` / `Strg+Bild auf` |
 | `Strg+E` | zwischen Vorschau und Quelltext wechseln |
 | `Strg+P` | geteilte Ansicht ein und aus |
-| `Strg+B` | Seitenleiste |
+| `Strg+J` | Seitenleiste |
 | `Strg+D` | dunkles Design |
 | `Strg++` / `Strg+-` / `Strg+0` | größer / kleiner / Normalgröße |
 | `Strg+F` / `Strg+H` / `Strg+Umschalt+F` | suchen / ersetzen / im Ordner suchen |
 | `F3` / `Umschalt+F3` | nächster / voriger Treffer |
 | `Alt+Links` | zurück, nachdem du einem Link gefolgt bist (in der Vorschau) |
+| `Esc` | Bearbeiten des formatierten Texts beenden |
+| `Strg+B` / `Strg+I` / `` Strg+` `` | fett / kursiv / Code, an und aus |
 | `Strg+Z` / `Strg+Y` | rückgängig / wiederholen, auch `Strg+Umschalt+Z` |
 | `Strg+X` / `Strg+C` / `Strg+V` / `Strg+A` | ausschneiden / kopieren / einfügen / alles auswählen |
-| `Tab` / `Umschalt+Tab` | einrücken / ausrücken (im Quelltext) |
+| `Strg+Umschalt+C` | ohne Markdown-Zeichen kopieren |
+| `Tab` / `Umschalt+Tab` | einrücken / ausrücken |
+| `Umschalt+Enter` | neue Zeile im selben Absatz (im formatierten Text) |
 
 Die Breiten änderst du, indem du den Rand der Seitenleiste oder die Linie zwischen den beiden
 Ansichten ziehst.
@@ -198,8 +226,8 @@ selbst.
 | 1 MB | rund 80 ms | 40 MB | 0,6 ms |
 | 10 MB | rund 350 ms | 290 MB | 0,9 ms |
 
-Die großen Dateien bestehen überwiegend aus kurzen Listeneinträgen, einem ungünstigen Fall. In der
-geteilten Ansicht folgt die Vorschau bei Texten über 200 KB erst kurz nach dem Tippen.
+Die großen Dateien bestehen überwiegend aus kurzen Listeneinträgen, einem ungünstigen Fall. Die
+Tastendrücke gelten für den Quelltext; im formatierten Text dauern sie 0,5 ms, 2 ms und 21 ms.
 
 ## Entwicklung
 

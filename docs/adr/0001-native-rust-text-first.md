@@ -32,6 +32,12 @@ MarkText's JavaScript around a Rust core; it expected 130-200 MB of memory.
 7. **Menus and the file dialog are drawn by us** (added 2026-12-26). Rejected: `rfd` and `muda`
    for native dialogs and menus, which need GTK or a desktop portal client on Linux.
 
+8. **The formatted view edits the source directly** (added 2026-12-26). Every shown character
+   knows its bytes in the source, a key becomes a replacement there, and only the blocks around
+   it are parsed again. Markers are shown at the cursor, so it never stands beside hidden text.
+   Rejected: MarkText's way of editing a block tree and writing Markdown from it (see 2.);
+   editing only in the source.
+
 ## Consequences
 - Saving cannot change text the user did not edit.
 - Everything a WebView provides for free (selection, clipboard, accessibility, HTML rendering)

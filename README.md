@@ -15,7 +15,8 @@ a fraction of a second, needs little memory and is idle when you are.
 
 ## Features
 
-- **Three views**: formatted preview, Markdown source, or both side by side
+- **Write in the formatted text**: Markdown markers appear only where the cursor is
+- **Three views**: formatted text, Markdown source, or both side by side
 - **Tabs**, a **file tree** and an **outline** of the headings
 - **Find and replace** in the text and **find in all files** of a folder, also with regular
   expressions
@@ -34,7 +35,7 @@ as well as footnotes, alerts such as `> [!TIP]`, `==highlights==` and front matt
 - **Math, diagrams and HTML blocks** appear as source text.
 - Superscript and subscript are smaller, but not raised or lowered.
 - Code blocks have no syntax colors.
-- The preview cannot be edited; writing happens in the source.
+- The language of a code block and the columns of a table can only be changed in the source.
 - There is no export to HTML or PDF, and no spell checker.
 - In the source view the cursor is misplaced in right-to-left text.
 
@@ -86,6 +87,28 @@ between **Preview**, **Split** and **Source** is in the top right corner.
 
 ## Using it
 
+### Writing
+
+Click into the formatted text to edit it; `Esc` returns to reading, where the keys scroll. The
+markers of bold text, links and so on appear when the cursor reaches them and can be edited like
+any other text. Markdown is recognized while you type:
+
+| Type | To get |
+| --- | --- |
+| `# `, `## ` … | a heading |
+| `- `, `1. `, `- [ ] ` | a list, a numbered list, a task list |
+| `> ` | a quote |
+| three backticks | a code block |
+| <code>&#124; a &#124; b &#124;</code> and `Enter` | a table |
+| `---` | a line |
+
+- `Enter` starts a new paragraph, list entry or table row; on an empty list entry it ends the
+  list. `Shift+Enter` starts a new line in the same paragraph.
+- `Backspace` at the start of a heading, list entry or quote makes it an ordinary paragraph.
+- `Tab` and `Shift+Tab` move a list entry in or out, or go to the next or previous table cell.
+- A click on a checkbox checks it, also while reading.
+- `Ctrl+C` copies the selection as Markdown while editing, `Ctrl+Shift+C` as plain text.
+
 ### Files and folders
 
 *Open File*, *Open Folder* and *Save As* share one dialog: type a path or choose from the list.
@@ -99,7 +122,7 @@ Files that are not valid UTF-8 can be read but not changed, so that they are not
 
 ### Links
 
-A click in the preview follows a link. Links to local text files open in a tab, links to a
+A click in the formatted text follows a link, while editing with `Ctrl`. Links to local text files open in a tab, links to a
 heading scroll there, and web and mail addresses open in your usual program. Anything else is
 not opened, for safety. `Alt+Left` goes back.
 
@@ -130,8 +153,7 @@ or 1000 matches (a `+` behind the count tells you) and leaves out hidden files, 
 
 The file you are looking at is checked once a second.
 
-- **Without unsaved changes** the new content is loaded. `Ctrl+Z` in the source brings
-  the old one back.
+- **Without unsaved changes** the new content is loaded. `Ctrl+Z` brings the old one back.
 - **With unsaved changes** nothing is overwritten. A `⚠` notice stays until you decide:
   `Ctrl+S` twice keeps your version, `F5` twice loads the other one.
 
@@ -155,15 +177,19 @@ crashes, they are opened again the next time you start it.
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | next / previous tab, also `Ctrl+Page Down` / `Ctrl+Page Up` |
 | `Ctrl+E` | switch between preview and source |
 | `Ctrl+P` | split view on and off |
-| `Ctrl+B` | sidebar |
+| `Ctrl+J` | sidebar |
 | `Ctrl+D` | dark theme |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | zoom in / out / reset |
 | `Ctrl+F` / `Ctrl+H` / `Ctrl+Shift+F` | find / replace / find in folder |
 | `F3` / `Shift+F3` | next / previous match |
 | `Alt+Left` | back, after following a link (in the preview) |
+| `Esc` | stop editing the formatted text |
+| `Ctrl+B` / `Ctrl+I` / `` Ctrl+` `` | bold / italic / code, on and off |
 | `Ctrl+Z` / `Ctrl+Y` | undo / redo, also `Ctrl+Shift+Z` |
 | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` / `Ctrl+A` | cut / copy / paste / select all |
-| `Tab` / `Shift+Tab` | indent / unindent (in the source) |
+| `Ctrl+Shift+C` | copy without Markdown markers |
+| `Tab` / `Shift+Tab` | indent / unindent |
+| `Shift+Enter` | new line in the same paragraph (in the formatted text) |
 
 Drag the edge of the sidebar or the line between the two views to resize them.
 
@@ -188,8 +214,8 @@ Measured with the release build on the developer's Linux computer; use `--timing
 | 1 MB | about 80 ms | 40 MB | 0.6 ms |
 | 10 MB | about 350 ms | 290 MB | 0.9 ms |
 
-The large files consist mostly of short list items, which is an unfavorable case. In split view,
-the preview of a text over 200 KB follows shortly after you stop typing.
+The large files consist mostly of short list items, which is an unfavorable case. The keystrokes
+are for the source; in the formatted text they take 0.5 ms, 2 ms and 21 ms.
 
 ## Development
 
