@@ -1883,6 +1883,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tbd-editor"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+]
+
+[[package]]
 name = "tbd-inline"
 version = "0.1.0"
 dependencies = [

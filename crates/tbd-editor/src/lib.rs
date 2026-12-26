@@ -1,0 +1,434 @@
+//! Editing a Markdown source: the text, the cursor, and undo. No user interface.
+//!
+//! The text is kept byte for byte as it was loaded; only what the user changes is changed.
+
+mod markdown;
+mod text;
+
+use std::ops::Range;
+use std::time::{Duration, Instant};
+
+/// Typing within this pause is undone in one step.
+const COALESCE: Duration = Duration::from_millis(1000);
+const UNDO_LIMIT: usize = 1000;
+
+/// Which lines an edit replaced, so that a view can keep its layout of the others.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LineChange {
+    pub first: usize,
+    pub removed: usize,
+    pub inserted: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Typing,
+    Backspace,
+    Other,
+}
+
+#[derive(Debug, Clone)]
+struct Edit {
+    at: usize,
+    removed: String,
+    inserted: String,
+    /// Anchor and cursor before and after.
+    before: (usize, usize),
+    after: (usize, usize),
+    kind: Kind,
+    time: Instant,
+    /// Identifies the text that results from this edit.
+    id: u64,
+}
+
+pub struct Editor {
+    text: String,
+    lines: Vec<usize>,
+    anchor: usize,
+    cursor: usize,
+    undo: Vec<Edit>,
+    redo: Vec<Edit>,
+    last_id: u64,
+    saved_id: u64,
+    changes: Vec<LineChange>,
+    revision: u64,
+    newline: &'static str,
+}
+
+impl Editor {
+    pub fn new(content: String) -> Self {
+        let mut lines = vec![0];
+        text::line_starts(&content, 0, content.len(), &mut lines);
+        // New lines follow what the file mostly uses.
+        let crlf = content.matches("\r\n").count();
+        let lf = content.matches('\n').count() - crlf;
+        Editor {
+            newline: if crlf > lf { "\r\n" } else { "\n" },
+            text: content,
+            lines,
+            anchor: 0,
+            cursor: 0,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            last_id: 0,
+            saved_id: 0,
+            changes: Vec::new(),
+            revision: 0,
+        }
+    }
+
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    pub fn newline(&self) -> &'static str {
+        self.newline
+    }
+
+    pub fn cursor(&self) -> usize {
+        self.cursor
+    }
+
+    /// The selected bytes; empty if there is no selection.
+    pub fn selection(&self) -> Range<usize> {
+        self.anchor.min(self.cursor)..self.anchor.max(self.cursor)
+    }
+
+    pub fn selected(&self) -> &str {
+        &self.text[self.selection()]
+    }
+
+    pub fn line_count(&self) -> usize {
+        self.lines.len()
+    }
+
+    pub fn line_of(&self, at: usize) -> usize {
+        self.lines.partition_point(|&start| start <= at) - 1
+    }
+
+    /// The bytes of a line without its line break.
+    pub fn line_range(&self, line: usize) -> Range<usize> {
+        let start = self.lines[line];
+        let end = self.lines.get(line + 1).copied().unwrap_or(self.text.len());
+        let content = self.text[start..end].trim_end_matches(['\n', '\r']).len();
+        start..start + content
+    }
+
+    pub fn line(&self, line: usize) -> &str {
+        &self.text[self.line_range(line)]
+    }
+
+    /// Line changes since the last call, oldest first.
+    pub fn take_changes(&mut self) -> Vec<LineChange> {
+        std::mem::take(&mut self.changes)
+    }
+
+    /// Grows with every change of the text.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    fn state_id(&self) -> u64 {
+        self.undo.last().map_or(0, |e| e.id)
+    }
+
+    pub fn is_modified(&self) -> bool {
+        self.state_id() != self.saved_id
+    }
+
+    pub fn mark_saved(&mut self) {
+        self.saved_id = self.state_id();
+        // Later typing must not merge into the saved step.
+        if let Some(edit) = self.undo.last_mut() {
+            edit.kind = Kind::Other;
+        }
+    }
+
+    /// Moves the cursor to `to`, keeping the other end of the selection if `extend`.
+    pub fn set_cursor(&mut self, to: usize, extend: bool) {
+        let to = self.snap(to);
+        self.cursor = to;
+        if !extend {
+            self.anchor = to;
+        }
+        if let Some(edit) = self.undo.last_mut() {
+            edit.kind = Kind::Other;
+        }
+    }
+
+    /// The nearest position at or before `to` where the cursor may be.
+    fn snap(&self, to: usize) -> usize {
+        let mut to = to.min(self.text.len());
+        while !self.text.is_char_boundary(to) {
+            to -= 1;
+        }
+        // Never between the two bytes of a Windows line break.
+        if to > 0 && self.text[..to].ends_with('\r') && self.text[to..].starts_with('\n') {
+            to -= 1;
+        }
+        to
+    }
+
+    /// An edit can join a `\r` and a `\n` into one break around the cursor.
+    fn place(&mut self, (anchor, cursor): (usize, usize)) {
+        (self.anchor, self.cursor) = (self.snap(anchor), self.snap(cursor));
+    }
+
+    pub fn left(&mut self, extend: bool) {
+        let selection = self.selection();
+        let to = if !extend && !selection.is_empty() {
+            selection.start
+        } else {
+            text::previous_boundary(&self.text, self.cursor)
+        };
+        self.set_cursor(to, extend);
+    }
+
+    pub fn right(&mut self, extend: bool) {
+        let selection = self.selection();
+        let to = if !extend && !selection.is_empty() {
+            selection.end
+        } else {
+            text::next_boundary(&self.text, self.cursor)
+        };
+        self.set_cursor(to, extend);
+    }
+
+    pub fn word_left(&mut self, extend: bool) {
+        self.set_cursor(text::previous_word(&self.text, self.cursor), extend);
+    }
+
+    pub fn word_right(&mut self, extend: bool) {
+        self.set_cursor(text::next_word(&self.text, self.cursor), extend);
+    }
+
+    pub fn select_word(&mut self, at: usize) {
+        let word = text::word_at(&self.text, at.min(self.text.len()));
+        (self.anchor, self.cursor) = (word.start, word.end);
+    }
+
+    pub fn select_all(&mut self) {
+        (self.anchor, self.cursor) = (0, self.text.len());
+    }
+
+    /// The only place that changes the text.
+    fn splice(&mut self, at: usize, remove: usize, insert: &str) {
+        // Rescan from the line before (a `\r` there may join a new `\n`) to the line after.
+        let first = self.line_of(at).saturating_sub(1);
+        let last = (self.line_of(at + remove) + 1).min(self.lines.len() - 1);
+        let old_end = self.lines.get(last + 1).copied();
+        self.text.replace_range(at..at + remove, insert);
+        self.revision += 1;
+
+        let shift = |offset: usize| offset - remove + insert.len();
+        let start = self.lines[first];
+        let end = old_end.map_or(self.text.len(), shift);
+        let mut fresh = vec![start];
+        text::line_starts(&self.text, start, end, &mut fresh);
+        // A break at the very end of the region starts the first untouched line.
+        if old_end.is_some() && fresh.last() == Some(&end) {
+            fresh.pop();
+        }
+        let tail: Vec<usize> = self.lines.drain(first..).skip(last + 1 - first).collect();
+        self.changes.push(LineChange {
+            first,
+            removed: last + 1 - first,
+            inserted: fresh.len(),
+        });
+        self.lines.append(&mut fresh);
+        self.lines.extend(tail.into_iter().map(shift));
+    }
+
+    fn apply(&mut self, range: Range<usize>, insert: &str, cursor: usize, kind: Kind) {
+        let before = (self.anchor, self.cursor);
+        let removed = self.text[range.clone()].to_owned();
+        if removed == insert {
+            (self.anchor, self.cursor) = (cursor, cursor);
+            return;
+        }
+        self.splice(range.start, removed.len(), insert);
+        self.place((cursor, cursor));
+        self.redo.clear();
+        self.last_id += 1;
+        let now = Instant::now();
+
+        if let Some(last) = self.undo.last_mut()
+            && last.kind == kind
+            && now.duration_since(last.time) < COALESCE
+        {
+            let typed = kind == Kind::Typing
+                && removed.is_empty()
+                && range.start == last.at + last.inserted.len()
+                // A new word starts a new step.
+                && !(last.inserted.ends_with(' ') && insert != " ");
+            let erased = kind == Kind::Backspace
+                && insert.is_empty()
+                && range.end == last.at
+                && last.inserted.is_empty();
+            if typed {
+                last.inserted.push_str(insert);
+            } else if erased {
+                last.removed.insert_str(0, &removed);
+                last.at = range.start;
+            }
+            if typed || erased {
+                (last.after, last.time, last.id) = ((cursor, cursor), now, self.last_id);
+                return;
+            }
+        }
+        self.undo.push(Edit {
+            at: range.start,
+            removed,
+            inserted: insert.to_owned(),
+            before,
+            after: (cursor, cursor),
+            kind,
+            time: now,
+            id: self.last_id,
+        });
+        if self.undo.len() > UNDO_LIMIT {
+            self.undo.remove(0);
+        }
+    }
+
+    fn replace_selection(&mut self, insert: &str, kind: Kind) {
+        let range = self.selection();
+        let cursor = range.start + insert.len();
+        self.apply(range, insert, cursor, kind);
+    }
+
+    /// Text from the keyboard or an input method.
+    pub fn type_text(&mut self, input: &str) {
+        let kind = if self.selection().is_empty() {
+            Kind::Typing
+        } else {
+            Kind::Other
+        };
+        self.replace_selection(input, kind);
+    }
+
+    /// Inserts pasted text, with the line breaks of this file.
+    pub fn paste(&mut self, input: &str) {
+        let unified = input.replace("\r\n", "\n").replace('\r', "\n");
+        self.replace_selection(&unified.replace('\n', self.newline), Kind::Other);
+    }
+
+    pub fn delete_selection(&mut self) {
+        if !self.selection().is_empty() {
+            self.replace_selection("", Kind::Other);
+        }
+    }
+
+    pub fn backspace(&mut self, word: bool) {
+        if !self.selection().is_empty() {
+            return self.delete_selection();
+        }
+        let start = if word {
+            text::previous_word(&self.text, self.cursor)
+        } else {
+            text::previous_boundary(&self.text, self.cursor)
+        };
+        let kind = if word { Kind::Other } else { Kind::Backspace };
+        self.apply(start..self.cursor, "", start, kind);
+    }
+
+    pub fn delete(&mut self, word: bool) {
+        if !self.selection().is_empty() {
+            return self.delete_selection();
+        }
+        let end = if word {
+            text::next_word(&self.text, self.cursor)
+        } else {
+            text::next_boundary(&self.text, self.cursor)
+        };
+        self.apply(self.cursor..end, "", self.cursor, Kind::Other);
+    }
+
+    /// Enter: continues lists and quotes and keeps the indentation.
+    pub fn enter(&mut self) {
+        self.delete_selection();
+        let line = self.line_of(self.cursor);
+        let range = self.line_range(line);
+        let before = &self.text[range.start..self.cursor];
+        match markdown::continuation(before, &self.text[self.cursor..range.end]) {
+            markdown::Continuation::Prefix(prefix) => {
+                let insert = format!("{}{prefix}", self.newline);
+                self.replace_selection(&insert, Kind::Other);
+            }
+            // Enter on an empty item ends the list.
+            markdown::Continuation::End => {
+                self.apply(range.start..self.cursor, "", range.start, Kind::Other);
+            }
+        }
+    }
+
+    /// Tab and Shift+Tab: indents the selected lines, or inserts spaces at the cursor.
+    pub fn indent(&mut self, outdent: bool) {
+        let selection = self.selection();
+        let first = self.line_of(selection.start);
+        let mut last = self.line_of(selection.end);
+        if last > first && selection.end == self.lines[last] {
+            last -= 1;
+        }
+        if !outdent && first == last {
+            let column = self.text[self.lines[first]..selection.start]
+                .chars()
+                .count();
+            let spaces = 4 - column % 4;
+            return self.replace_selection(&"    "[..spaces], Kind::Other);
+        }
+        let region = self.lines[first]..self.line_range(last).end;
+        let mut out = String::new();
+        for (index, line) in (first..=last).enumerate() {
+            if index > 0 {
+                // Keep each line's own break.
+                out.push_str(&self.text[self.line_range(line - 1).end..self.lines[line]]);
+            }
+            let content = self.line(line);
+            if outdent {
+                let spaces = content.bytes().take(4).take_while(|&b| b == b' ').count();
+                let cut = if content.starts_with('\t') { 1 } else { spaces };
+                out.push_str(&content[cut..]);
+            } else if !content.is_empty() {
+                out.push_str("    ");
+                out.push_str(content);
+            }
+        }
+        if out == self.text[region.clone()] {
+            return;
+        }
+        let single = selection.is_empty();
+        let removed = region.len().saturating_sub(out.len());
+        let end = region.start + out.len();
+        let cursor = if single {
+            self.cursor.saturating_sub(removed).max(region.start)
+        } else {
+            end
+        };
+        let start = region.start;
+        self.apply(region, &out, cursor, Kind::Other);
+        if !single {
+            self.anchor = start;
+            if let Some(edit) = self.undo.last_mut() {
+                edit.after = (start, end);
+            }
+        }
+    }
+
+    pub fn undo(&mut self) {
+        if let Some(mut edit) = self.undo.pop() {
+            self.splice(edit.at, edit.inserted.len(), &edit.removed.clone());
+            self.place(edit.before);
+            edit.kind = Kind::Other;
+            self.redo.push(edit);
+        }
+    }
+
+    pub fn redo(&mut self) {
+        if let Some(edit) = self.redo.pop() {
+            self.splice(edit.at, edit.removed.len(), &edit.inserted.clone());
+            self.place(edit.after);
+            self.undo.push(edit);
+        }
+    }
+}
