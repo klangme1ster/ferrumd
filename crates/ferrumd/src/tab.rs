@@ -109,6 +109,7 @@ impl Tab {
 
     /// Names the file the text belongs to. Call it again once a new file exists.
     pub fn set_file(&mut self, file: PathBuf) {
+        self.view.set_folder(file.parent());
         self.place = Some(identity(&file));
         self.file = Some(file);
     }

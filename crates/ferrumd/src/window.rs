@@ -36,6 +36,7 @@ use crate::chrome::{self, Action, Hits, Labels, Pen};
 use crate::compose::Format;
 use crate::file::{self, Loaded, SaveError};
 use crate::icon;
+use crate::images;
 use crate::links::{self, Target};
 use crate::recovery::Recovery;
 use crate::sidebar::{Panel, Sidebar};
@@ -253,6 +254,10 @@ pub fn run(
 ) -> Result<(), Box<dyn Error>> {
     let events = EventLoop::new()?;
     events.set_control_flow(ControlFlow::Wait);
+    let proxy = events.create_proxy();
+    images::on_ready(move || {
+        let _ = proxy.send_event(());
+    });
     let fonts = fonts.join().map_err(|_| "loading the fonts failed")?;
     let mut app = App::new(started, args, loaded, fonts);
     // Measurements must not depend on, or change, what the user did before.
@@ -2326,6 +2331,11 @@ impl App {
 }
 
 impl ApplicationHandler for App {
+    /// An image is ready.
+    fn user_event(&mut self, _: &ActiveEventLoop, (): ()) {
+        self.redraw_later();
+    }
+
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.screen.is_some() {
             return;

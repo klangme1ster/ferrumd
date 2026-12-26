@@ -1,7 +1,9 @@
 //! Virtualized layout and painting: only items near the viewport are shaped.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ops::Range;
+use std::path::Path;
 use std::rc::Rc;
 
 use cosmic_text::{
@@ -13,6 +15,7 @@ use ferrumd_syntax::Align;
 
 use crate::canvas::Canvas;
 use crate::content::{Document, Item, ItemKind, Role, Span, Style, Text};
+use crate::images::Images;
 use crate::scroll::{self, MARGIN, Spot, offset_at, spot};
 use crate::theme::{LIGHT, Theme};
 
@@ -20,6 +23,10 @@ use crate::theme::{LIGHT, Theme};
 const COLUMN_WIDTH: f32 = 820.0;
 /// Font size of ordinary text in logical pixels.
 const BODY_SIZE: f32 = 16.0;
+/// Space above and below an image together, in logical pixels.
+const IMAGE_SPACE: f32 = 8.0;
+/// Font size of text that an image stands for.
+const HIDDEN_SIZE: f32 = 0.01;
 /// Shaped items kept on each side of the viewport.
 const CACHE_MARGIN: usize = 100;
 
@@ -67,6 +74,22 @@ struct Part {
     y: f32,
     /// Targets of the links; glyph metadata refers to them.
     links: Vec<Rc<str>>,
+    /// Images; glyph metadata refers to them as well.
+    pictures: Vec<Picture>,
+}
+
+/// An image in a text, where the text has a glyph as wide and a line at least as high.
+struct Picture {
+    address: Rc<str>,
+    /// In pixels, as it is shown.
+    width: usize,
+    height: usize,
+}
+
+/// The number of the link and the picture of a glyph.
+fn references(metadata: usize) -> (Option<usize>, Option<usize>) {
+    let number = |shift: u32| (metadata >> shift & 0xff_ffff).checked_sub(1);
+    (number(16), number(40))
 }
 
 impl Part {
@@ -82,6 +105,14 @@ impl Part {
                 this
             })
             .collect()
+    }
+
+    /// How far the text of the first line is below the top, because an image makes it higher.
+    fn lead(&self) -> f32 {
+        let first = self.buffer.layout_runs().next();
+        first.map_or(0.0, |run| {
+            (run.line_height - self.buffer.metrics().line_height) / 2.0
+        })
     }
 
     /// Bytes of text in the part.
@@ -133,6 +164,7 @@ pub struct View {
     top: usize,
     offset: f32,
     theme: &'static Theme,
+    images: RefCell<Images>,
 }
 
 impl View {
@@ -154,6 +186,7 @@ impl View {
             top: 0,
             offset: 0.0,
             theme: &LIGHT,
+            images: RefCell::default(),
         }
     }
 
@@ -167,9 +200,19 @@ impl View {
         let top = self.top.min(document.items.len().saturating_sub(1));
         let (width, height, scale, theme, offset) =
             (self.width, self.height, self.scale, self.theme, self.offset);
+        let images = self.images.take();
         *self = View::new(document);
+        self.images = images.into();
+        // The images may have changed together with the text.
+        self.images.get_mut().forget();
         (self.theme, self.top, self.offset) = (theme, top, offset);
         self.resize(width, height, scale);
+    }
+
+    /// Sets the folder that addresses of images are relative to.
+    pub fn set_folder(&mut self, folder: Option<&Path>) {
+        self.images.get_mut().set_folder(folder);
+        self.cache.clear();
     }
 
     /// The document as it is shown.
@@ -322,10 +365,12 @@ impl View {
         let line = starts.partition_point(|&s| s <= offset).saturating_sub(1);
         let found = spot(&part.buffer, line, offset - starts.get(line).unwrap_or(&0));
         let (left, top) = self.part_origin(at.item, 0.0, part);
+        // Beside an image the line is higher than its text, which is in the middle.
+        let height = found.height.min(part.buffer.metrics().line_height);
         let place = Spot {
             x: left - self.column().0 + found.x,
-            y: top + found.y,
-            height: found.height,
+            y: top + found.y + (found.height - height) / 2.0,
+            height,
         };
         Some((at, place))
     }
@@ -461,6 +506,7 @@ impl View {
         let (index, top) = self.item_at(fonts, y)?;
         let part = self.cache[&index].parts.first()?;
         let (left, above) = self.part_origin(index, top, part);
+        let above = above + part.lead();
         let line = part.buffer.metrics().line_height;
         let near = x >= left - 28.0 * self.scale && x < left && y >= above && y < above + line;
         near.then(|| self.document.checkbox(index)).flatten()
@@ -511,7 +557,7 @@ impl View {
         }
     }
 
-    /// Shapes a text. Also returns the link targets its glyphs refer to.
+    /// Shapes a text. Also returns the link targets and pictures its glyphs refer to.
     fn buffer(
         &self,
         fonts: &mut FontSystem,
@@ -519,7 +565,7 @@ impl View {
         role: Role,
         width: f32,
         align: Option<cosmic_text::Align>,
-    ) -> (Buffer, Vec<Rc<str>>) {
+    ) -> (Buffer, Vec<Rc<str>>, Vec<Picture>) {
         let theme = self.theme();
         let base = metrics(role, self.scale);
         let attrs = |style: Style, link: usize| {
@@ -557,9 +603,10 @@ impl View {
         // real span uses forces every span to be recorded. See docs/known-issues.md.
         let unused = attrs(Style::default(), 0).stretch(Stretch::UltraCondensed);
         let mut links: Vec<Rc<str>> = Vec::new();
+        let mut pictures = Vec::new();
         let rich: Vec<(&str, Attrs)> = spans
             .iter()
-            .map(|span| {
+            .flat_map(|span| {
                 // Link 0 means none.
                 let link = span.link.as_ref().map_or(0, |target| {
                     if links.last() != Some(target) {
@@ -567,12 +614,46 @@ impl View {
                     }
                     links.len()
                 });
-                (span.text.as_str(), attrs(span.style, link))
+                let text = span.text.as_str();
+                let attrs = attrs(span.style, link);
+                let Some(picture) = self.picture(span, width) else {
+                    return [(text, attrs), ("", unused.clone())];
+                };
+                // The text that stands for the image keeps its place, but is too small to see.
+                // Its first character is as wide as the image, and its line as high.
+                let line = picture.height as f32 + IMAGE_SPACE * self.scale;
+                let first = text.chars().next().map_or(0, char::len_utf8);
+                let wide = picture.width as f32 / HIDDEN_SIZE;
+                pictures.push(picture);
+                let style = usize::from(Style::HIDDEN.0) | link << 16;
+                let rest = attrs
+                    .metrics(Metrics::new(HIDDEN_SIZE, line))
+                    .metadata(style);
+                let hidden = rest.clone().metadata(style | pictures.len() << 40);
+                [
+                    (&text[..first], hidden.letter_spacing(wide)),
+                    (&text[first..], rest),
+                ]
             })
+            .filter(|(text, _)| !text.is_empty())
             .collect();
         buffer.set_rich_text(rich, &unused, Shaping::Advanced, align);
         buffer.shape_until_scroll(fonts, false);
-        (buffer, links)
+        (buffer, links, pictures)
+    }
+
+    /// The image a span stands for, no wider than the text, if it can be shown.
+    fn picture(&self, span: &Span, limit: f32) -> Option<Picture> {
+        let address = span.image.as_ref()?;
+        let (width, height) = self.images.borrow_mut().size(address)?;
+        let (width, height) = (width as f32 * self.scale, height as f32 * self.scale);
+        // Some room is left for the hidden text behind the image.
+        let shrink = ((limit - 2.0) / width).min(1.0);
+        Some(Picture {
+            address: address.clone(),
+            width: (width * shrink).round().max(1.0) as usize,
+            height: (height * shrink).round().max(1.0) as usize,
+        })
     }
 
     /// Makes sure an item is in the cache, and its height exact.
@@ -609,7 +690,7 @@ impl View {
                     0.0
                 };
                 let spans = spans(0, text);
-                let (buffer, links) =
+                let (buffer, links, pictures) =
                     self.buffer(fonts, &spans, *role, width - 2.0 * padding, None);
                 let (above, below) = code_padding(*role, s);
                 let height = text_height(&buffer) + above + below;
@@ -618,6 +699,7 @@ impl View {
                     x: padding,
                     y: above,
                     links,
+                    pictures,
                 };
                 (vec![part], height)
             }
@@ -640,13 +722,15 @@ impl View {
                     };
                     let inner = (column - 16.0 * s).max(10.0);
                     let spans = spans(parts.len(), cell);
-                    let (buffer, links) = self.buffer(fonts, &spans, Role::Body, inner, align);
+                    let (buffer, links, pictures) =
+                        self.buffer(fonts, &spans, Role::Body, inner, align);
                     height = height.max(text_height(&buffer));
                     parts.push(Part {
                         buffer,
                         x: x + 8.0 * s,
                         y: 4.0 * s,
                         links,
+                        pictures,
                     });
                     x += column;
                 }
@@ -731,6 +815,7 @@ impl View {
 
     /// Frees the shaped text, for a document that is not shown.
     pub fn release(&mut self) {
+        self.images.get_mut().release();
         self.cache.clear();
     }
 
@@ -877,15 +962,36 @@ impl View {
         placed
     }
 
+    /// See `place`. Also takes over finished images and asks for those that are missing.
+    fn place_images(&mut self, fonts: &mut FontSystem) -> Vec<(usize, f32)> {
+        if self.images.get_mut().collect() {
+            self.cache.clear();
+        }
+        let placed = self.place(fonts);
+        for (index, _) in &placed {
+            for picture in self.cache[index].parts.iter().flat_map(|p| &p.pictures) {
+                let images = self.images.get_mut();
+                images.prepare(&picture.address, picture.width, picture.height);
+            }
+        }
+        // Without a window they are ready at once.
+        if self.images.get_mut().collect() {
+            self.cache.clear();
+            return self.place(fonts);
+        }
+        placed
+    }
+
     /// Paints the visible items and drops shaped text that is far away.
     pub fn draw(&mut self, fonts: &mut FontSystem, swash: &mut SwashCache, canvas: &mut Canvas) {
         let theme = self.theme();
         canvas.clear(theme.background);
-        let placed = self.place(fonts);
+        let placed = self.place_images(fonts);
         let (left, column) = self.column();
         let selected = self.ordered_selection();
         let caret = self.caret(fonts);
         let cursor = self.writing.and_then(|w| self.document.locate(w.cursor));
+        let images = self.images.borrow();
         for &(index, y) in &placed {
             let painter = Painter {
                 theme,
@@ -896,9 +1002,12 @@ impl View {
                 scale: self.scale,
                 selected: selected.map(|range| (index, range)),
                 active: cursor == Some(index),
+                images: &images,
             };
             painter.paint(canvas, fonts, swash);
         }
+        drop(images);
+        self.images.get_mut().tidy();
         if let Some((x, y, height)) = caret {
             let s = self.scale;
             let bar = (2.0 * s).round().max(1.0);
@@ -991,8 +1100,8 @@ impl View {
                     .iter()
                     .find(|g| x >= left + g.x && x < left + g.x + g.w);
                 if let Some(glyph) = glyph {
-                    return (glyph.metadata >> 16)
-                        .checked_sub(1)
+                    return references(glyph.metadata)
+                        .0
                         .and_then(|i| part.links.get(i).cloned());
                 }
             }
@@ -1163,6 +1272,7 @@ struct Painter<'a> {
     selected: Option<(usize, (Position, Position))>,
     /// The cursor is in this item.
     active: bool,
+    images: &'a Images,
 }
 
 impl Painter<'_> {
@@ -1232,6 +1342,7 @@ impl Painter<'_> {
                     paint_selection(canvas, theme, part, origin, from..to);
                 }
             }
+            self.paint_pictures(canvas, part, origin);
             paint_buffer(canvas, fonts, swash, theme, &part.buffer, origin, s, false);
         }
 
@@ -1251,8 +1362,41 @@ impl Painter<'_> {
             buffer.set_text(marker, &attrs, Shaping::Advanced, None);
             buffer.shape_until_scroll(fonts, false);
             let marker_width = buffer.layout_runs().next().map_or(0.0, |r| r.line_w);
-            let origin = (x - marker_width - 8.0 * s, top + inset);
+            let lead = shaped.parts.first().map_or(0.0, Part::lead);
+            let origin = (x - marker_width - 8.0 * s, top + inset + lead);
             paint_buffer(canvas, fonts, swash, theme, &buffer, origin, s, false);
+        }
+    }
+}
+
+impl Painter<'_> {
+    /// Draws the images of a part, and empty areas for those that are still being decoded.
+    fn paint_pictures(&self, canvas: &mut Canvas, part: &Part, (x, y): (f32, f32)) {
+        if part.pictures.is_empty() {
+            return;
+        }
+        for run in part.buffer.layout_runs() {
+            for glyph in run.glyphs {
+                let number = references(glyph.metadata).1;
+                let Some(picture) = number.and_then(|i| part.pictures.get(i)) else {
+                    continue;
+                };
+                let (width, height) = (picture.width, picture.height);
+                let left = (x + glyph.x).round();
+                let top = (y + run.line_top + (run.line_height - height as f32) / 2.0).round();
+                if top > canvas.height as f32 || top + (height as f32) < 0.0 {
+                    continue;
+                }
+                match self.images.bitmap(&picture.address) {
+                    Some(bitmap) => {
+                        canvas.image(left as i32, top as i32, (width, height), bitmap);
+                    }
+                    None => {
+                        let color = self.theme.panel;
+                        canvas.rect(left, top, width as f32, height as f32, color);
+                    }
+                }
+            }
         }
     }
 }
@@ -1274,6 +1418,17 @@ fn paint_selection(
                 canvas.rect(left, top, width, run.line_height, theme.selection);
             }
         }
+    }
+}
+
+/// How far text is moved down from the line; superscript is moved up.
+fn shift(style: Style, font_size: f32) -> f32 {
+    if !style.has(Style::SMALL) {
+        0.0
+    } else if style.has(Style::LOWERED) {
+        font_size * 0.2
+    } else {
+        font_size * -0.45
     }
 }
 
@@ -1300,6 +1455,7 @@ pub(crate) fn paint_buffer(
             if !backgrounds {
                 break;
             }
+            let baseline = baseline + shift(style, glyph.font_size);
             if style.has(Style::MARK) || style.has(Style::CODE) {
                 let fill = if style.has(Style::MARK) {
                     theme.mark
@@ -1316,6 +1472,10 @@ pub(crate) fn paint_buffer(
                 break;
             }
             let style = Style(glyph.metadata as u16);
+            if style.has(Style::HIDDEN) {
+                continue;
+            }
+            let baseline = baseline + shift(style, glyph.font_size);
             let physical = glyph.physical((x, baseline), 1.0);
             let text_color = glyph.color_opt.map_or(theme.text, |c| {
                 u32::from(c.r()) << 16 | u32::from(c.g()) << 8 | u32::from(c.b())
@@ -1454,5 +1614,56 @@ mod tests {
                 .iter()
                 .all(|&p| p == LIGHT.background)
         );
+    }
+
+    #[test]
+    fn images_take_their_place_in_the_text() {
+        let folder = std::env::temp_dir().join(format!("ferrumd-view-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("folder");
+        crate::images::tests::write_png(&folder.join("a.png"), 100, 60);
+        crate::images::tests::write_png(&folder.join("wide.png"), 4000, 400);
+        let mut fonts = FontSystem::new();
+        let mut swash = SwashCache::new();
+        let source = "before ![some words](a.png) after\n\n![](wide.png)\n\n![gone](b.png)\n";
+        let mut view = View::new(build(source.to_owned()));
+        view.set_folder(Some(&folder));
+        view.resize(400.0, 400.0, 1.0);
+        let mut pixels = vec![0; 400 * 400];
+        view.draw(
+            &mut fonts,
+            &mut swash,
+            &mut Canvas::new(&mut pixels, 400, 400),
+        );
+        let red = |y: usize| pixels[y * 400..][..400].iter().filter(|&&p| p == 0xff_0000);
+        let rows: Vec<usize> = (0..400)
+            .map(|y| red(y).count())
+            .filter(|&n| n > 0)
+            .collect();
+        // Half of each image is red; the wide one is shrunk to the column of 336 pixels.
+        assert_eq!(rows.iter().filter(|&&n| n == 50).count(), 60);
+        assert!(rows.iter().any(|&n| (160..=168).contains(&n)));
+        assert_eq!(rows.len(), 60 + view.cache[&1].parts[0].pictures[0].height);
+        assert_eq!(view.cache[&1].parts[0].pictures[0].height, 33);
+        assert!(view.cache[&2].parts[0].pictures.is_empty());
+        // The description keeps its place in the text, so that it can be found and copied.
+        assert_eq!(view.texts(0), ["before 🖼 some words after"]);
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn superscript_is_above_and_subscript_below_the_line() {
+        let ink = |source: &str| {
+            let mut fonts = FontSystem::new();
+            let mut view = View::new(build(source.to_owned()));
+            view.resize(400.0, 100.0, 1.0);
+            let mut pixels = vec![0; 400 * 100];
+            let mut canvas = Canvas::new(&mut pixels, 400, 100);
+            view.draw(&mut fonts, &mut SwashCache::new(), &mut canvas);
+            let first = pixels.iter().position(|&p| p != LIGHT.background);
+            first.expect("ink") / 400
+        };
+        let (raised, lowered) = (ink("<sup>x</sup>"), ink("<sub>x</sub>"));
+        assert_eq!((ink("^x^"), ink("~x~")), (raised, lowered));
+        assert!(raised + 5 < lowered, "{raised} {lowered}");
     }
 }

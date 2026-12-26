@@ -17,6 +17,8 @@ use ferrumd_inline::profiles::InlineProfile;
 use ferrumd_inline::refs::{Labels, ReferenceDefinitionData, normalize_label};
 use ferrumd_syntax::{Alert, Align, Block, BlockKind, Options, Segment, join, parse};
 
+use crate::images;
+
 /// Long code blocks are cut into pieces so that only visible lines get shaped.
 const CODE_CHUNK_LINES: usize = 40;
 /// Indentation of one list level in logical pixels.
@@ -41,10 +43,14 @@ impl Style {
     pub const MARK: Style = Style(32);
     /// Text that can be clicked.
     pub const LINK: Style = Style(64);
-    /// Subscript, superscript and footnote numbers.
+    /// Superscript and footnote numbers: small and raised. Subscript has `LOWERED` as well.
     pub const SMALL: Style = Style(128);
     /// Shown as written because it is not formatted, such as raw HTML.
     pub const MUTED: Style = Style(256);
+    /// Below the line instead of above it, together with `SMALL`.
+    pub const LOWERED: Style = Style(512);
+    /// Not drawn, because an image is in its place.
+    pub const HIDDEN: Style = Style(1024);
 
     /// Whether one of the properties of `other` is set.
     pub fn has(self, other: Style) -> bool {
@@ -64,6 +70,8 @@ pub struct Span {
     pub style: Style,
     /// Destination of a link as written, `#…` for places in this document.
     pub link: Option<Rc<str>>,
+    /// The address of the image this text stands for. It is shown if the image is not.
+    pub image: Option<Rc<str>>,
 }
 
 /// Which bytes of a shown text come from which bytes of the source. If both ranges have the
@@ -104,6 +112,7 @@ impl Shown {
             text: text.to_owned(),
             style: Style::UNDERLINE,
             link: None,
+            image: None,
         };
         if let Some(span) = self.spans.get_mut(index) {
             let rest = Span {
@@ -378,6 +387,7 @@ impl Document {
                     text: content,
                     style,
                     link: None,
+                    image: None,
                 }],
             }
         };
@@ -1059,7 +1069,8 @@ fn html_style(tag: &str) -> Style {
         "s" | "del" | "strike" => Style::STRIKE,
         "code" | "kbd" => Style::CODE,
         "mark" => Style::MARK,
-        "sub" | "sup" => Style::SMALL,
+        "sup" => Style::SMALL,
+        "sub" => Style::SMALL.with(Style::LOWERED),
         "a" => Style::LINK,
         _ => Style::default(),
     }
@@ -1081,6 +1092,18 @@ impl Writer<'_> {
     /// Adds text that stands for the bytes `from` of the source, joining it with the last span
     /// if both look the same.
     fn push(&mut self, text: &str, style: Style, link: Option<&Rc<str>>, from: Range<usize>) {
+        self.add(text, style, link, None, from);
+    }
+
+    /// See `push`; with `image`, the text stands for the image at this address.
+    fn add(
+        &mut self,
+        text: &str,
+        style: Style,
+        link: Option<&Rc<str>>,
+        image: Option<Rc<str>>,
+        from: Range<usize>,
+    ) {
         if text.is_empty() {
             return;
         }
@@ -1090,13 +1113,19 @@ impl Writer<'_> {
         });
         self.length += text.len();
         match self.shown.spans.last_mut() {
-            Some(last) if last.style == style && last.link.as_ref() == link => {
+            Some(last)
+                if last.style == style
+                    && last.link.as_ref() == link
+                    && last.image.is_none()
+                    && image.is_none() =>
+            {
                 last.text.push_str(text);
             }
             _ => self.shown.spans.push(Span {
                 text: text.to_owned(),
                 style,
                 link: link.cloned(),
+                image,
             }),
         }
     }
@@ -1184,6 +1213,27 @@ impl Writer<'_> {
         }
     }
 
+    /// Adds an image as its description, behind its source if the cursor is there.
+    fn image(
+        &mut self,
+        range: Range<usize>,
+        alt: &str,
+        address: Option<Rc<str>>,
+        style: Style,
+        link: Option<&Rc<str>>,
+    ) {
+        let style = style.with(Style::MUTED);
+        let address = address.filter(|address| images::is_local(address));
+        if !self.touches(&range) {
+            self.add(&format!("🖼 {alt}"), style, link, address, range);
+            return;
+        }
+        self.raw(style, link, range.clone());
+        if address.is_some() {
+            self.add("🖼", style, link, address, range.end..range.end);
+        }
+    }
+
     /// Appends the visible text of `tokens`. Markdown markers are left out unless the cursor is
     /// at their element.
     fn append(&mut self, tokens: &[Token], style: Style, link: Option<&Rc<str>>) {
@@ -1233,7 +1283,11 @@ impl Writer<'_> {
                     content, marker, ..
                 } => {
                     let edge = marker.len();
-                    self.atom(range, (edge, edge), content, style.with(Style::SMALL), link);
+                    let mut style = style.with(Style::SMALL);
+                    if marker == "~" {
+                        style = style.with(Style::LOWERED);
+                    }
+                    self.atom(range, (edge, edge), content, style, link);
                 }
                 Token::FootnoteIdentifier { content, .. } => {
                     let target: Rc<str> = format!("#fn-{content}").into();
@@ -1258,9 +1312,12 @@ impl Writer<'_> {
                     Some(target) => self.link_text(range, children, anchor, style, &target),
                     None => self.element(range, children, style, link),
                 },
-                Token::Image { alt, .. } | Token::ReferenceImage { alt, .. } => {
-                    let style = style.with(Style::MUTED);
-                    self.atom(range, (0, 0), &format!("🖼 {alt}"), style, link);
+                Token::Image { alt, src, .. } => {
+                    let address = decode_markdown_string(src).into();
+                    self.image(range, alt, Some(address), style, link);
+                }
+                Token::ReferenceImage { alt, label, .. } => {
+                    self.image(range, alt, self.reference(label), style, link);
                 }
                 Token::HtmlEscape { raw, .. } => {
                     self.atom(range, (0, 0), &decode_character_reference(raw), style, link);

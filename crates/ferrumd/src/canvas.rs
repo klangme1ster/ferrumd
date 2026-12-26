@@ -1,5 +1,7 @@
 //! Drawing into a `0x00RRGGBB` framebuffer.
 
+use crate::images::Bitmap;
+
 /// A screen area in pixels.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Rect {
@@ -70,6 +72,30 @@ impl<'a> Canvas<'a> {
         for row in top..bottom {
             let start = row * self.stride;
             self.pixels[start + left..start + right].fill(color);
+        }
+    }
+
+    /// Draws an image into an area. It should have the same size; if not, it is stretched roughly.
+    pub fn image(&mut self, x: i32, y: i32, (width, height): (usize, usize), image: &Bitmap) {
+        // The part of `length` pixels from `start` on that is inside `limit`.
+        let visible = |start: i32, length: usize, limit: usize| {
+            let from = (-i64::from(start)).max(0);
+            let to = (limit as i64 - i64::from(start)).clamp(from, (length as i64).max(from));
+            from as usize..to as usize
+        };
+        for row in visible(y, height, self.height) {
+            let line = &image.pixels[row * image.height / height * image.width..][..image.width];
+            let start = (i64::from(y) + row as i64) as usize * self.stride;
+            for column in visible(x, width, self.width) {
+                let above = line[column * image.width / width];
+                let pixel = &mut self.pixels[start + (i64::from(x) + column as i64) as usize];
+                let rest = 255 - (above >> 24);
+                let mix = |shift: u32| {
+                    let below = (*pixel >> shift) & 0xff;
+                    (((above >> shift) & 0xff) + below * rest / 255).min(255) << shift
+                };
+                *pixel = mix(16) | mix(8) | mix(0);
+            }
         }
     }
 

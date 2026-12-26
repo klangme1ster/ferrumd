@@ -23,7 +23,7 @@ pub enum Target {
 }
 
 /// Resolves `%20` and the like; what is no valid escape stays as it is.
-fn percent_decode(text: &str) -> String {
+pub fn percent_decode(text: &str) -> String {
     let mut bytes = Vec::with_capacity(text.len());
     let mut rest = text.as_bytes();
     while let Some((&byte, tail)) = rest.split_first() {

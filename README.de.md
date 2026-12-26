@@ -12,7 +12,7 @@ Rechner in Ruhe, wenn du nichts tust.
 ![Quelltext und formatierter Text nebeneinander, links der Dateibaum](docs/screenshot.png)
 
 > [!NOTE]
-> Dies ist eine frühe Version (0.1.0). Entwickelt und benutzt wird das Programm unter Linux. Für
+> Dies ist eine frühe Version (0.2.0). Entwickelt und benutzt wird das Programm unter Linux. Für
 > Windows wird es automatisch gebaut und getestet, aber von Hand wurde es dort kaum ausprobiert.
 > macOS ist ungetestet.
 >
@@ -40,9 +40,10 @@ Front Matter.
 
 ### Noch nicht unterstützt
 
-- **Bilder** werden nicht angezeigt, nur ihre Beschreibung: `🖼 Text`.
+- **Bilder** werden angezeigt, wenn es PNG- oder JPEG-Dateien auf deinem Rechner sind. Von GIF, WebP
+  und SVG erscheint nur die Beschreibung, `🖼 Text`. Das gilt mit Absicht auch für Bilder aus dem
+  Internet: So erfährt kein Server, was du liest.
 - **Mathematik, Diagramme und HTML-Blöcke** erscheinen als Quelltext.
-- Hoch- und Tiefgestelltes ist kleiner, aber nicht versetzt.
 - Codeblöcke haben keine Syntaxfarben.
 - Die Sprache eines Codeblocks und die Spalten einer Tabelle lassen sich nur im Quelltext ändern.
 - Es gibt keinen Export nach HTML oder PDF und keine Rechtschreibprüfung.

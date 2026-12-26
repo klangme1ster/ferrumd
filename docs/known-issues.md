@@ -13,3 +13,4 @@
 - 2026-12-26 | editing the preview: one list or quote is formatted again as a whole, so typing in a single list of several MB is slow | Workaround: use source mode.
 - 2026-12-26 | editing the preview: the language of a code block, the columns and alignment of a table and the target of an image cannot be reached there | Workaround: use source mode.
 - 2026-12-26 | Markdown: `-` directly below a text makes it a heading, so Tab on an empty list entry puts a blank line above it, which goes away with the first typed character | Workaround: `Composer::indent` and `close_gap`.
+- 2026-12-26 | images: a changed image file is only read again together with the text | Workaround: F5.

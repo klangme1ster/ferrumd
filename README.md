@@ -11,7 +11,7 @@ a fraction of a second, needs little memory and is idle when you are.
 ![Source and formatted text side by side, with the file tree on the left](docs/screenshot.png)
 
 > [!NOTE]
-> This is an early version (0.1.0). It is developed and used on Linux. On Windows it is built and
+> This is an early version (0.2.0). It is developed and used on Linux. On Windows it is built and
 > tested automatically, but has hardly been used by hand. macOS is untested.
 
 The name joins *ferrum*, Latin for iron, which is what rusts, and *MD* for Markdown.
@@ -35,9 +35,10 @@ as well as footnotes, alerts such as `> [!TIP]`, `==highlights==` and front matt
 
 ### Not supported yet
 
-- **Images** are not shown, only their description: `🖼 text`.
+- **Images** are shown if they are PNG or JPEG files on your computer. GIF, WebP and SVG appear as
+  their description, `🖼 text`. So do images from the web, on purpose: no server learns what you
+  read.
 - **Math, diagrams and HTML blocks** appear as source text.
-- Superscript and subscript are smaller, but not raised or lowered.
 - Code blocks have no syntax colors.
 - The language of a code block and the columns of a table can only be changed in the source.
 - There is no export to HTML or PDF, and no spell checker.

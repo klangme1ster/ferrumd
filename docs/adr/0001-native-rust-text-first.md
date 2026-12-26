@@ -38,6 +38,13 @@ MarkText's JavaScript around a Rust core; it expected 130-200 MB of memory.
    Rejected: MarkText's way of editing a block tree and writing Markdown from it (see 2.);
    editing only in the source.
 
+9. **Images with `png` and `zune-jpeg`** (added 2026-12-26), one pure Rust decoder per format, which
+   add 0.6 MB to the program. The size is read from the head of the file for the layout; the pixels
+   are decoded in another thread when the image comes into view and kept only as large as they are
+   shown. In the shaped text an image is a glyph of its width, so cursor, selection and search need
+   no special case. Rejected: `image` (many formats nobody asked for), and loading images from the
+   web (it would tell servers what is read, and need a network stack).
+
 ## Consequences
 - Saving cannot change text the user did not edit.
 - Everything a WebView provides for free (selection, clipboard, accessibility, HTML rendering)

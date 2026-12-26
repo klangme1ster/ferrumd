@@ -1102,7 +1102,7 @@ fn input_methods_and_new_texts_work_in_the_formatted_view() {
 #[test]
 fn any_input_leaves_view_and_text_in_agreement() {
     const ROUNDS: usize = 12;
-    let source = "# T *i*\n\none **b** `c` [l](u) &amp; \\* z\ntwo\n\n- a\n  - [ ] b\n- c\n\n> q\n>\n> r\n\n\
+    let source = "# T *i*\n\none ![i](p.png) **b** `c` [l](u) &amp; \\* z\ntwo\n\n- a\n  - [ ] b\n- c\n\n> q\n>\n> r\n\n\
         |x|y|\n|-|-|\n|1||\n\n```rs\ncode\n\n  more\n```\n\n---\n\n1. n\n\n<div>\nh\n</div>\n\n[^1]: note\n";
     let keys = [
         NamedKey::Enter,
@@ -1128,7 +1128,8 @@ fn any_input_leaves_view_and_text_in_agreement() {
         state ^= state << 17;
         (state % limit as u64) as usize
     };
-    let (mut app, _) = writing("monkey", "", 0);
+    let (mut app, path) = writing("monkey", "", 0);
+    crate::images::tests::write_png(&path.with_file_name("p.png"), 300, 50);
     // The texts come from here, not from the disk.
     app.tab_mut().file = None;
     for round in 0..ROUNDS {

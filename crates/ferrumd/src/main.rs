@@ -10,6 +10,7 @@ mod file;
 mod folder;
 mod highlight;
 mod icon;
+mod images;
 mod links;
 mod recovery;
 mod scroll;
