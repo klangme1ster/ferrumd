@@ -33,9 +33,8 @@ jobs:
           lipo -info "$app"
           "$app" --screenshot out/preview.ppm README.md
           "$app" --edit --sidebar --screenshot out/source.ppm README.md
-          "$app" --timing README.md & timing=$!
-          ( sleep 60; kill "$timing" ) &
-          wait "$timing"
+          # The first start includes what the system does only once.
+          for start in 1 2 3 4; do "$app" --timing README.md; done
           open -n out/FerruMD.app
           sleep 5
           pgrep -x ferrumd
