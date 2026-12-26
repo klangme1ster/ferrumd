@@ -4,11 +4,13 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping, SwashCache, Weight};
+use tbd_editor::Editor;
 
 use crate::canvas::{Canvas, Rect};
 use crate::sidebar::Sidebar;
 use crate::tab::{Mode, Tab, identity};
 use crate::view::{Theme, color, paint_buffer};
+use crate::window::{Command, Input, MENUS, Toggle};
 
 pub const BAR_HEIGHT: f32 = 32.0;
 pub const STATUS_HEIGHT: f32 = 26.0;
@@ -21,13 +23,27 @@ const CACHE_LIMIT: usize = 1000;
 /// What a click on a part of the frame does.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Action {
-    Sidebar,
+    /// Covers what lies below.
+    Nothing,
+    Menu(usize),
+    /// A menu entry: its command and position.
+    Entry(Command, usize),
+    /// A text field with the left edge of its text.
+    Field(Input, f32),
+    Toggle(Toggle),
+    Step(bool),
+    Replace,
+    ReplaceAll,
+    CloseFind,
+    Pick(usize),
+    Accept,
+    Cancel,
     Show(Mode),
     Tab(usize),
     Close(usize),
     Files,
     Outline,
-    Entry(usize),
+    File(usize),
     Heading(usize),
 }
 
@@ -38,6 +54,10 @@ pub struct Hits(Vec<(Rect, Action)>);
 impl Hits {
     pub fn clear(&mut self) {
         self.0.clear();
+    }
+
+    pub fn add(&mut self, area: Rect, action: Action) {
+        self.0.push((area, action));
     }
 
     pub fn at(&self, x: f32, y: f32) -> Option<Action> {
@@ -81,6 +101,106 @@ impl Pen<'_> {
         (buffer, width)
     }
 
+    /// The byte of a one-line text closest to `x` pixels from its start.
+    pub fn index_at(&mut self, text: &str, x: f32) -> usize {
+        let ink = self.theme.text;
+        let (buffer, _) = self.label(text, ink, false);
+        let middle = buffer.metrics().line_height / 2.0;
+        buffer.hit(x, middle).map_or(0, |c| c.index)
+    }
+
+    /// A raised box, for menus and dialogs.
+    pub fn panel(&mut self, canvas: &mut Canvas, area: Rect) {
+        let theme = self.theme;
+        canvas.rect(area.x, area.y, area.width, area.height, theme.muted);
+        canvas.rect(
+            area.x + 1.0,
+            area.y + 1.0,
+            area.width - 2.0,
+            area.height - 2.0,
+            theme.panel,
+        );
+    }
+
+    /// A button with centered text.
+    pub fn button(
+        &mut self,
+        canvas: &mut Canvas,
+        hits: &mut Hits,
+        area: Rect,
+        text: &str,
+        active: bool,
+        action: Action,
+    ) {
+        let theme = self.theme;
+        if active {
+            canvas.rect(area.x, area.y, area.width, area.height, theme.background);
+        }
+        let indent = ((area.width - self.width(text)) / 2.0).max(0.0);
+        let ink = if active { theme.text } else { theme.muted };
+        self.text(canvas, text, area, indent, ink, false);
+        hits.add(area, action);
+    }
+
+    /// A one-line text field showing the text, selection and cursor of `editor`.
+    pub fn field(
+        &mut self,
+        canvas: &mut Canvas,
+        hits: &mut Hits,
+        area: Rect,
+        editor: &Editor,
+        focused: bool,
+        input: Input,
+    ) {
+        let (theme, s) = (self.theme, self.scale);
+        let frame = if focused { theme.link } else { theme.line };
+        canvas.rect(area.x, area.y, area.width, area.height, frame);
+        let inside = Rect {
+            x: area.x + 1.0,
+            y: area.y + 1.0,
+            width: area.width - 2.0,
+            height: area.height - 2.0,
+        };
+        canvas.rect(
+            inside.x,
+            inside.y,
+            inside.width,
+            inside.height,
+            theme.background,
+        );
+        let text = editor.text();
+        let pad = 6.0 * s;
+        let caret = self.width(&text[..editor.cursor()]);
+        // Long texts move so that the cursor stays inside.
+        let indent = pad.min(inside.width - pad - caret);
+        if focused {
+            let selection = editor.selection();
+            let from = self.width(&text[..selection.start]);
+            let to = self.width(&text[..selection.end]);
+            let mut pane = canvas.pane(inside);
+            pane.rect(
+                indent + from,
+                3.0 * s,
+                to - from,
+                inside.height - 6.0 * s,
+                theme.selection,
+            );
+        }
+        self.text(canvas, text, inside, indent, theme.text, false);
+        if focused {
+            let mut pane = canvas.pane(inside);
+            let bar = (1.5 * s).round().max(1.0);
+            pane.rect(
+                indent + caret,
+                3.0 * s,
+                bar,
+                inside.height - 6.0 * s,
+                theme.text,
+            );
+        }
+        hits.add(area, Action::Field(input, inside.x + indent));
+    }
+
     pub fn width(&mut self, text: &str) -> f32 {
         self.label(text, self.theme.text, false).1
     }
@@ -118,27 +238,8 @@ impl Pen<'_> {
     }
 }
 
-/// A button with centered text; returns nothing but records the click area.
-fn button(
-    canvas: &mut Canvas,
-    pen: &mut Pen,
-    hits: &mut Hits,
-    area: Rect,
-    text: &str,
-    active: bool,
-    action: Action,
-) {
-    let theme = pen.theme;
-    if active {
-        canvas.rect(area.x, area.y, area.width, area.height, theme.background);
-    }
-    let indent = ((area.width - pen.width(text)) / 2.0).max(0.0);
-    let ink = if active { theme.text } else { theme.muted };
-    pen.text(canvas, text, area, indent, ink, false);
-    hits.0.push((area, action));
-}
-
-/// The bar above the text: sidebar switch, one tab per file, and the three modes.
+/// The bar above the text: the menus, one tab per file, and the three modes.
+#[allow(clippy::too_many_arguments)]
 pub fn tab_bar(
     canvas: &mut Canvas,
     pen: &mut Pen,
@@ -147,6 +248,7 @@ pub fn tab_bar(
     tabs: &[Tab],
     active: usize,
     mode: Mode,
+    menu: Option<usize>,
 ) {
     let (theme, s) = (pen.theme, pen.scale);
     canvas.rect(bar.x, bar.y, bar.width, bar.height, theme.panel);
@@ -158,23 +260,35 @@ pub fn tab_bar(
         height: bar.height - 1.0,
     };
 
-    let switch = inner(bar.x, 36.0 * s);
-    button(canvas, pen, hits, switch, "☰", false, Action::Sidebar);
+    let mut left = bar.x;
+    for (number, (name, _)) in MENUS.iter().enumerate() {
+        let area = inner(left, (pen.width(name) + 20.0 * s).round());
+        pen.button(
+            canvas,
+            hits,
+            area,
+            name,
+            menu == Some(number),
+            Action::Menu(number),
+        );
+        left += area.width;
+    }
+    canvas.rect(left + 3.0 * s, bar.y, 1.0, bar.height, theme.line);
+    left += 4.0 * s;
 
     let modes = [
-        ("View", Mode::View),
+        ("Preview", Mode::View),
         ("Split", Mode::Split),
         ("Source", Mode::Source),
     ];
-    let mode_width = 60.0 * s;
+    let mode_width = 66.0 * s;
     let modes_left = bar.x + bar.width - mode_width * modes.len() as f32;
     for (number, (name, wanted)) in modes.into_iter().enumerate() {
         let area = inner(modes_left + number as f32 * mode_width, mode_width);
         let action = Action::Show(wanted);
-        button(canvas, pen, hits, area, name, mode == wanted, action);
+        pen.button(canvas, hits, area, name, mode == wanted, action);
     }
 
-    let left = switch.x + switch.width;
     let room = (modes_left - left - 8.0 * s).max(0.0);
     let close = 24.0 * s;
     let labels: Vec<(String, f32)> = tabs
@@ -289,7 +403,7 @@ pub fn sidebar(
             }
             let name = indent + 14.0 * s;
             pen.text(&mut pane, &entry.name, line, name, theme.text, false);
-            hits.0.push((shown, Action::Entry(index)));
+            hits.0.push((shown, Action::File(index)));
         }
     }
 
@@ -301,25 +415,9 @@ pub fn sidebar(
         width: half,
         height: header,
     };
-    button(
-        canvas,
-        pen,
-        hits,
-        tab(area.x),
-        "Files",
-        !outline,
-        Action::Files,
-    );
+    pen.button(canvas, hits, tab(area.x), "Files", !outline, Action::Files);
     let second = tab(area.x + half);
-    button(
-        canvas,
-        pen,
-        hits,
-        second,
-        "Outline",
-        outline,
-        Action::Outline,
-    );
+    pen.button(canvas, hits, second, "Outline", outline, Action::Outline);
     canvas.rect(
         area.x + area.width - 1.0,
         area.y,

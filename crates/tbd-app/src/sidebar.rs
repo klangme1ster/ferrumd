@@ -38,8 +38,8 @@ fn is_text(path: &Path) -> bool {
         .is_some_and(|e| EXTENSIONS.iter().any(|known| e.eq_ignore_ascii_case(known)))
 }
 
-/// Folders first, then text files, both by name. Hidden entries are left out.
-fn list(folder: &Path, depth: usize) -> Vec<Entry> {
+/// Folders first, then text files, both by name. Hidden entries only if `hidden`.
+pub fn list(folder: &Path, depth: usize, hidden: bool) -> Vec<Entry> {
     let Ok(found) = fs::read_dir(folder) else {
         return Vec::new();
     };
@@ -50,7 +50,7 @@ fn list(folder: &Path, depth: usize) -> Vec<Entry> {
             let path = item.path();
             // Follows symbolic links; loops are harmless as folders are only read on demand.
             let folder = path.is_dir();
-            let wanted = !name.starts_with('.') && (folder || is_text(&path));
+            let wanted = (hidden || !name.starts_with('.')) && (folder || is_text(&path));
             wanted.then_some(Entry {
                 path,
                 name,
@@ -66,8 +66,12 @@ fn list(folder: &Path, depth: usize) -> Vec<Entry> {
 }
 
 impl Sidebar {
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     pub fn set_root(&mut self, root: PathBuf) {
-        self.entries = list(&root, 0);
+        self.entries = list(&root, 0, false);
         self.root = root;
         self.scroll[0] = 0.0;
     }
@@ -84,7 +88,8 @@ impl Sidebar {
         let (path, depth, open) = (entry.path.clone(), entry.depth, entry.open);
         let after = index + 1;
         if open {
-            self.entries.splice(after..after, list(&path, depth + 1));
+            self.entries
+                .splice(after..after, list(&path, depth + 1, false));
         } else {
             let inside = self.entries[after..]
                 .iter()
@@ -102,7 +107,7 @@ impl Sidebar {
             .filter(|e| e.open)
             .map(|e| e.path.clone())
             .collect();
-        self.entries = list(&self.root, 0);
+        self.entries = list(&self.root, 0, false);
         let mut index = 0;
         while index < self.entries.len() {
             if open.contains(&self.entries[index].path) {

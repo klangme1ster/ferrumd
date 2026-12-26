@@ -1,5 +1,9 @@
 //! Window, input and presentation. Redraws only on events, so an idle app uses no CPU.
 
+mod dialog;
+mod finding;
+mod menu;
+
 use std::error::Error;
 use std::num::NonZeroU32;
 use std::path::PathBuf;
@@ -11,7 +15,7 @@ use cosmic_text::{FontSystem, SwashCache};
 use tbd_editor::Editor;
 use winit::application::ApplicationHandler;
 use winit::dpi::{PhysicalPosition, PhysicalSize};
-use winit::event::{ElementState, Ime, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{CursorIcon, Theme as SystemTheme, Window, WindowId};
@@ -23,6 +27,11 @@ use crate::links::{self, Target};
 use crate::sidebar::Sidebar;
 use crate::tab::{Mode, Tab, identity};
 use crate::{Args, load};
+
+use self::dialog::{Dialog, Purpose};
+use self::finding::FindBar;
+pub use self::finding::Toggle;
+pub use self::menu::MENUS;
 
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 /// Pointer movement that turns a click into a drag.
@@ -59,6 +68,48 @@ struct Layout {
     divider: Option<Rect>,
     view: Option<Rect>,
     status: Rect,
+    find: Rect,
+}
+
+/// Everything the menus and shortcuts can do.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Command {
+    New,
+    OpenFile,
+    OpenFolder,
+    Save,
+    SaveAs,
+    Reload,
+    CloseTab,
+    Quit,
+    Undo,
+    Redo,
+    Cut,
+    Copy,
+    Paste,
+    SelectAll,
+    Find,
+    Replace,
+    FindNext,
+    FindPrevious,
+    Preview,
+    Split,
+    Source,
+    Sidebar,
+    Files,
+    Outline,
+    Theme,
+    ZoomIn,
+    ZoomOut,
+    ZoomReset,
+}
+
+/// A one-line text field.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Input {
+    Dialog,
+    Find,
+    Replace,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -83,6 +134,11 @@ pub struct App {
     /// The pane that was clicked last; matters in split mode.
     focus: Pane,
     sidebar: Sidebar,
+    menu: Option<menu::Open>,
+    dialog: Option<Dialog>,
+    finder: FindBar,
+    /// Set when the program should end.
+    exit: bool,
     dark: bool,
     hits: Hits,
     labels: Labels,
@@ -154,6 +210,10 @@ impl App {
             mode,
             focus: Pane::Source,
             sidebar,
+            menu: None,
+            dialog: None,
+            finder: FindBar::default(),
+            exit: false,
             dark: args.dark,
             hits: Hits::default(),
             labels: Labels::default(),
@@ -179,6 +239,7 @@ impl App {
             error: None,
         };
         app.size = app.args.size;
+        app.tabs[0].welcome = app.tabs[0].file.is_none();
         for file in others {
             app.add_argument(file);
         }
@@ -251,11 +312,18 @@ impl App {
             0.0
         };
         let bar_height = (chrome::BAR_HEIGHT * s).round();
-        let text = Rect {
+        let find = Rect {
             x: side,
             y: bar_height,
             width: (width - side).max(0.0),
-            height: (height - bar_height - status_height).max(0.0),
+            height: self.finder.height(s),
+        };
+        let top = bar_height + find.height;
+        let text = Rect {
+            x: side,
+            y: top,
+            width: (width - side).max(0.0),
+            height: (height - top - status_height).max(0.0),
         };
         let (source, divider, view) = match self.mode {
             Mode::View => (None, None, Some(text)),
@@ -302,6 +370,7 @@ impl App {
                 width,
                 height: status_height,
             },
+            find,
         }
     }
 
@@ -426,6 +495,7 @@ impl App {
     /// Draws the whole window.
     pub fn render(&mut self, canvas: &mut Canvas) {
         self.refresh_preview();
+        self.refresh_matches();
         self.sync();
         let (layout, scale) = (self.layout(), self.scale());
         let status = self.status_text();
@@ -473,6 +543,7 @@ impl App {
             &self.tabs,
             self.active,
             self.mode,
+            self.menu.map(|open| open.menu),
         );
         if let Some(area) = layout.sidebar {
             chrome::sidebar(
@@ -487,6 +558,72 @@ impl App {
         if layout.status.height > 0.0 {
             chrome::status_line(canvas, &mut pen, layout.status, &status);
         }
+        if self.finder.open {
+            let preview = self.view_has_focus();
+            let current = self.current_match();
+            let mut pen = Pen {
+                fonts: &mut self.fonts,
+                swash: &mut self.swash,
+                labels: &mut self.labels,
+                theme,
+                scale,
+            };
+            self.finder.draw(
+                canvas,
+                &mut pen,
+                &mut self.hits,
+                layout.find,
+                current,
+                preview,
+            );
+        }
+        // Menus and dialogs lie over everything else.
+        let checked = self.checked();
+        let mut pen = Pen {
+            fonts: &mut self.fonts,
+            swash: &mut self.swash,
+            labels: &mut self.labels,
+            theme,
+            scale,
+        };
+        if let Some(open) = self.menu {
+            let mut x = layout.bar.x;
+            for (name, _) in MENUS.iter().take(open.menu) {
+                x += (pen.width(name) + 20.0 * scale).round();
+            }
+            let at = (x, layout.bar.height);
+            menu::draw(canvas, &mut pen, &mut self.hits, open, at, &checked);
+        }
+        if let Some(dialog) = &mut self.dialog {
+            let whole = Rect {
+                x: 0.0,
+                y: 0.0,
+                width: canvas.width as f32,
+                height: canvas.height as f32,
+            };
+            dialog.draw(canvas, &mut pen, &mut self.hits, whole);
+        }
+    }
+
+    /// The menu entries that are switched on.
+    fn checked(&self) -> Vec<Command> {
+        let mut checked = vec![match self.mode {
+            Mode::View => Command::Preview,
+            Mode::Split => Command::Split,
+            Mode::Source => Command::Source,
+        }];
+        if self.sidebar.visible {
+            checked.push(Command::Sidebar);
+            checked.push(if self.sidebar.outline {
+                Command::Outline
+            } else {
+                Command::Files
+            });
+        }
+        if self.dark {
+            checked.push(Command::Theme);
+        }
+        checked
     }
 
     fn redraw(&mut self) -> Result<(), Box<dyn Error>> {
@@ -575,12 +712,6 @@ impl App {
             Confirm::Quit,
             "Unsaved changes! Ctrl+S saves; close again to discard them.",
         )
-    }
-
-    fn quit(&mut self, events: &ActiveEventLoop, previous: Option<Confirm>) {
-        if self.may_quit(previous) {
-            events.exit();
-        }
     }
 
     /// Shows the tab at `index`.
@@ -680,7 +811,7 @@ impl App {
     fn save(&mut self, previous: Option<Confirm>) {
         let tab = &mut self.tabs[self.active];
         let Some(path) = tab.file.clone() else {
-            return self.say("No file name. Start with: tbd-app NAME.md");
+            return self.open_dialog(Purpose::SaveAs);
         };
         if tab.disk.read_only {
             return self.say("Not saved: the file is not valid UTF-8.");
@@ -715,6 +846,9 @@ impl App {
 
     fn reload(&mut self, previous: Option<Confirm>) {
         self.sidebar.refresh();
+        if self.tab().file.is_none() {
+            return self.say("Nothing to reload: the text has no file yet");
+        }
         if self.tab().editor.is_modified()
             && !self.confirmed(
                 previous,
@@ -733,6 +867,7 @@ impl App {
             Ok(loaded) => {
                 let read_only = loaded.read_only;
                 self.tab_mut().take(loaded);
+                self.finder.forget_matches();
                 self.sidebar.headings_of = None;
                 if read_only {
                     self.say("Not valid UTF-8: read-only");
@@ -844,9 +979,7 @@ impl App {
             self.follow_scroll(Pane::Source);
         }
         self.sync();
-        if let Some(screen) = &self.screen {
-            screen.window.set_ime_allowed(self.mode != Mode::View);
-        }
+        self.update_ime();
     }
 
     fn toggle_theme(&mut self) {
@@ -1027,21 +1160,70 @@ impl App {
         tab.source.hit(&mut self.fonts, &tab.editor, theme, x, y)
     }
 
-    /// A click on the tab bar or the sidebar; true if the program should end.
-    fn act(&mut self, action: Action, previous: Option<Confirm>) -> bool {
+    /// A click on the frame, a menu or a dialog.
+    fn act(&mut self, action: Action, previous: Option<Confirm>) {
         match action {
-            Action::Sidebar => self.sidebar.visible = !self.sidebar.visible,
+            Action::Nothing => {}
+            Action::Menu(menu) => {
+                let again = self.menu.is_some_and(|open| open.menu == menu);
+                self.menu = (!again).then_some(menu::Open {
+                    menu,
+                    selected: None,
+                });
+            }
+            Action::Entry(command, _) => {
+                self.menu = None;
+                self.command(command, previous);
+            }
+            Action::Field(input, left) => {
+                if input != Input::Dialog {
+                    self.finder.focus = Some(input);
+                }
+                let x = self.pointer.0 as f32 - left;
+                let (theme, scale) = (self.tab().view.theme(), self.scale());
+                let Some(text) = self.field(input).map(|f| f.text().to_owned()) else {
+                    return;
+                };
+                let mut pen = Pen {
+                    fonts: &mut self.fonts,
+                    swash: &mut self.swash,
+                    labels: &mut self.labels,
+                    theme,
+                    scale,
+                };
+                let at = pen.index_at(&text, x);
+                let extend = self.modifiers.shift_key();
+                if let Some(field) = self.field(input) {
+                    field.set_cursor(at, extend);
+                }
+            }
+            Action::Toggle(toggle) => self.toggle_option(toggle),
+            Action::Step(forward) => self.find_step(forward),
+            Action::Replace => self.replace_one(),
+            Action::ReplaceAll => self.replace_all(),
+            Action::CloseFind => self.close_find(),
+            Action::Pick(index) => {
+                if let Some(path) = self.dialog.as_mut().and_then(|d| d.pick(index)) {
+                    self.dialog_done(path);
+                }
+            }
+            Action::Accept => {
+                if let Some(path) = self.dialog.as_mut().and_then(Dialog::submit) {
+                    self.dialog_done(path);
+                }
+            }
+            Action::Cancel => self.dialog = None,
             Action::Show(mode) => self.set_mode(mode),
             Action::Tab(index) => self.activate(index),
-            Action::Close(index) => return self.close(index, previous),
+            Action::Close(index) => self.exit |= self.close(index, previous),
             Action::Files => self.sidebar.outline = false,
             Action::Outline => {
                 self.sidebar.outline = true;
                 self.tab_mut().refresh_view();
             }
-            Action::Entry(index) => {
+            Action::File(index) => {
                 let Some(entry) = self.sidebar.entries.get(index) else {
-                    return false;
+                    return;
                 };
                 if entry.folder {
                     self.sidebar.toggle(index);
@@ -1055,7 +1237,6 @@ impl App {
                 }
             }
         }
-        false
     }
 
     fn show_heading(&mut self, at: usize) {
@@ -1072,13 +1253,27 @@ impl App {
         self.follow_scroll(Pane::Source);
     }
 
-    fn press(&mut self, events: &ActiveEventLoop) {
+    fn press(&mut self) {
         let (x, y) = self.pointer;
-        if let Some(action) = self.hits.at(x as f32, y as f32) {
-            let previous = self.confirm.take();
-            self.message = None;
-            if self.act(action, previous) {
-                events.exit();
+        let hit = self.hits.at(x as f32, y as f32);
+        // A click beside an open menu only closes it.
+        if self.menu.is_some()
+            && !matches!(
+                hit,
+                Some(Action::Menu(_) | Action::Entry(..) | Action::Nothing)
+            )
+        {
+            self.menu = None;
+            return self.redraw_later();
+        }
+        if let Some(action) = hit {
+            // Opening a menu is not yet another request.
+            if !matches!(action, Action::Menu(_) | Action::Nothing) {
+                let previous = self.confirm.take();
+                self.message = None;
+                self.act(action, previous);
+            } else {
+                self.act(action, None);
             }
             return self.redraw_later();
         }
@@ -1086,6 +1281,8 @@ impl App {
             return;
         };
         self.focus = pane;
+        self.finder.focus = None;
+        self.finder.origin_at(&self.tabs[self.active].editor);
         let (px, py) = self.local(pane);
         let on_scrollbar = match pane {
             Pane::View => self.tab().view.on_scrollbar(px),
@@ -1135,14 +1332,15 @@ impl App {
     }
 
     /// A middle click closes the tab under the pointer.
-    fn middle_press(&mut self, events: &ActiveEventLoop) {
+    fn middle_press(&mut self) {
+        if self.menu.is_some() || self.dialog.is_some() {
+            return;
+        }
         let (x, y) = self.pointer;
         let previous = self.confirm.take();
         if let Some(Action::Tab(index) | Action::Close(index)) = self.hits.at(x as f32, y as f32) {
             self.message = None;
-            if self.close(index, previous) {
-                events.exit();
-            }
+            self.exit |= self.close(index, previous);
             self.redraw_later();
         }
     }
@@ -1168,7 +1366,10 @@ impl App {
             Drag::Pressed(px, py) if (px - x).hypot(py - y) < DRAG_DISTANCE => return,
             Drag::Pressed(..) => Pane::View,
             Drag::Selecting(pane) => pane,
-            Drag::None => return self.update_cursor(),
+            Drag::None => {
+                self.hover_menu();
+                return self.update_cursor();
+            }
         };
         self.drag = Drag::Selecting(pane);
         // Dragging beyond the text area scrolls along.
@@ -1194,11 +1395,30 @@ impl App {
         self.redraw_later();
     }
 
+    /// The pointer selects in an open menu and moves between menus.
+    fn hover_menu(&mut self) {
+        let Some(mut open) = self.menu else {
+            return;
+        };
+        match self.hits.at(self.pointer.0 as f32, self.pointer.1 as f32) {
+            Some(Action::Entry(_, index)) => open.selected = Some(index),
+            Some(Action::Menu(menu)) if menu != open.menu => {
+                (open.menu, open.selected) = (menu, None);
+            }
+            _ => {}
+        }
+        if self.menu != Some(open) {
+            self.menu = Some(open);
+            self.redraw_later();
+        }
+    }
+
     fn update_cursor(&mut self) {
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
         let cursor = if let Some(action) = self.hits.at(x, y) {
             match action {
-                Action::Sidebar | Action::Files | Action::Outline => CursorIcon::Default,
+                Action::Field(..) => CursorIcon::Text,
+                Action::Nothing | Action::Files | Action::Outline => CursorIcon::Default,
                 _ => CursorIcon::Pointer,
             }
         } else if let Some(pane) = self.pane_at(x, y) {
@@ -1225,6 +1445,13 @@ impl App {
 
     fn wheel(&mut self, pixels: f32) {
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        if let Some(dialog) = &mut self.dialog {
+            // At least one row, also for the small steps of a touchpad.
+            let rows = (pixels / 20.0).abs().ceil() * pixels.signum();
+            dialog.scroll(rows as isize);
+            return self.redraw_later();
+        }
+        self.menu = None;
         let layout = self.layout();
         if layout.sidebar.is_some_and(|a| a.contains(x, y)) {
             // Clamped when drawn.
@@ -1235,78 +1462,302 @@ impl App {
         self.redraw_later();
     }
 
+    /// Runs a command from a menu or a shortcut.
+    fn command(&mut self, command: Command, previous: Option<Confirm>) {
+        match command {
+            Command::New => self.new_tab(),
+            Command::OpenFile => self.open_dialog(Purpose::OpenFile),
+            Command::OpenFolder => self.open_dialog(Purpose::OpenFolder),
+            Command::Save => self.save(previous),
+            Command::SaveAs => self.open_dialog(Purpose::SaveAs),
+            Command::Reload => self.reload(previous),
+            Command::CloseTab => self.exit |= self.close(self.active, previous),
+            Command::Quit => self.exit |= self.may_quit(previous),
+            Command::Undo if self.mode != Mode::View => self.edit(Editor::undo),
+            Command::Redo if self.mode != Mode::View => self.edit(Editor::redo),
+            Command::Undo | Command::Redo => {}
+            // Cut only what has safely reached the clipboard.
+            Command::Cut => {
+                if !self.tab().disk.read_only && !self.view_has_focus() && self.copy() {
+                    self.edit(Editor::delete_selection);
+                }
+            }
+            Command::Copy => {
+                self.copy();
+            }
+            Command::Paste if self.mode != Mode::View => self.paste(),
+            Command::Paste => {}
+            Command::SelectAll if self.view_has_focus() => self.tab_mut().view.select_all(),
+            Command::SelectAll => self.travel(Editor::select_all),
+            Command::Find => self.open_find(false),
+            Command::Replace => self.open_find(true),
+            Command::FindNext => self.find_step(true),
+            Command::FindPrevious => self.find_step(false),
+            Command::Preview => self.set_mode(Mode::View),
+            Command::Split => self.set_mode(Mode::Split),
+            Command::Source => self.set_mode(Mode::Source),
+            Command::Sidebar => self.sidebar.visible = !self.sidebar.visible,
+            Command::Files => (self.sidebar.visible, self.sidebar.outline) = (true, false),
+            Command::Outline => {
+                (self.sidebar.visible, self.sidebar.outline) = (true, true);
+                self.tab_mut().refresh_view();
+            }
+            Command::Theme => self.toggle_theme(),
+            Command::ZoomIn => self.set_zoom(self.zoom * 1.1),
+            Command::ZoomOut => self.set_zoom(self.zoom / 1.1),
+            Command::ZoomReset => self.set_zoom(1.0),
+        }
+    }
+
+    fn new_tab(&mut self) {
+        let empty = Loaded {
+            text: String::new(),
+            bom: false,
+            read_only: false,
+            stamp: None,
+        };
+        let tab = Tab::new(self.next_id, None, empty);
+        self.next_id += 1;
+        if self.tab().welcome && self.tab().is_placeholder() {
+            self.tabs[self.active] = tab;
+            self.activate(self.active);
+        } else {
+            self.tabs.insert(self.active + 1, tab);
+            self.activate(self.active + 1);
+        }
+        if self.mode == Mode::View {
+            self.set_mode(Mode::Source);
+        }
+    }
+
     /// Shortcuts that work everywhere. False if the key is none of them.
-    fn shortcut(
-        &mut self,
-        events: &ActiveEventLoop,
-        key: &Key,
-        letter: &str,
-        previous: Option<Confirm>,
-    ) -> bool {
+    fn shortcut(&mut self, key: &Key, letter: &str, previous: Option<Confirm>) -> bool {
         // Ctrl+Alt is AltGr on Windows: that types characters and is no shortcut.
         let command = self.modifiers.control_key() && !self.modifiers.alt_key();
         let shift = self.modifiers.shift_key();
-        if *key == Key::Named(NamedKey::F5) {
-            self.reload(previous);
-            return true;
-        }
-        if !command {
-            return false;
-        }
         let tabs = self.tabs.len();
-        match (key, letter) {
+        let found = match (key, letter) {
+            (Key::Named(NamedKey::F5), _) => Command::Reload,
+            (Key::Named(NamedKey::F3), _) if shift => Command::FindPrevious,
+            (Key::Named(NamedKey::F3), _) => Command::FindNext,
+            _ if !command => return false,
             (Key::Named(NamedKey::Tab), _) if shift => {
                 self.activate((self.active + tabs - 1) % tabs);
+                return true;
             }
             (Key::Named(NamedKey::Tab | NamedKey::PageDown), _) => {
                 self.activate((self.active + 1) % tabs);
+                return true;
             }
-            (Key::Named(NamedKey::PageUp), _) => self.activate((self.active + tabs - 1) % tabs),
-            (_, "q") => self.quit(events, previous),
-            (_, "w") => {
-                if self.close(self.active, previous) {
-                    events.exit();
-                }
+            (Key::Named(NamedKey::PageUp), _) => {
+                self.activate((self.active + tabs - 1) % tabs);
+                return true;
             }
-            (_, "s") => self.save(previous),
-            (_, "e") => self.toggle_mode(),
-            (_, "p") => self.set_mode(if self.mode == Mode::Split {
-                Mode::Source
-            } else {
-                Mode::Split
-            }),
-            (_, "b") => self.sidebar.visible = !self.sidebar.visible,
-            (_, "d") => self.toggle_theme(),
-            (_, "+" | "=") => self.set_zoom(self.zoom * 1.1),
-            (_, "-") => self.set_zoom(self.zoom / 1.1),
-            (_, "0") => self.set_zoom(1.0),
+            (_, "n") => Command::New,
+            (_, "o") if shift => Command::OpenFolder,
+            (_, "o") => Command::OpenFile,
+            (_, "s") if shift => Command::SaveAs,
+            (_, "s") => Command::Save,
+            (_, "q") => Command::Quit,
+            (_, "w") => Command::CloseTab,
+            (_, "f") => Command::Find,
+            (_, "h") => Command::Replace,
+            (_, "e") => {
+                self.toggle_mode();
+                return true;
+            }
+            (_, "p") if self.mode == Mode::Split => Command::Source,
+            (_, "p") => Command::Split,
+            (_, "b") => Command::Sidebar,
+            (_, "d") => Command::Theme,
+            (_, "+" | "=") => Command::ZoomIn,
+            (_, "-") => Command::ZoomOut,
+            (_, "0") => Command::ZoomReset,
             _ => return false,
-        }
+        };
+        self.command(found, previous);
         true
     }
 
-    fn key(&mut self, events: &ActiveEventLoop, event: &KeyEvent) {
+    fn key(&mut self, key: &Key, text: Option<&str>) {
         if matches!(
-            event.logical_key,
+            key,
             Key::Named(NamedKey::Shift | NamedKey::Control | NamedKey::Alt | NamedKey::AltGraph)
         ) {
             return;
         }
+        // Moving through a menu is not yet another request.
+        if self.menu.is_some() {
+            return self.menu_key(key);
+        }
+        if self.dialog.is_none() && *key == Key::Named(NamedKey::F10) {
+            self.menu = Some(menu::Open {
+                menu: 0,
+                selected: Some(0),
+            });
+            return;
+        }
         let previous = self.confirm.take();
         self.message = None;
-        let letter = match event.logical_key.as_ref() {
+        let letter = match key.as_ref() {
             Key::Character(c) => c.to_lowercase(),
             _ => String::new(),
         };
         let command = self.modifiers.control_key() && !self.modifiers.alt_key();
-        if !self.shortcut(events, &event.logical_key, &letter, previous) {
-            if self.mode == Mode::View {
-                self.view_key(&event.logical_key, &letter, command);
+        if self.dialog.is_some() {
+            self.dialog_key(key, text, &letter);
+        } else if !self.shortcut(key, &letter, previous) {
+            if self.finder.focus.is_some() {
+                self.find_key(key, text, &letter);
+            } else if self.finder.open && *key == Key::Named(NamedKey::Escape) {
+                self.close_find();
+            } else if self.mode == Mode::View {
+                self.view_key(key, &letter, command);
             } else {
-                self.source_key(event, &letter, command);
+                self.source_key(key, text, &letter, command);
             }
         }
-        self.redraw_later();
+    }
+
+    fn menu_key(&mut self, key: &Key) {
+        let Some(mut open) = self.menu else {
+            return;
+        };
+        let menus = MENUS.len();
+        match key {
+            Key::Named(NamedKey::ArrowDown) => open.step(true),
+            Key::Named(NamedKey::ArrowUp) => open.step(false),
+            Key::Named(NamedKey::ArrowRight | NamedKey::ArrowLeft) => {
+                let right = *key == Key::Named(NamedKey::ArrowRight);
+                open.menu = (open.menu + if right { 1 } else { menus - 1 }) % menus;
+                open.selected = Some(0);
+            }
+            Key::Named(NamedKey::Enter) => {
+                self.menu = None;
+                if let Some(command) = open.command() {
+                    let previous = self.confirm.take();
+                    self.message = None;
+                    self.command(command, previous);
+                }
+                return;
+            }
+            Key::Named(NamedKey::Escape | NamedKey::F10) => {
+                self.menu = None;
+                return;
+            }
+            _ => {}
+        }
+        self.menu = Some(open);
+    }
+
+    fn field(&mut self, input: Input) -> Option<&mut Editor> {
+        match input {
+            Input::Dialog => self.dialog.as_mut().map(|d| &mut d.input),
+            Input::Find => Some(&mut self.finder.find),
+            Input::Replace => Some(&mut self.finder.replace),
+        }
+    }
+
+    /// Editing keys of a one-line field; true if its text changed.
+    fn edit_field(&mut self, input: Input, key: &Key, text: Option<&str>, letter: &str) -> bool {
+        let (ctrl, alt) = (self.modifiers.control_key(), self.modifiers.alt_key());
+        let (command, shift) = (ctrl && !alt, self.modifiers.shift_key());
+        let pasted = (command && letter == "v") || (shift && *key == Key::Named(NamedKey::Insert));
+        let pasted = pasted.then(|| {
+            let content = self.clipboard().and_then(|c| c.get_text().ok());
+            content.unwrap_or_default().replace(['\r', '\n'], " ")
+        });
+        if command && (letter == "c" || letter == "x") {
+            let Some(selected) = self.field(input).map(|f| f.selected().to_owned()) else {
+                return false;
+            };
+            let copied = !selected.is_empty()
+                && self
+                    .clipboard()
+                    .is_some_and(|c| c.set_text(selected).is_ok());
+            if !copied || letter == "c" {
+                return false;
+            }
+        }
+        let Some(field) = self.field(input) else {
+            return false;
+        };
+        let before = field.revision();
+        match key {
+            _ if pasted.is_some() => field.paste(pasted.as_deref().unwrap_or_default()),
+            Key::Named(NamedKey::ArrowLeft) if command => field.word_left(shift),
+            Key::Named(NamedKey::ArrowRight) if command => field.word_right(shift),
+            Key::Named(NamedKey::ArrowLeft) => field.left(shift),
+            Key::Named(NamedKey::ArrowRight) => field.right(shift),
+            Key::Named(NamedKey::Home) => field.set_cursor(0, shift),
+            Key::Named(NamedKey::End) => field.set_cursor(field.text().len(), shift),
+            Key::Named(NamedKey::Backspace) => field.backspace(command),
+            Key::Named(NamedKey::Delete) => field.delete(command),
+            _ if command && letter == "a" => field.select_all(),
+            _ if command && letter == "x" => field.delete_selection(),
+            _ if command && letter == "z" => field.undo(),
+            _ if command && letter == "y" => field.redo(),
+            _ if ctrl == alt => {
+                if let Some(text) = text.filter(|t| !t.chars().any(char::is_control)) {
+                    field.type_text(text);
+                }
+            }
+            _ => {}
+        }
+        field.revision() != before
+    }
+
+    fn dialog_key(&mut self, key: &Key, text: Option<&str>, letter: &str) {
+        let Some(dialog) = &mut self.dialog else {
+            return;
+        };
+        match key {
+            Key::Named(NamedKey::Escape) => self.dialog = None,
+            Key::Named(NamedKey::ArrowDown) => dialog.select(true),
+            Key::Named(NamedKey::ArrowUp) => dialog.select(false),
+            Key::Named(NamedKey::Tab) => dialog.complete(),
+            Key::Named(NamedKey::Enter) => {
+                if let Some(path) = dialog.submit() {
+                    self.dialog_done(path);
+                }
+            }
+            _ => {
+                if self.edit_field(Input::Dialog, key, text, letter)
+                    && let Some(dialog) = &mut self.dialog
+                {
+                    dialog.update();
+                }
+            }
+        }
+    }
+
+    fn find_key(&mut self, key: &Key, text: Option<&str>, letter: &str) {
+        let Some(input) = self.finder.focus else {
+            return;
+        };
+        let (ctrl, alt) = (self.modifiers.control_key(), self.modifiers.alt_key());
+        let shift = self.modifiers.shift_key();
+        match key {
+            Key::Named(NamedKey::Escape) => self.close_find(),
+            Key::Named(NamedKey::Tab) if self.finder.replacing => {
+                self.finder.focus = Some(if input == Input::Find {
+                    Input::Replace
+                } else {
+                    Input::Find
+                });
+            }
+            Key::Named(NamedKey::Enter) if ctrl => self.replace_all(),
+            Key::Named(NamedKey::Enter) if input == Input::Replace => self.replace_one(),
+            Key::Named(NamedKey::Enter) => self.find_step(!shift),
+            _ if alt && !ctrl && letter == "c" => self.toggle_option(Toggle::Case),
+            _ if alt && !ctrl && letter == "w" => self.toggle_option(Toggle::Word),
+            _ if alt && !ctrl && letter == "r" => self.toggle_option(Toggle::Regex),
+            _ => {
+                if self.edit_field(input, key, text, letter) && input == Input::Find {
+                    self.pattern_changed();
+                }
+            }
+        }
     }
 
     fn view_key(&mut self, key: &Key, letter: &str, command: bool) {
@@ -1340,14 +1791,14 @@ impl App {
         }
     }
 
-    fn source_key(&mut self, event: &KeyEvent, letter: &str, command: bool) {
+    fn source_key(&mut self, key: &Key, text: Option<&str>, letter: &str, command: bool) {
         // Keys belong to the input method while it is composing.
         if !self.tab().source.preedit.is_empty() {
             return;
         }
         let shift = self.modifiers.shift_key();
         let page = self.tab().source.page_lines();
-        if let Key::Named(key) = event.logical_key {
+        if let Key::Named(key) = *key {
             match key {
                 NamedKey::ArrowLeft if command => return self.travel(|e| e.word_left(shift)),
                 NamedKey::ArrowRight if command => return self.travel(|e| e.word_right(shift)),
@@ -1378,15 +1829,9 @@ impl App {
         }
         if command {
             match letter {
-                "a" if self.view_has_focus() => self.tab_mut().view.select_all(),
-                "a" => self.travel(Editor::select_all),
-                "c" => {
-                    self.copy();
-                }
-                // Cut only what has safely reached the clipboard.
-                "x" if !self.tab().disk.read_only && !self.view_has_focus() && self.copy() => {
-                    self.edit(Editor::delete_selection);
-                }
+                "a" => self.command(Command::SelectAll, None),
+                "c" => self.command(Command::Copy, None),
+                "x" => self.command(Command::Cut, None),
                 "v" => self.paste(),
                 "z" if shift => self.edit(Editor::redo),
                 "z" => self.edit(Editor::undo),
@@ -1394,14 +1839,42 @@ impl App {
                 _ => {}
             }
         } else if self.modifiers.control_key() == self.modifiers.alt_key()
-            && let Some(text) = &event.text
+            && let Some(text) = text
             && !text.chars().any(char::is_control)
         {
             self.edit(|e| e.type_text(text));
         }
     }
 
+    /// Input methods are wanted wherever text can be typed.
+    fn update_ime(&self) {
+        if let Some(screen) = &self.screen {
+            let typing =
+                self.dialog.is_some() || self.finder.focus.is_some() || self.mode != Mode::View;
+            screen.window.set_ime_allowed(typing);
+        }
+    }
+
     fn input_method(&mut self, ime: Ime) {
+        let field = if self.dialog.is_some() {
+            Some(Input::Dialog)
+        } else {
+            self.finder.focus
+        };
+        if let Some(input) = field {
+            if let Ime::Commit(text) = ime {
+                if let Some(field) = self.field(input) {
+                    field.type_text(&text);
+                }
+                match (&mut self.dialog, input) {
+                    (Some(dialog), _) => dialog.update(),
+                    (None, Input::Find) => self.pattern_changed(),
+                    (None, _) => {}
+                }
+                self.redraw_later();
+            }
+            return;
+        }
         if self.mode == Mode::View {
             return;
         }
@@ -1466,7 +1939,8 @@ impl ApplicationHandler for App {
         match event {
             WindowEvent::CloseRequested => {
                 let previous = self.confirm.take();
-                self.quit(events, previous);
+                (self.menu, self.dialog) = (None, None);
+                self.command(Command::Quit, previous);
                 self.redraw_later();
             }
             WindowEvent::RedrawRequested => {
@@ -1487,7 +1961,9 @@ impl ApplicationHandler for App {
             }
             WindowEvent::ModifiersChanged(modifiers) => self.modifiers = modifiers.state(),
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
-                self.key(events, &event);
+                self.key(&event.logical_key, event.text.as_deref());
+                self.update_ime();
+                self.redraw_later();
             }
             WindowEvent::Ime(ime) => self.input_method(ime),
             WindowEvent::MouseWheel { delta, .. } => {
@@ -1506,15 +1982,21 @@ impl ApplicationHandler for App {
                 button: MouseButton::Left,
                 ..
             } => match state {
-                ElementState::Pressed => self.press(events),
+                ElementState::Pressed => {
+                    self.press();
+                    self.update_ime();
+                }
                 ElementState::Released => self.release(),
             },
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 button: MouseButton::Middle,
                 ..
-            } => self.middle_press(events),
+            } => self.middle_press(),
             _ => {}
+        }
+        if self.exit {
+            events.exit();
         }
     }
 }
@@ -1719,5 +2201,182 @@ mod tests {
             }
         }
         assert_eq!(app.sidebar.headings.len(), 2);
+    }
+
+    fn press_keys(app: &mut App, ctrl: bool, keys: &[Key]) {
+        app.modifiers = if ctrl {
+            ModifiersState::CONTROL
+        } else {
+            ModifiersState::empty()
+        };
+        for key in keys {
+            let text = match key {
+                Key::Character(c) if !ctrl => Some(c.as_str()),
+                _ => None,
+            };
+            app.key(key, text);
+        }
+        app.modifiers = ModifiersState::empty();
+    }
+
+    fn typed(app: &mut App, text: &str) {
+        for c in text.chars() {
+            press_keys(app, false, &[Key::Character(c.to_string().as_str().into())]);
+        }
+    }
+
+    fn ctrl(app: &mut App, letter: &str) {
+        press_keys(app, true, &[Key::Character(letter.into())]);
+    }
+
+    fn named(app: &mut App, key: NamedKey) {
+        press_keys(app, false, &[Key::Named(key)]);
+    }
+
+    fn draw(app: &mut App) {
+        let mut pixels = vec![0; 1000 * 800];
+        app.size = (1000, 800);
+        app.render(&mut Canvas::new(&mut pixels, 1000, 800));
+    }
+
+    #[test]
+    fn find_walks_through_the_matches_and_replaces_them() {
+        let (mut app, _) = app("find", b"one two\nTwo one two\n");
+        ctrl(&mut app, "f");
+        typed(&mut app, "two");
+        draw(&mut app);
+        assert_eq!(app.tab().editor.selection(), 4..7);
+        assert_eq!((app.current_match(), app.finder.open), (Some(0), true));
+        named(&mut app, NamedKey::Enter);
+        named(&mut app, NamedKey::Enter);
+        assert_eq!(app.tab().editor.selection(), 16..19);
+        // Around the end, and backwards again.
+        named(&mut app, NamedKey::F3);
+        assert_eq!(app.tab().editor.selection(), 4..7);
+        press_keys(&mut app, false, &[Key::Named(NamedKey::F3)]);
+        app.find_step(false);
+        assert_eq!(app.tab().editor.selection(), 4..7);
+        // The text was never typed into.
+        assert!(!app.tab().editor.is_modified());
+
+        ctrl(&mut app, "h");
+        named(&mut app, NamedKey::Tab);
+        typed(&mut app, "2");
+        named(&mut app, NamedKey::Enter);
+        assert_eq!(app.tab().editor.text(), "one 2\nTwo one two\n");
+        assert_eq!(app.tab().editor.selected(), "Two");
+        app.replace_all();
+        assert_eq!(app.tab().editor.text(), "one 2\n2 one 2\n");
+        named(&mut app, NamedKey::Escape);
+        assert!(!app.finder.open && app.tab().source.highlights.is_empty());
+        ctrl(&mut app, "z");
+        assert_eq!(app.tab().editor.text(), "one 2\nTwo one two\n");
+    }
+
+    #[test]
+    fn find_in_the_preview_selects_shown_text() {
+        let (mut app, _) = app("findview", b"**bo**ld\n\ntext\n\nbold\n");
+        app.set_mode(Mode::View);
+        draw(&mut app);
+        ctrl(&mut app, "f");
+        typed(&mut app, "bold");
+        // The markers are not part of the shown text.
+        assert_eq!(app.tab().view.selected_text().as_deref(), Some("bold"));
+        let first = app.tab().view.place_marker();
+        named(&mut app, NamedKey::Enter);
+        assert_eq!(app.tab().view.selected_text().as_deref(), Some("bold"));
+        assert_eq!(app.tab().view.place_marker(), first);
+        typed(&mut app, "x");
+        assert_eq!(app.tab().view.selected_text(), None);
+        assert_eq!(app.mode, Mode::View);
+    }
+
+    #[test]
+    fn an_invalid_expression_changes_nothing() {
+        let (mut app, _) = app("regex", b"a(b\n");
+        ctrl(&mut app, "h");
+        app.toggle_option(Toggle::Regex);
+        typed(&mut app, "(");
+        draw(&mut app);
+        app.replace_all();
+        assert!(!app.tab().editor.is_modified());
+    }
+
+    #[test]
+    fn a_new_text_is_saved_under_a_name_without_overwriting_by_accident() {
+        let (mut app, path) = app("saveas", b"existing\n");
+        ctrl(&mut app, "n");
+        typed(&mut app, "fresh");
+        ctrl(&mut app, "s");
+        assert!(app.dialog.is_some());
+        typed(&mut app, "a.md");
+        // The file is open in the other tab.
+        named(&mut app, NamedKey::Enter);
+        assert!(app.dialog.is_some());
+        assert!(!app.close(0, None));
+        typed(&mut app, "x");
+        press_keys(&mut app, false, &[Key::Named(NamedKey::Backspace)]);
+        named(&mut app, NamedKey::Enter);
+        // Now it only exists: the first request asks, the second one overwrites.
+        assert_eq!(read(&path), "existing\n");
+        assert!(app.dialog.is_some());
+        named(&mut app, NamedKey::Enter);
+        assert!(app.dialog.is_none());
+        assert_eq!(read(&path), "fresh");
+        assert!(!app.tab().editor.is_modified());
+        assert_eq!(
+            app.tab().file.as_deref().map(identity),
+            Some(identity(&path))
+        );
+    }
+
+    #[test]
+    fn the_dialog_opens_files_and_folders() {
+        let (mut app, path) = app("open", b"first\n");
+        let folder = path.with_file_name("notes");
+        fs::create_dir_all(&folder).expect("folder");
+        fs::write(folder.join("deep.md"), "deep\n").expect("write");
+        ctrl(&mut app, "o");
+        // Enter takes the best match: first the folder, then the file in it.
+        typed(&mut app, "not");
+        named(&mut app, NamedKey::Enter);
+        typed(&mut app, "dee");
+        draw(&mut app);
+        named(&mut app, NamedKey::Enter);
+        assert!(app.dialog.is_none());
+        assert_eq!(app.tab().editor.text(), "deep\n");
+
+        app.open_dialog(Purpose::OpenFolder);
+        draw(&mut app);
+        named(&mut app, NamedKey::Enter);
+        assert!(app.dialog.is_none() && app.sidebar.visible);
+        assert_eq!(app.sidebar.root(), identity(&folder));
+
+        app.open_dialog(Purpose::OpenFile);
+        typed(&mut app, "missing.md");
+        named(&mut app, NamedKey::Enter);
+        assert!(app.dialog.is_some());
+        named(&mut app, NamedKey::Escape);
+        assert!(app.dialog.is_none());
+    }
+
+    #[test]
+    fn menus_run_commands_and_keep_confirmations() {
+        let (mut app, _) = app("menu", b"text\n");
+        app.edit(|e| e.type_text("x"));
+        // File > Close Tab, twice, with the keyboard.
+        for expected in [false, true] {
+            named(&mut app, NamedKey::F10);
+            draw(&mut app);
+            for _ in 0..6 {
+                named(&mut app, NamedKey::ArrowDown);
+            }
+            assert_eq!(
+                app.menu.and_then(|open| open.command()),
+                Some(Command::CloseTab)
+            );
+            named(&mut app, NamedKey::Enter);
+            assert_eq!(app.exit, expected);
+        }
     }
 }

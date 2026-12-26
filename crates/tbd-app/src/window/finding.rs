@@ -1,0 +1,385 @@
+//! The find and replace bar.
+
+use std::ops::Range;
+
+use tbd_editor::{Editor, Search};
+
+use super::{App, Input, Pane};
+use crate::canvas::{Canvas, Rect};
+use crate::chrome::{Action, BAR_HEIGHT, Hits, Pen};
+use crate::tab::Mode;
+
+/// Matches that are remembered and highlighted; more are only counted.
+const MATCH_LIMIT: usize = 100_000;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Toggle {
+    Case,
+    Word,
+    Regex,
+}
+
+pub struct FindBar {
+    pub open: bool,
+    /// The second row with the replacement is shown.
+    pub replacing: bool,
+    pub find: Editor,
+    pub replace: Editor,
+    /// The field that gets the keys; `None` while the text has them.
+    pub focus: Option<Input>,
+    case_sensitive: bool,
+    whole_word: bool,
+    regex: bool,
+    total: usize,
+    /// Tab and text revision the matches belong to.
+    searched: Option<(u64, u64)>,
+    error: Option<String>,
+    /// Where a search started, so that it narrows while the pattern is typed.
+    origin: usize,
+}
+
+impl Default for FindBar {
+    fn default() -> Self {
+        FindBar {
+            open: false,
+            replacing: false,
+            find: Editor::new(String::new()),
+            replace: Editor::new(String::new()),
+            focus: None,
+            case_sensitive: false,
+            whole_word: false,
+            regex: false,
+            total: 0,
+            searched: None,
+            error: None,
+            origin: 0,
+        }
+    }
+}
+
+impl FindBar {
+    fn search(&self) -> Option<Result<Search, String>> {
+        let pattern = self.find.text();
+        (!pattern.is_empty())
+            .then(|| Search::new(pattern, self.regex, self.case_sensitive, self.whole_word))
+    }
+
+    /// The next search starts at the cursor the user has placed.
+    pub fn origin_at(&mut self, editor: &Editor) {
+        self.origin = editor.selection().start;
+    }
+
+    /// Searches again even though tab and revision are the same.
+    pub fn forget_matches(&mut self) {
+        self.searched = None;
+    }
+
+    pub fn height(&self, scale: f32) -> f32 {
+        let rows = if self.replacing { 2.0 } else { 1.0 };
+        if self.open {
+            (BAR_HEIGHT * scale).round() * rows
+        } else {
+            0.0
+        }
+    }
+
+    /// Text for the right of the find field.
+    fn summary(&self, current: Option<usize>, preview: bool) -> String {
+        if let Some(error) = &self.error {
+            return error.clone();
+        }
+        if self.find.text().is_empty() {
+            return String::new();
+        }
+        if preview {
+            return if self.total == 0 {
+                "No match".to_owned()
+            } else {
+                String::new()
+            };
+        }
+        match current {
+            _ if self.total == 0 => "No match".to_owned(),
+            Some(number) => format!("{} of {}", number + 1, self.total),
+            None => format!("{} matches", self.total),
+        }
+    }
+
+    pub fn draw(
+        &self,
+        canvas: &mut Canvas,
+        pen: &mut Pen,
+        hits: &mut Hits,
+        area: Rect,
+        current: Option<usize>,
+        preview: bool,
+    ) {
+        let (theme, s) = (pen.theme, pen.scale);
+        canvas.rect(area.x, area.y, area.width, area.height, theme.panel);
+        canvas.rect(
+            area.x,
+            area.y + area.height - 1.0,
+            area.width,
+            1.0,
+            theme.line,
+        );
+        hits.add(area, Action::Nothing);
+        let row = (BAR_HEIGHT * s).round();
+        let gap = 4.0 * s;
+        let height = row - 2.0 * gap;
+        let label = 62.0 * s;
+        let field = (area.width - 420.0 * s).clamp(80.0 * s, 420.0 * s);
+        let place = |x: f32, width: f32, line: f32| Rect {
+            x,
+            y: area.y + line * row + gap,
+            width,
+            height,
+        };
+
+        let mut x = area.x + label + gap;
+        pen.text(
+            canvas,
+            "Find",
+            place(area.x, label, 0.0),
+            10.0 * s,
+            theme.muted,
+            false,
+        );
+        let entry = place(x, field, 0.0);
+        let focused = self.focus == Some(Input::Find);
+        pen.field(canvas, hits, entry, &self.find, focused, Input::Find);
+        x += field + gap;
+        let toggles = [
+            ("Aa", self.case_sensitive, Toggle::Case),
+            ("W", self.whole_word, Toggle::Word),
+            (".*", self.regex, Toggle::Regex),
+        ];
+        for (name, on, toggle) in toggles {
+            let at = place(x, 30.0 * s, 0.0);
+            pen.button(canvas, hits, at, name, on, Action::Toggle(toggle));
+            x += 32.0 * s;
+        }
+        for (name, forward) in [("‹", false), ("›", true)] {
+            let at = place(x, 26.0 * s, 0.0);
+            pen.button(canvas, hits, at, name, false, Action::Step(forward));
+            x += 28.0 * s;
+        }
+        let close = place(area.x + area.width - 30.0 * s, 26.0 * s, 0.0);
+        let room = (close.x - x - gap).max(0.0);
+        let summary = self.summary(current, preview);
+        pen.text(
+            canvas,
+            &summary,
+            place(x, room, 0.0),
+            6.0 * s,
+            theme.muted,
+            false,
+        );
+        pen.button(canvas, hits, close, "×", false, Action::CloseFind);
+
+        if self.replacing {
+            let mut x = area.x + label + gap;
+            pen.text(
+                canvas,
+                "Replace",
+                place(area.x, label, 1.0),
+                10.0 * s,
+                theme.muted,
+                false,
+            );
+            let entry = place(x, field, 1.0);
+            let focused = self.focus == Some(Input::Replace);
+            pen.field(canvas, hits, entry, &self.replace, focused, Input::Replace);
+            x += field + gap;
+            let one = place(x, 70.0 * s, 1.0);
+            pen.button(canvas, hits, one, "Replace", false, Action::Replace);
+            let every = place(x + 72.0 * s, 40.0 * s, 1.0);
+            pen.button(canvas, hits, every, "All", false, Action::ReplaceAll);
+        }
+    }
+}
+
+impl App {
+    /// Replacing happens in the source: show it and let it have the focus.
+    fn go_to_source(&mut self) {
+        if self.mode == Mode::View {
+            self.set_mode(Mode::Source);
+        }
+        self.focus = Pane::Source;
+    }
+
+    pub(super) fn open_find(&mut self, replacing: bool) {
+        if replacing {
+            self.go_to_source();
+        }
+        let selected = if self.view_has_focus() {
+            self.tab().view.selected_text().unwrap_or_default()
+        } else {
+            self.tab().editor.selected().to_owned()
+        };
+        let origin = self.tab().editor.selection().start;
+        let bar = &mut self.finder;
+        if !bar.open {
+            bar.replacing = false;
+        }
+        bar.open = true;
+        bar.replacing |= replacing;
+        bar.focus = Some(Input::Find);
+        bar.origin = origin;
+        if !selected.is_empty() && !selected.contains(['\n', '\r']) {
+            bar.find = Editor::new(selected);
+        }
+        bar.find.select_all();
+        bar.searched = None;
+        self.refresh_matches();
+    }
+
+    pub(super) fn close_find(&mut self) {
+        self.finder.open = false;
+        self.finder.focus = None;
+        self.finder.searched = None;
+        for tab in &mut self.tabs {
+            tab.source.highlights = Vec::new();
+        }
+    }
+
+    /// Searches the source again if the pattern, the text or the tab changed.
+    pub(super) fn refresh_matches(&mut self) {
+        let bar = &mut self.finder;
+        let tab = &mut self.tabs[self.active];
+        let key = Some((tab.id, tab.editor.revision()));
+        if !bar.open || bar.searched == key {
+            return;
+        }
+        bar.searched = key;
+        bar.error = None;
+        let (matches, total) = match bar.search() {
+            Some(Ok(search)) => search.find_all(tab.editor.text(), MATCH_LIMIT),
+            Some(Err(error)) => {
+                bar.error = Some(error);
+                (Vec::new(), 0)
+            }
+            None => (Vec::new(), 0),
+        };
+        (tab.source.highlights, bar.total) = (matches, total);
+    }
+
+    /// The pattern or an option changed: search from where the search started.
+    pub(super) fn pattern_changed(&mut self) {
+        self.finder.searched = None;
+        self.refresh_matches();
+        if self.view_has_focus() {
+            self.tab_mut().view.clear_selection();
+            self.find_step(true);
+        } else {
+            let origin = self.finder.origin;
+            let matches = &self.tab().source.highlights;
+            let next = matches.partition_point(|m| m.start < origin);
+            if let Some(found) = matches.get(next).or_else(|| matches.first()).cloned() {
+                self.select_match(found);
+            }
+        }
+    }
+
+    pub(super) fn toggle_option(&mut self, toggle: Toggle) {
+        let bar = &mut self.finder;
+        let option = match toggle {
+            Toggle::Case => &mut bar.case_sensitive,
+            Toggle::Word => &mut bar.whole_word,
+            Toggle::Regex => &mut bar.regex,
+        };
+        *option = !*option;
+        self.pattern_changed();
+    }
+
+    fn select_match(&mut self, found: Range<usize>) {
+        self.sync();
+        let tab = self.tab_mut();
+        tab.editor.set_cursor(found.start, false);
+        tab.editor.set_cursor(found.end, true);
+        tab.source.forget_column();
+        self.reveal();
+    }
+
+    /// The number of the match that is selected.
+    pub(super) fn current_match(&self) -> Option<usize> {
+        let tab = self.tab();
+        let selection = tab.editor.selection();
+        let matches = &tab.source.highlights;
+        let at = matches.partition_point(|m| m.start < selection.start);
+        (matches.get(at) == Some(&selection)).then_some(at)
+    }
+
+    /// Goes to the next or previous match, around the ends.
+    pub(super) fn find_step(&mut self, forward: bool) {
+        if !self.finder.open {
+            return self.open_find(false);
+        }
+        if self.view_has_focus() {
+            self.sync();
+            let Some(Ok(search)) = self.finder.search() else {
+                return;
+            };
+            let tab = &mut self.tabs[self.active];
+            let found = tab.view.find(&mut self.fonts, &search, forward);
+            // The count only says whether there is anything to find.
+            self.finder.total = usize::from(found);
+            return self.follow_scroll(Pane::View);
+        }
+        self.refresh_matches();
+        let selection = self.tab().editor.selection();
+        let matches = &self.tab().source.highlights;
+        let found = if forward {
+            let mut at = matches.partition_point(|m| m.start < selection.end);
+            // An empty match at the cursor was found already.
+            if matches.get(at) == Some(&selection) {
+                at += 1;
+            }
+            matches.get(at).or_else(|| matches.first())
+        } else {
+            let at = matches.partition_point(|m| m.start < selection.start);
+            at.checked_sub(1)
+                .map_or_else(|| matches.last(), |at| matches.get(at))
+        };
+        if let Some(found) = found.cloned() {
+            self.finder.origin = found.start;
+            self.select_match(found);
+        }
+    }
+
+    /// Replaces the selected match and goes to the next; first selects one if none is.
+    pub(super) fn replace_one(&mut self) {
+        self.go_to_source();
+        if self.tab().disk.read_only {
+            return self.say("Not valid UTF-8: read-only");
+        }
+        let Some(Ok(search)) = self.finder.search() else {
+            return;
+        };
+        let selection = self.tab().editor.selection();
+        let template = self.finder.replace.text().to_owned();
+        let tab = self.tab_mut();
+        if search.replace_at(&mut tab.editor, selection, &template) {
+            self.preview_due = None;
+            self.reveal();
+        }
+        self.find_step(true);
+    }
+
+    pub(super) fn replace_all(&mut self) {
+        self.go_to_source();
+        if self.tab().disk.read_only {
+            return self.say("Not valid UTF-8: read-only");
+        }
+        let Some(Ok(search)) = self.finder.search() else {
+            return;
+        };
+        let template = self.finder.replace.text().to_owned();
+        let count = search.replace_all(&mut self.tab_mut().editor, &template);
+        self.preview_due = None;
+        self.reveal();
+        self.say(format!(
+            "Replaced {count} matches  •  Ctrl+Z undoes all of them"
+        ));
+    }
+}

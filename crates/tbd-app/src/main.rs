@@ -40,7 +40,10 @@ Options:
   --size WxH             window or image size in pixels (default 1000x800)
   -h, --help             show this help
 
-Keys: Ctrl+E view/source; Ctrl+P split view; Ctrl+B sidebar; Ctrl+S save; F5 reload;
+Keys: F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+N new;
+Ctrl+Shift+S save as; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
+in the find bar Alt+C case, Alt+W whole word, Alt+R regular expression, Ctrl+Enter
+replace all. Ctrl+E preview/source; Ctrl+P split view; Ctrl+B sidebar; Ctrl+S save; F5 reload;
 Ctrl+Tab and Ctrl+Shift+Tab next and previous tab; Ctrl+W close tab; Ctrl+Q quit;
 Ctrl +/-/0 zoom; Ctrl+D dark theme.
 View: arrows, Page Up/Down, Space, Home, End scroll; Alt+Left back.

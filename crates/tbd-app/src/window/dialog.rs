@@ -1,0 +1,366 @@
+//! The dialog for opening files and folders and for saving under a name. Its one field holds a
+//! path; the list shows the folder of that path, narrowed by the rest of it.
+
+use std::path::{MAIN_SEPARATOR, Path, PathBuf, is_separator};
+
+use tbd_editor::Editor;
+
+use super::{App, Input};
+use crate::canvas::{Canvas, Rect};
+use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
+use crate::file::{self, SaveError};
+use crate::sidebar::{self, Entry};
+use crate::tab::identity;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Purpose {
+    OpenFile,
+    OpenFolder,
+    SaveAs,
+}
+
+pub struct Dialog {
+    pub purpose: Purpose,
+    pub input: Editor,
+    /// Relative paths start here.
+    base: PathBuf,
+    /// The listed folder, whether hidden entries are included, and its content.
+    listed: Option<(PathBuf, bool, Vec<Entry>)>,
+    pub shown: Vec<Entry>,
+    pub selected: Option<usize>,
+    /// First visible row.
+    first: usize,
+    rows: usize,
+    pub message: Option<String>,
+    /// An existing file that a second request overwrites.
+    overwrite: Option<PathBuf>,
+}
+
+/// The path without the prefix Windows puts before canonical paths.
+fn readable(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    text.strip_prefix(r"\\?\").unwrap_or(&text).to_owned()
+}
+
+fn with_separator(folder: &Path) -> String {
+    let mut text = readable(folder);
+    if !text.ends_with(is_separator) {
+        text.push(MAIN_SEPARATOR);
+    }
+    text
+}
+
+impl Dialog {
+    pub fn new(purpose: Purpose, base: PathBuf) -> Dialog {
+        let mut dialog = Dialog {
+            purpose,
+            input: Editor::new(String::new()),
+            base: identity(&base),
+            listed: None,
+            shown: Vec::new(),
+            selected: None,
+            first: 0,
+            rows: 10,
+            message: None,
+            overwrite: None,
+        };
+        let start = with_separator(&dialog.base);
+        dialog.set_input(&start);
+        dialog
+    }
+
+    fn set_input(&mut self, text: &str) {
+        self.input = Editor::new(text.to_owned());
+        self.input.set_cursor(text.len(), false);
+        self.update();
+    }
+
+    /// The typed path, with `~` as the home folder.
+    pub fn path(&self) -> PathBuf {
+        self.resolve(self.input.text())
+    }
+
+    fn resolve(&self, typed: &str) -> PathBuf {
+        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+        match (typed.strip_prefix('~'), home) {
+            (Some(rest), Some(home)) if rest.is_empty() || rest.starts_with(is_separator) => {
+                PathBuf::from(home).join(rest.trim_start_matches(is_separator))
+            }
+            _ => self.base.join(typed),
+        }
+    }
+
+    /// The folder that is listed and the beginning of a name in it.
+    fn split(&self) -> (PathBuf, String) {
+        let typed = self.input.text();
+        let cut = typed.rfind(is_separator).map_or(0, |i| i + 1);
+        let (folder, name) = typed.split_at(cut);
+        (self.resolve(folder), name.to_owned())
+    }
+
+    /// Call after every change of the field.
+    pub fn update(&mut self) {
+        let (folder, name) = self.split();
+        let hidden = name.starts_with('.');
+        let current = self
+            .listed
+            .as_ref()
+            .is_some_and(|(f, h, _)| *f == folder && *h == hidden);
+        if !current {
+            let mut entries = sidebar::list(&folder, 0, hidden);
+            if self.purpose == Purpose::OpenFolder {
+                entries.retain(|e| e.folder);
+            }
+            self.listed = Some((folder.clone(), hidden, entries));
+        }
+        let wanted = name.to_lowercase();
+        let entries = self.listed.iter().flat_map(|(_, _, entries)| entries);
+        self.shown = entries
+            .filter(|e| e.name.to_lowercase().contains(&wanted))
+            .cloned()
+            .collect();
+        // Names that begin with the typed text come first.
+        self.shown
+            .sort_by_key(|e| !e.name.to_lowercase().starts_with(&wanted));
+        // Enter takes the best match, except where the typed name itself is meant.
+        self.selected =
+            (!name.is_empty() && self.purpose != Purpose::SaveAs && !self.shown.is_empty())
+                .then_some(0);
+        if name.is_empty()
+            && let Some(parent) = folder.parent()
+        {
+            self.shown.insert(
+                0,
+                Entry {
+                    path: parent.to_path_buf(),
+                    name: "..".to_owned(),
+                    folder: true,
+                    depth: 0,
+                    open: false,
+                },
+            );
+        }
+        self.first = 0;
+        self.message = None;
+        self.overwrite = None;
+    }
+
+    pub fn select(&mut self, down: bool) {
+        let Some(last) = self.shown.len().checked_sub(1) else {
+            return;
+        };
+        let next = match self.selected {
+            None => 0,
+            Some(at) if down => (at + 1).min(last),
+            Some(at) => at.saturating_sub(1),
+        };
+        self.selected = Some(next);
+        self.first = self
+            .first
+            .min(next)
+            .max((next + 1).saturating_sub(self.rows));
+    }
+
+    pub fn scroll(&mut self, rows: isize) {
+        let limit = self.shown.len().saturating_sub(self.rows);
+        self.first = self.first.saturating_add_signed(rows).min(limit);
+    }
+
+    /// Tab: completes the field with the selected or only entry.
+    pub fn complete(&mut self) {
+        let entry = self
+            .selected
+            .and_then(|at| self.shown.get(at))
+            .or_else(|| (self.shown.len() == 1).then(|| &self.shown[0]));
+        let Some(entry) = entry else {
+            return;
+        };
+        let text = if entry.folder {
+            with_separator(&entry.path)
+        } else {
+            readable(&entry.path)
+        };
+        self.set_input(&text);
+    }
+
+    /// Acts on an entry of the list; returns a file or folder to use.
+    pub fn pick(&mut self, index: usize) -> Option<PathBuf> {
+        let entry = self.shown.get(index)?.clone();
+        if entry.folder {
+            self.set_input(&with_separator(&entry.path));
+            None
+        } else if self.purpose == Purpose::SaveAs {
+            self.set_input(&readable(&entry.path));
+            None
+        } else {
+            Some(entry.path)
+        }
+    }
+
+    /// Enter or the button; returns a file or folder to use.
+    pub fn submit(&mut self) -> Option<PathBuf> {
+        if let Some(at) = self.selected {
+            return self.pick(at);
+        }
+        let path = self.path();
+        if self.input.text().is_empty() {
+            None
+        } else if path.is_dir() {
+            if self.purpose == Purpose::OpenFolder {
+                return Some(path);
+            }
+            self.set_input(&with_separator(&path));
+            None
+        } else if self.purpose == Purpose::SaveAs || path.is_file() {
+            Some(path)
+        } else {
+            self.message = Some("There is no such file or folder".to_owned());
+            None
+        }
+    }
+
+    pub fn draw(&mut self, canvas: &mut Canvas, pen: &mut Pen, hits: &mut Hits, window: Rect) {
+        let (theme, s) = (pen.theme, pen.scale);
+        // Nothing behind the dialog can be clicked.
+        hits.add(window, Action::Nothing);
+        let width = (640.0 * s).min(window.width - 20.0 * s).max(0.0);
+        let height = (520.0 * s).min(window.height - 20.0 * s).max(0.0);
+        let area = Rect {
+            x: ((window.width - width) / 2.0).floor(),
+            y: ((window.height - height) / 2.0).floor(),
+            width,
+            height,
+        };
+        pen.panel(canvas, area);
+        let pad = 12.0 * s;
+        let row = (ROW_HEIGHT * s).round();
+        let inner = |y: f32, height: f32| Rect {
+            x: area.x + pad,
+            y,
+            width: (width - 2.0 * pad).max(0.0),
+            height,
+        };
+        let (title, accept) = match self.purpose {
+            Purpose::OpenFile => ("Open File", "Open"),
+            Purpose::OpenFolder => ("Open Folder", "Open Folder"),
+            Purpose::SaveAs => ("Save As", "Save"),
+        };
+        let mut y = area.y + pad;
+        pen.text(canvas, title, inner(y, row), 0.0, theme.text, true);
+        y += row + 4.0 * s;
+        let entry = inner(y, row + 4.0 * s);
+        pen.field(canvas, hits, entry, &self.input, true, Input::Dialog);
+        y += entry.height + 8.0 * s;
+
+        let buttons = area.y + area.height - pad - row;
+        let message = buttons - row;
+        let list = inner(y, (message - y).max(0.0));
+        canvas.rect(list.x, list.y, list.width, list.height, theme.background);
+        self.rows = ((list.height / row) as usize).max(1);
+        let visible = self.shown.iter().enumerate().skip(self.first);
+        for (index, item) in visible.take(self.rows) {
+            let line = Rect {
+                y: list.y + (index - self.first) as f32 * row,
+                height: row,
+                ..list
+            };
+            if self.selected == Some(index) {
+                canvas.rect(line.x, line.y, line.width, line.height, theme.selection);
+            }
+            if item.folder {
+                pen.text(canvas, "▸", line, 8.0 * s, theme.muted, false);
+            }
+            pen.text(canvas, &item.name, line, 24.0 * s, theme.text, false);
+            hits.add(line, Action::Pick(index));
+        }
+        if let Some(text) = &self.message {
+            pen.text(canvas, text, inner(message, row), 0.0, theme.link, false);
+        }
+        let right = area.x + width - pad;
+        let cancel = Rect {
+            x: right - 80.0 * s,
+            y: buttons,
+            width: 80.0 * s,
+            height: row,
+        };
+        let ok = Rect {
+            x: cancel.x - 118.0 * s,
+            width: 110.0 * s,
+            ..cancel
+        };
+        pen.button(canvas, hits, ok, accept, true, Action::Accept);
+        pen.button(canvas, hits, cancel, "Cancel", false, Action::Cancel);
+    }
+}
+
+impl App {
+    pub(super) fn open_dialog(&mut self, purpose: Purpose) {
+        let beside = self.tab().file.as_deref().and_then(Path::parent);
+        let base = beside
+            .filter(|p| !p.as_os_str().is_empty())
+            .map_or_else(|| self.sidebar.root().to_path_buf(), Path::to_path_buf);
+        self.menu = None;
+        self.finder.focus = None;
+        self.dialog = Some(Dialog::new(purpose, base));
+    }
+
+    /// The dialog has chosen `path`.
+    pub(super) fn dialog_done(&mut self, path: PathBuf) {
+        let Some(mut dialog) = self.dialog.take() else {
+            return;
+        };
+        match dialog.purpose {
+            Purpose::OpenFile => {
+                if !self.open_file(path) {
+                    dialog.message = self.message.take();
+                    self.dialog = Some(dialog);
+                }
+            }
+            Purpose::OpenFolder => {
+                self.sidebar.set_root(identity(&path));
+                (self.sidebar.visible, self.sidebar.outline) = (true, false);
+            }
+            Purpose::SaveAs => {
+                if let Err(message) = self.save_as(&path, dialog.overwrite.as_ref()) {
+                    dialog.overwrite = Some(path);
+                    dialog.message = Some(message);
+                    self.dialog = Some(dialog);
+                }
+            }
+        }
+    }
+
+    /// Gives the current text a file name. An existing file is only replaced when `agreed`
+    /// names it, which the message of the error asks for.
+    fn save_as(&mut self, path: &Path, agreed: Option<&PathBuf>) -> Result<(), String> {
+        let wanted = Some(identity(path));
+        let taken = self.tabs.iter().enumerate().any(|(index, tab)| {
+            index != self.active && tab.file.as_deref().map(identity) == wanted
+        });
+        if taken {
+            return Err("That file is open in another tab".to_owned());
+        }
+        let tab = &mut self.tabs[self.active];
+        if tab.disk.read_only {
+            return Err("Not saved: the text is not valid UTF-8".to_owned());
+        }
+        let force = agreed.is_some_and(|agreed| agreed == path);
+        if !force && path.exists() {
+            return Err("The file exists. Save again to overwrite it.".to_owned());
+        }
+        match file::save(path, tab.editor.text(), tab.disk.bom, None, force) {
+            Ok(stamp) => {
+                tab.disk.stamp = Some(stamp);
+                tab.file = Some(path.to_path_buf());
+                tab.editor.mark_saved();
+                self.sidebar.refresh();
+                self.say("Saved");
+                Ok(())
+            }
+            Err(SaveError::Changed) => {
+                Err("The file exists. Save again to overwrite it.".to_owned())
+            }
+            Err(SaveError::Io(error)) => Err(format!("Not saved: {error}")),
+        }
+    }
+}

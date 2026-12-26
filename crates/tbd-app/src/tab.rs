@@ -37,6 +37,8 @@ pub struct Tab {
     /// View position when it was last entered from the source.
     pub view_mark: Option<(usize, f32)>,
     pub disk: Disk,
+    /// The start screen rather than an empty new text.
+    pub welcome: bool,
 }
 
 /// The path in a form in which two names of one file are equal.
@@ -59,6 +61,7 @@ impl Tab {
                 read_only: false,
                 stamp: None,
             },
+            welcome: false,
         };
         tab.take(loaded);
         tab
@@ -95,7 +98,10 @@ impl Tab {
         self.file
             .as_ref()
             .and_then(|path| path.file_name())
-            .map_or_else(|| "tbd".to_owned(), |n| n.to_string_lossy().into_owned())
+            .map_or_else(
+                || if self.welcome { "Welcome" } else { "untitled" }.to_owned(),
+                |n| n.to_string_lossy().into_owned(),
+            )
     }
 
     /// The start screen, which gives way to the first file that is opened.

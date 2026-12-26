@@ -33,6 +33,8 @@ pub struct SourceView {
     goal: Option<f32>,
     /// Text being composed by an input method, shown at the cursor.
     pub preedit: String,
+    /// Matches of a search, sorted.
+    pub highlights: Vec<Range<usize>>,
 }
 
 /// Where a byte of a line is on screen, relative to the start of the line.
@@ -478,6 +480,7 @@ impl SourceView {
         let s = self.scale;
         let selection = editor.selection();
         let preedit = self.preedit.len();
+        let highlights = std::mem::take(&mut self.highlights);
         let mut y = self.padding() - self.offset;
         let mut line = self.top;
         while line > 0 && y > 0.0 {
@@ -489,8 +492,16 @@ impl SourceView {
             let range = editor.line_range(line);
             let (text, cursor) = self.shown(editor, line);
             let buffer = self.buffer(fonts, &text, theme);
+            let first = highlights.partition_point(|m| m.end <= range.start);
+            for found in highlights[first..]
+                .iter()
+                .take_while(|m| m.start < range.end)
+            {
+                paint_range(canvas, theme.mark, buffer, (left, y), found, &range, width);
+            }
             if !selection.is_empty() {
-                paint_selection(canvas, theme, buffer, (left, y), &selection, &range, width);
+                let color = theme.selection;
+                paint_range(canvas, color, buffer, (left, y), &selection, &range, width);
             }
             paint_buffer(canvas, fonts, swash, theme, buffer, (left, y), s, false);
             if let Some(cursor) = cursor {
@@ -518,6 +529,7 @@ impl SourceView {
             y += height;
             line += 1;
         }
+        self.highlights = highlights;
         self.draw_scrollbar(canvas, theme);
     }
 
@@ -540,9 +552,9 @@ impl SourceView {
     }
 }
 
-fn paint_selection(
+fn paint_range(
     canvas: &mut Canvas,
-    theme: &Theme,
+    fill: u32,
     buffer: &Buffer,
     (x, y): (f32, f32),
     selection: &Range<usize>,
@@ -553,7 +565,7 @@ fn paint_selection(
         for glyph in run.glyphs {
             if selection.contains(&(line.start + glyph.start)) {
                 let (left, top) = (x + glyph.x, y + run.line_top);
-                canvas.rect(left, top, glyph.w.ceil(), run.line_height, theme.selection);
+                canvas.rect(left, top, glyph.w.ceil(), run.line_height, fill);
             }
         }
     }
@@ -561,13 +573,7 @@ fn paint_selection(
     if selection.start <= line.end && selection.end > line.end {
         let end = spot(buffer, line.len());
         let left = x + end.x.min(width);
-        canvas.rect(
-            left,
-            y + end.y,
-            end.height * 0.35,
-            end.height,
-            theme.selection,
-        );
+        canvas.rect(left, y + end.y, end.height * 0.35, end.height, fill);
     }
 }
 

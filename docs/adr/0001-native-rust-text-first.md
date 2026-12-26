@@ -25,6 +25,12 @@ MarkText's JavaScript around a Rust core; it expected 130-200 MB of memory.
    `clipboard-win` (two code paths, no X11 session support); our own X11 and Wayland code.
 5. **`unicode-segmentation` for cursor units** (added 2026-12-26), already linked through
    `cosmic-text`, so it costs no size. Rejected: our own approximation of grapheme clusters.
+6. **`regex` for find and replace** (added 2026-12-26), already linked for the inline lexer.
+   It runs in linear time, so no pattern can hang the editor; it has no look-around or
+   backreferences. Rejected: `fancy-regex` (also linked), which has both but can take
+   exponential time.
+7. **Menus and the file dialog are drawn by us** (added 2026-12-26). Rejected: `rfd` and `muda`
+   for native dialogs and menus, which need GTK or a desktop portal client on Linux.
 
 ## Consequences
 - Saving cannot change text the user did not edit.

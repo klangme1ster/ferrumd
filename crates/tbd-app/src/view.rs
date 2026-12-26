@@ -1,12 +1,14 @@
 //! Virtualized layout and painting: only items near the viewport are shaped.
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::rc::Rc;
 
 use cosmic_text::{
     Attrs, Buffer, Family, FontSystem, Metrics, Shaping, Stretch, Style as FontStyle, SwashCache,
     SwashContent, Weight,
 };
+use tbd_editor::Search;
 use tbd_syntax::{Alert, Align};
 
 use crate::canvas::Canvas;
@@ -451,6 +453,89 @@ impl View {
     /// Frees the shaped text, for a document that is not shown.
     pub fn release(&mut self) {
         self.cache.clear();
+    }
+
+    /// Selects the next or previous match after the selection, around the ends, and scrolls
+    /// to it. Text is converted only as far as the search goes; false if nothing matches.
+    pub fn find(&mut self, fonts: &mut FontSystem, search: &Search, forward: bool) -> bool {
+        let count = self.items().len();
+        let Some(last) = count.checked_sub(1) else {
+            return false;
+        };
+        let from = match self.ordered_selection() {
+            Some((start, end)) => {
+                if forward {
+                    end
+                } else {
+                    start
+                }
+            }
+            None => Position {
+                item: self.top,
+                part: 0,
+                offset: 0,
+            },
+        };
+        let from_item = from.item.min(last);
+        // One step more than there are items: the first one again, before the position.
+        for step in 0..=count {
+            let item = if forward {
+                (from_item + step) % count
+            } else {
+                (from_item + count - step % count) % count
+            };
+            let mut matches = Vec::new();
+            for (part, text) in self.texts(item).iter().enumerate() {
+                for found in search.find_all(text, usize::MAX).0 {
+                    matches.push((part, found));
+                }
+            }
+            let ahead = |(part, found): &(usize, Range<usize>)| {
+                let at = (*part, found.start);
+                if forward {
+                    step > 0 || at >= (from.part, from.offset)
+                } else {
+                    step > 0 || at < (from.part, from.offset)
+                }
+            };
+            let next = if forward {
+                matches.into_iter().find(ahead)
+            } else {
+                matches.into_iter().rev().find(ahead)
+            };
+            if let Some((part, found)) = next {
+                let at = |offset| Position { item, part, offset };
+                self.selection = Some((at(found.start), at(found.end)));
+                self.reveal(fonts, at(found.start));
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Scrolls to put a position in the upper third, unless it is visible.
+    fn reveal(&mut self, fonts: &mut FontSystem, at: Position) {
+        let placed = self.place(fonts);
+        self.shape(fonts, at.item);
+        let within = self.cache[&at.item].parts.get(at.part).map_or(0.0, |part| {
+            let starts = part.line_starts();
+            let runs = part.buffer.layout_runs();
+            let line = runs
+                .filter(|run| {
+                    let start = run.glyphs.first().map_or(0, |g| g.start);
+                    starts[run.line_i] + start <= at.offset
+                })
+                .last()
+                .map_or(0.0, |run| run.line_top);
+            self.items()[at.item].gap * self.scale + part.y + line
+        });
+        let shown = placed.iter().any(|&(index, y)| {
+            index == at.item && y + within >= 0.0 && y + within + 2.0 * BODY_SIZE < self.height
+        });
+        if !shown {
+            (self.top, self.offset) = (at.item, within - self.height / 3.0);
+            self.clamp(fonts);
+        }
     }
 
     /// Level, shown text and source position of every heading.
