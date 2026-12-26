@@ -52,11 +52,11 @@ pub const DARK: Theme = Theme {
     selection: 0x0026_4f78,
 };
 
-fn color(value: u32) -> cosmic_text::Color {
+pub(crate) fn color(value: u32) -> cosmic_text::Color {
     cosmic_text::Color::rgb((value >> 16) as u8, (value >> 8) as u8, value as u8)
 }
 
-fn metrics(role: Role, scale: f32) -> Metrics {
+pub(crate) fn metrics(role: Role, scale: f32) -> Metrics {
     let (size, leading) = match role {
         Role::Body => (BODY_SIZE, 1.6),
         Role::Code { .. } => (14.0, 1.45),
@@ -437,7 +437,7 @@ impl View {
         x >= self.width - SCROLLBAR * self.scale
     }
 
-    fn theme(&self) -> &'static Theme {
+    pub fn theme(&self) -> &'static Theme {
         if self.dark { &DARK } else { &LIGHT }
     }
 
@@ -687,6 +687,17 @@ impl View {
         found.is_some()
     }
 
+    /// The source position of the first visible item.
+    pub fn top_source(&self) -> usize {
+        self.items().get(self.top).map_or(0, |item| item.source)
+    }
+
+    /// Scrolls to the item that shows the source position `at`.
+    pub fn show_source(&mut self, at: usize) {
+        let after = self.items().partition_point(|item| item.source <= at);
+        (self.top, self.offset) = (after.saturating_sub(1), 0.0);
+    }
+
     /// Position in the document, to come back to after following a link.
     pub fn place_marker(&self) -> (usize, f32) {
         (self.top, self.offset)
@@ -839,7 +850,7 @@ fn paint_selection(
 
 /// Draws the highlight and code backgrounds (`backgrounds`) or the glyphs of a buffer.
 #[allow(clippy::too_many_arguments)]
-fn paint_buffer(
+pub(crate) fn paint_buffer(
     canvas: &mut Canvas,
     fonts: &mut FontSystem,
     swash: &mut SwashCache,

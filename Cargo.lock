@@ -1877,6 +1877,7 @@ dependencies = [
  "arboard",
  "cosmic-text",
  "softbuffer",
+ "tbd-editor",
  "tbd-inline",
  "tbd-syntax",
  "winit",

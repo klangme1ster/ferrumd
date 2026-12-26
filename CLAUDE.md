@@ -6,13 +6,14 @@ Architecture and decisions: docs/adr/0001-native-rust-text-first.md.
 ## Layout
 - `crates/tbd-syntax`: block parser, no dependencies. Describes the source, never copies it.
 - `crates/tbd-inline`: inline lexer, ported from MarkText.
-- `crates/tbd-app`: viewer (winit, softbuffer, cosmic-text, arboard).
+- `crates/tbd-editor`: text, cursor and undo without user interface, no dependencies.
+- `crates/tbd-app`: viewer and editor (winit, softbuffer, cosmic-text, arboard).
 - `upstream/marktext`: read-only reference (submodule). `fixtures/golden`: upstream inline tokens.
 
 ## Checks
 `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`,
 `cargo clippy --target x86_64-pc-windows-msvc --workspace -- -D warnings`, `cargo deny check`.
-Performance: `tbd-app --timing FILE`, and the examples `parse_time` and `lex_time` (release).
+Performance: `tbd-app [--edit] --timing FILE`, `cargo test --release -p tbd-app keystroke -- --ignored --nocapture`, and the examples `parse_time` and `lex_time` (release).
 
 ## Rules
 - The Markdown source is the only document state. Offsets are UTF-8 bytes; never index by char count.

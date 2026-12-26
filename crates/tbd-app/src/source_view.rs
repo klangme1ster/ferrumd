@@ -1,0 +1,656 @@
+//! The source mode: the Markdown text itself, line by line, with a cursor.
+//!
+//! Only visible lines are shaped. Shaped lines are cached by their content, so typing
+//! reshapes just the line that changed.
+
+use std::collections::HashMap;
+use std::ops::Range;
+
+use cosmic_text::{Attrs, Buffer, Family, FontSystem, Shaping, SwashCache};
+use tbd_editor::{Editor, LineChange};
+
+use crate::canvas::Canvas;
+use crate::content::Role;
+use crate::view::{Theme, color, metrics, paint_buffer};
+
+const COLUMN_WIDTH: f32 = 900.0;
+const MARGIN: f32 = 32.0;
+const SCROLLBAR: f32 = 10.0;
+const CACHE_LIMIT: usize = 2000;
+
+#[derive(Default)]
+pub struct SourceView {
+    /// Height of each line, exact where `exact` is set.
+    heights: Vec<f32>,
+    exact: Vec<bool>,
+    cache: HashMap<String, Buffer>,
+    width: f32,
+    height: f32,
+    scale: f32,
+    top: usize,
+    offset: f32,
+    /// Column that vertical movement tries to keep.
+    goal: Option<f32>,
+    /// Text being composed by an input method, shown at the cursor.
+    pub preedit: String,
+}
+
+/// Where a byte of a line is on screen, relative to the start of the line.
+struct Spot {
+    x: f32,
+    y: f32,
+    height: f32,
+}
+
+fn spot(buffer: &Buffer, offset: usize) -> Spot {
+    let mut found = Spot {
+        x: 0.0,
+        y: 0.0,
+        height: buffer.metrics().line_height,
+    };
+    for run in buffer.layout_runs() {
+        // The last visual line that starts at or before the offset.
+        let start = run.glyphs.iter().map(|g| g.start).min().unwrap_or(0);
+        if start > offset {
+            break;
+        }
+        let mut x = 0.0;
+        for glyph in run.glyphs {
+            if offset >= glyph.end {
+                x = glyph.x + glyph.w;
+            } else if offset >= glyph.start {
+                // Inside a ligature the position is shared out evenly.
+                let part = (offset - glyph.start) as f32 / (glyph.end - glyph.start) as f32;
+                x = glyph.x + glyph.w * part;
+                break;
+            }
+        }
+        found = Spot {
+            x,
+            y: run.line_top,
+            height: run.line_height,
+        };
+    }
+    found
+}
+
+/// The byte of a line closest to `x` on the visual line at height `y`.
+fn offset_at(buffer: &Buffer, x: f32, y: f32) -> usize {
+    let runs: Vec<_> = buffer.layout_runs().collect();
+    let Some(index) = runs
+        .iter()
+        .position(|r| y < r.line_top + r.line_height)
+        .or(runs.len().checked_sub(1))
+    else {
+        return 0;
+    };
+    let run = &runs[index];
+    for glyph in run.glyphs {
+        if x < glyph.x + glyph.w / 2.0 {
+            return glyph.start;
+        }
+    }
+    let end = run.glyphs.iter().map(|g| g.end).max().unwrap_or(0);
+    // Behind the last character of a wrapped line would already be the next line.
+    match run.glyphs.last() {
+        Some(last) if index + 1 < runs.len() => last.start,
+        _ => end,
+    }
+}
+
+impl SourceView {
+    /// Forgets all layout, for another text.
+    pub fn reset(&mut self) {
+        self.heights.clear();
+        self.exact.clear();
+        (self.top, self.offset, self.goal) = (0, 0.0, None);
+    }
+
+    fn line_height(&self) -> f32 {
+        metrics(
+            Role::Code {
+                first: false,
+                last: false,
+            },
+            self.scale,
+        )
+        .line_height
+    }
+
+    fn column(&self) -> (f32, f32) {
+        let width = (self.width - 2.0 * MARGIN * self.scale)
+            .min(COLUMN_WIDTH * self.scale)
+            .max(50.0);
+        (((self.width - width) / 2.0).max(0.0).floor(), width)
+    }
+
+    fn estimate(&self, length: usize) -> f32 {
+        let per_line = (self.column().1 / (8.4 * self.scale)).max(1.0);
+        (length as f32 / per_line).ceil().max(1.0) * self.line_height()
+    }
+
+    /// Drops the shaped lines, after a change of colors.
+    pub fn restyle(&mut self) {
+        self.cache.clear();
+    }
+
+    /// Measures a line again, after its composed text changed.
+    pub fn invalidate(&mut self, line: usize) {
+        if let Some(exact) = self.exact.get_mut(line) {
+            *exact = false;
+        }
+    }
+
+    pub fn page_lines(&self) -> isize {
+        ((self.height / self.line_height().max(1.0)) as isize - 1).max(1)
+    }
+
+    /// Takes over size and text changes; must be called before the other methods.
+    pub fn sync(&mut self, editor: &mut Editor, width: f32, height: f32, scale: f32) {
+        let reflow = width != self.width || scale != self.scale;
+        (self.width, self.height, self.scale) = (width, height, scale);
+        if reflow {
+            self.cache.clear();
+        }
+        let changes = editor.take_changes();
+        if reflow || self.heights.is_empty() {
+            self.heights = (0..editor.line_count())
+                .map(|i| self.estimate(editor.line_range(i).len()))
+                .collect();
+            self.exact = vec![false; self.heights.len()];
+        } else {
+            for LineChange {
+                first,
+                removed,
+                inserted,
+            } in changes
+            {
+                let height = self.line_height();
+                self.heights.splice(
+                    first..first + removed,
+                    std::iter::repeat_n(height, inserted),
+                );
+                self.exact
+                    .splice(first..first + removed, std::iter::repeat_n(false, inserted));
+            }
+        }
+        self.top = self.top.min(self.heights.len().saturating_sub(1));
+    }
+
+    fn buffer(&mut self, fonts: &mut FontSystem, text: &str, theme: &Theme) -> &Buffer {
+        if self.cache.len() > CACHE_LIMIT {
+            self.cache.clear();
+        }
+        if !self.cache.contains_key(text) {
+            let role = Role::Code {
+                first: false,
+                last: false,
+            };
+            let mut buffer = Buffer::new_empty(metrics(role, self.scale));
+            buffer.set_tab_width(4);
+            buffer.set_size(Some(self.column().1), None);
+            let attrs = Attrs::new()
+                .family(Family::Monospace)
+                .color(color(theme.text));
+            buffer.set_text(text, &attrs, Shaping::Advanced, None);
+            buffer.shape_until_scroll(fonts, false);
+            self.cache.insert(text.to_owned(), buffer);
+        }
+        &self.cache[text]
+    }
+
+    /// The shown text of a line (with composed text) and the cursor position in it.
+    fn shown(&self, editor: &Editor, line: usize) -> (String, Option<usize>) {
+        let range = editor.line_range(line);
+        let mut text = editor.line(line).to_owned();
+        let cursor = (editor.line_of(editor.cursor()) == line)
+            .then(|| editor.cursor().min(range.end) - range.start);
+        if let Some(at) = cursor {
+            text.insert_str(at, &self.preedit);
+        }
+        (text, cursor.map(|at| at + self.preedit.len()))
+    }
+
+    fn height_of(
+        &mut self,
+        fonts: &mut FontSystem,
+        editor: &Editor,
+        line: usize,
+        theme: &Theme,
+    ) -> f32 {
+        if !self.exact[line] {
+            let (text, _) = self.shown(editor, line);
+            let buffer = self.buffer(fonts, &text, theme);
+            let height = buffer
+                .layout_runs()
+                .last()
+                .map_or(buffer.metrics().line_height, |r| r.line_top + r.line_height);
+            self.heights[line] = height;
+            self.exact[line] = true;
+        }
+        self.heights[line]
+    }
+
+    fn padding(&self) -> f32 {
+        MARGIN / 2.0 * self.scale
+    }
+
+    fn clamp(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme) {
+        while self.top + 1 < self.heights.len() {
+            let height = self.height_of(fonts, editor, self.top, theme);
+            if self.offset < height {
+                break;
+            }
+            self.offset -= height;
+            self.top += 1;
+        }
+        self.walk_up(fonts, editor, theme);
+        let mut below = 2.0 * self.padding() - self.offset;
+        let mut line = self.top;
+        while below < self.height && line < self.heights.len() {
+            below += self.height_of(fonts, editor, line, theme);
+            line += 1;
+        }
+        if below < self.height {
+            self.offset -= self.height - below;
+            self.walk_up(fonts, editor, theme);
+        }
+    }
+
+    fn walk_up(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme) {
+        while self.offset < 0.0 && self.top > 0 {
+            self.top -= 1;
+            self.offset += self.height_of(fonts, editor, self.top, theme);
+        }
+        self.offset = self.offset.max(0.0);
+    }
+
+    pub fn scroll(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme, delta: f32) {
+        self.offset += delta;
+        self.clamp(fonts, editor, theme);
+    }
+
+    /// Scrolls to the relative position `fraction` of the text.
+    pub fn jump(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme, fraction: f32) {
+        let total: f32 = self.heights.iter().sum();
+        let mut target = fraction.clamp(0.0, 1.0) * (total - self.height).max(0.0);
+        let mut line = 0;
+        while line + 1 < self.heights.len() && target >= self.heights[line] {
+            target -= self.heights[line];
+            line += 1;
+        }
+        (self.top, self.offset) = (line, target);
+        self.clamp(fonts, editor, theme);
+    }
+
+    pub fn on_scrollbar(&self, x: f32) -> bool {
+        x >= self.width - SCROLLBAR * self.scale
+    }
+
+    pub fn top_line(&self) -> usize {
+        self.top
+    }
+
+    pub fn show_line(&mut self, line: usize) {
+        (self.top, self.offset) = (line.min(self.heights.len().saturating_sub(1)), 0.0);
+    }
+
+    /// Screen rectangle of the cursor if its line is in or near the viewport.
+    pub fn caret(
+        &mut self,
+        fonts: &mut FontSystem,
+        editor: &Editor,
+        theme: &Theme,
+    ) -> Option<(f32, f32, f32)> {
+        let target = editor.line_of(editor.cursor());
+        let mut y = self.padding() - self.offset;
+        if target < self.top {
+            return None;
+        }
+        for line in self.top..target {
+            y += self.height_of(fonts, editor, line, theme);
+            if y > self.height {
+                return None;
+            }
+        }
+        let (text, cursor) = self.shown(editor, target);
+        let left = self.column().0;
+        let spot = spot(self.buffer(fonts, &text, theme), cursor?);
+        Some((left + spot.x, y + spot.y, spot.height))
+    }
+
+    /// Scrolls as little as needed to make the cursor visible.
+    pub fn reveal_cursor(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme) {
+        let target = editor.line_of(editor.cursor());
+        let (text, cursor) = self.shown(editor, target);
+        let spot = spot(self.buffer(fonts, &text, theme), cursor.unwrap_or(0));
+        let padding = self.padding();
+        let above = target < self.top || (target == self.top && spot.y + padding < self.offset);
+        if above {
+            (self.top, self.offset) = (target, spot.y);
+        } else {
+            match self.caret(fonts, editor, theme) {
+                Some((_, y, height)) if y + height <= self.height - padding => {}
+                Some((_, y, height)) => self.offset += y + height - self.height + padding,
+                // Far below: put the line at the bottom.
+                None => {
+                    (self.top, self.offset) = (target, spot.y + spot.height + padding - self.height)
+                }
+            }
+        }
+        self.clamp(fonts, editor, theme);
+    }
+
+    /// The position in the text closest to a point.
+    pub fn hit(
+        &mut self,
+        fonts: &mut FontSystem,
+        editor: &Editor,
+        theme: &Theme,
+        x: f32,
+        y: f32,
+    ) -> usize {
+        self.clamp(fonts, editor, theme);
+        let mut top = self.padding() - self.offset;
+        let mut line = self.top;
+        while line > 0 && y < top {
+            line -= 1;
+            top -= self.height_of(fonts, editor, line, theme);
+        }
+        while line + 1 < self.heights.len() {
+            let height = self.height_of(fonts, editor, line, theme);
+            if y < top + height {
+                break;
+            }
+            top += height;
+            line += 1;
+        }
+        let left = self.column().0;
+        let range = editor.line_range(line);
+        let text = editor.line(line).to_owned();
+        let buffer = self.buffer(fonts, &text, theme);
+        range.start + offset_at(buffer, x - left, (y - top).max(0.0)).min(range.len())
+    }
+
+    /// Forgets the remembered column; call after every horizontal movement or edit.
+    pub fn forget_column(&mut self) {
+        self.goal = None;
+    }
+
+    /// Moves the cursor by visual lines.
+    pub fn move_vertical(
+        &mut self,
+        fonts: &mut FontSystem,
+        editor: &mut Editor,
+        theme: &Theme,
+        steps: isize,
+        extend: bool,
+    ) {
+        let mut line = editor.line_of(editor.cursor());
+        let mut text = editor.line(line).to_owned();
+        let at = editor.cursor() - editor.line_range(line).start;
+        let buffer = self.buffer(fonts, &text, theme);
+        let start = spot(buffer, at);
+        let x = *self.goal.get_or_insert(start.x);
+        let height = start.height;
+        let mut y = start.y;
+        for _ in 0..steps.unsigned_abs() {
+            let bottom = self
+                .buffer(fonts, &text, theme)
+                .layout_runs()
+                .last()
+                .map_or(0.0, |r| r.line_top);
+            if steps < 0 && y >= height {
+                y -= height;
+            } else if steps > 0 && y < bottom {
+                y += height;
+            } else if steps < 0 && line > 0 {
+                line -= 1;
+                text = editor.line(line).to_owned();
+                y = self
+                    .buffer(fonts, &text, theme)
+                    .layout_runs()
+                    .last()
+                    .map_or(0.0, |r| r.line_top);
+            } else if steps > 0 && line + 1 < editor.line_count() {
+                line += 1;
+                text = editor.line(line).to_owned();
+                y = 0.0;
+            } else {
+                // Beyond the first or last line: go to the very start or end.
+                let to = if steps < 0 { 0 } else { editor.text().len() };
+                editor.set_cursor(to, extend);
+                return;
+            }
+        }
+        let range = editor.line_range(line);
+        let offset = offset_at(self.buffer(fonts, &text, theme), x, y + 1.0);
+        editor.set_cursor(range.start + offset.min(range.len()), extend);
+    }
+
+    /// Home and End: the ends of the visual line.
+    pub fn move_in_line(
+        &mut self,
+        fonts: &mut FontSystem,
+        editor: &mut Editor,
+        theme: &Theme,
+        to_end: bool,
+        extend: bool,
+    ) {
+        let line = editor.line_of(editor.cursor());
+        let range = editor.line_range(line);
+        let text = editor.line(line).to_owned();
+        let buffer = self.buffer(fonts, &text, theme);
+        let y = spot(buffer, editor.cursor() - range.start).y;
+        let x = if to_end { f32::MAX } else { -1.0 };
+        let offset = offset_at(buffer, x, y + 1.0);
+        editor.set_cursor(range.start + offset.min(range.len()), extend);
+        self.goal = None;
+    }
+
+    pub fn draw(
+        &mut self,
+        fonts: &mut FontSystem,
+        swash: &mut SwashCache,
+        canvas: &mut Canvas,
+        theme: &Theme,
+        editor: &Editor,
+    ) {
+        self.clamp(fonts, editor, theme);
+        let (left, width) = self.column();
+        let s = self.scale;
+        let selection = editor.selection();
+        let preedit = self.preedit.len();
+        let mut y = self.padding() - self.offset;
+        let mut line = self.top;
+        while line > 0 && y > 0.0 {
+            line -= 1;
+            y -= self.height_of(fonts, editor, line, theme);
+        }
+        while line < self.heights.len() && y < self.height {
+            let height = self.height_of(fonts, editor, line, theme);
+            let range = editor.line_range(line);
+            let (text, cursor) = self.shown(editor, line);
+            let buffer = self.buffer(fonts, &text, theme);
+            if !selection.is_empty() {
+                paint_selection(canvas, theme, buffer, (left, y), &selection, &range, width);
+            }
+            paint_buffer(canvas, fonts, swash, theme, buffer, (left, y), s, false);
+            if let Some(cursor) = cursor {
+                let caret = spot(buffer, cursor);
+                if preedit > 0 {
+                    let start = spot(buffer, cursor - preedit);
+                    let under = (caret.x - start.x).max(0.0);
+                    canvas.rect(
+                        left + start.x,
+                        y + start.y + start.height - 2.0 * s,
+                        under,
+                        s,
+                        theme.text,
+                    );
+                }
+                let bar = (2.0 * s).round().max(1.0);
+                canvas.rect(
+                    left + caret.x - bar / 2.0,
+                    y + caret.y + 2.0 * s,
+                    bar,
+                    caret.height - 4.0 * s,
+                    theme.text,
+                );
+            }
+            y += height;
+            line += 1;
+        }
+        self.draw_scrollbar(canvas, theme);
+    }
+
+    fn draw_scrollbar(&self, canvas: &mut Canvas, theme: &Theme) {
+        let total: f32 = self.heights.iter().sum::<f32>() + 2.0 * self.padding();
+        if total <= self.height {
+            return;
+        }
+        let above: f32 = self.heights[..self.top].iter().sum::<f32>() + self.offset;
+        let length = (self.height * self.height / total).max(24.0 * self.scale);
+        let position = (above / (total - self.height)).clamp(0.0, 1.0) * (self.height - length);
+        let width = SCROLLBAR * self.scale;
+        canvas.rect(
+            self.width - width + 2.0,
+            position,
+            width - 4.0,
+            length,
+            theme.line,
+        );
+    }
+}
+
+fn paint_selection(
+    canvas: &mut Canvas,
+    theme: &Theme,
+    buffer: &Buffer,
+    (x, y): (f32, f32),
+    selection: &Range<usize>,
+    line: &Range<usize>,
+    width: f32,
+) {
+    for run in buffer.layout_runs() {
+        for glyph in run.glyphs {
+            if selection.contains(&(line.start + glyph.start)) {
+                let (left, top) = (x + glyph.x, y + run.line_top);
+                canvas.rect(left, top, glyph.w.ceil(), run.line_height, theme.selection);
+            }
+        }
+    }
+    // A selected line break is shown as a short block behind the line.
+    if selection.start <= line.end && selection.end > line.end {
+        let end = spot(buffer, line.len());
+        let left = x + end.x.min(width);
+        canvas.rect(
+            left,
+            y + end.y,
+            end.height * 0.35,
+            end.height,
+            theme.selection,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::view::LIGHT;
+
+    fn setup(text: &str) -> (FontSystem, Editor, SourceView) {
+        let mut editor = Editor::new(text.to_owned());
+        let mut view = SourceView::default();
+        view.sync(&mut editor, 400.0, 300.0, 1.0);
+        (FontSystem::new(), editor, view)
+    }
+
+    #[test]
+    fn vertical_movement_keeps_the_column_across_short_lines() {
+        let (mut fonts, mut editor, mut view) = setup("abcdefgh\nab\nabcdefgh");
+        editor.set_cursor(6, false);
+        view.move_vertical(&mut fonts, &mut editor, &LIGHT, 1, false);
+        assert_eq!(editor.cursor(), 11);
+        view.move_vertical(&mut fonts, &mut editor, &LIGHT, 1, false);
+        assert_eq!(editor.cursor(), 18);
+        view.move_vertical(&mut fonts, &mut editor, &LIGHT, 5, false);
+        assert_eq!(editor.cursor(), editor.text().len());
+    }
+
+    #[test]
+    fn wrapped_lines_are_walked_visually() {
+        let (mut fonts, mut editor, mut view) = setup(&"word ".repeat(40));
+        view.move_vertical(&mut fonts, &mut editor, &LIGHT, 1, false);
+        let second = editor.cursor();
+        assert!(second > 0 && second < 100);
+        view.move_in_line(&mut fonts, &mut editor, &LIGHT, true, false);
+        assert!(editor.cursor() > second && editor.cursor() < 200);
+        view.move_in_line(&mut fonts, &mut editor, &LIGHT, false, false);
+        assert_eq!(editor.cursor(), second);
+    }
+
+    #[test]
+    fn cursor_is_revealed_and_clicks_find_it() {
+        let (mut fonts, mut editor, mut view) = setup(&"line\n".repeat(500));
+        editor.set_cursor(5 * 400 + 2, false);
+        view.reveal_cursor(&mut fonts, &editor, &LIGHT);
+        let (x, y, height) = view.caret(&mut fonts, &editor, &LIGHT).expect("visible");
+        assert!(y >= 0.0 && y + height <= 300.0);
+        let hit = view.hit(&mut fonts, &editor, &LIGHT, x + 1.0, y + height / 2.0);
+        assert_eq!(hit, editor.cursor());
+        editor.set_cursor(0, false);
+        view.reveal_cursor(&mut fonts, &editor, &LIGHT);
+        assert_eq!(view.top_line(), 0);
+    }
+
+    /// `cargo test --release -p tbd-app keystroke -- --ignored --nocapture`
+    #[test]
+    #[ignore = "measurement, not a check"]
+    fn keystroke_time() {
+        for size in [10_000, 1_000_000, 10_000_000] {
+            let unit = "Some ordinary *Markdown* text on one line of a paragraph.\n";
+            let (mut fonts, mut editor, mut view) = setup(&unit.repeat(size / unit.len()));
+            let mut swash = SwashCache::new();
+            let (mut pixels, width, height) = (vec![0; 1000 * 800], 1000, 800);
+            view.sync(&mut editor, 1000.0, 800.0, 1.0);
+            editor.set_cursor(editor.text().len() / 2, false);
+            view.reveal_cursor(&mut fonts, &editor, &LIGHT);
+            let mut times = Vec::new();
+            for _ in 0..60 {
+                let started = std::time::Instant::now();
+                editor.type_text("x");
+                view.sync(&mut editor, 1000.0, 800.0, 1.0);
+                view.reveal_cursor(&mut fonts, &editor, &LIGHT);
+                let mut canvas = Canvas {
+                    pixels: &mut pixels,
+                    width,
+                    height,
+                };
+                canvas.clear(LIGHT.background);
+                view.draw(&mut fonts, &mut swash, &mut canvas, &LIGHT, &editor);
+                times.push(started.elapsed());
+            }
+            times.sort();
+            println!(
+                "{:>5} KB: median {:?}, worst {:?}",
+                size / 1000,
+                times[30],
+                times[59]
+            );
+        }
+    }
+
+    #[test]
+    fn edits_keep_the_line_heights_in_step() {
+        let (mut fonts, mut editor, mut view) = setup("a\nb\nc");
+        editor.set_cursor(1, false);
+        editor.paste("\nx\ny");
+        view.sync(&mut editor, 400.0, 300.0, 1.0);
+        assert_eq!(view.heights.len(), 5);
+        view.reveal_cursor(&mut fonts, &editor, &LIGHT);
+        editor.undo();
+        view.sync(&mut editor, 400.0, 300.0, 1.0);
+        assert_eq!(view.heights.len(), 3);
+    }
+}

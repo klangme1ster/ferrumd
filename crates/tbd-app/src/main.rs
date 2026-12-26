@@ -4,7 +4,9 @@
 
 mod canvas;
 mod content;
+mod file;
 mod links;
+mod source_view;
 mod view;
 mod window;
 
@@ -16,29 +18,35 @@ use std::thread;
 use std::time::Instant;
 
 use cosmic_text::{FontSystem, SwashCache};
+use tbd_editor::Editor;
 
 use crate::canvas::Canvas;
+use crate::file::Loaded;
+use crate::source_view::SourceView;
 use crate::view::View;
 
 const USAGE: &str = "\
 Usage: tbd-app [OPTIONS] [FILE]
 
 Options:
+  --edit                 start in source mode (implied for a file that does not exist)
   --dark                 start with the dark theme
   --timing               print the time to the first frame and the memory use, then exit
   --screenshot OUT.ppm   render the first page to an image without opening a window
   --size WxH             window or image size in pixels (default 1000x800)
   -h, --help             show this help
 
-Keys: arrows, Page Up/Down, Space, Home, End scroll; Ctrl +/-/0 zoom;
-F5 reload; Alt+Left back; Ctrl+A select all; Ctrl+C copy; Esc clear selection;
-Ctrl+D dark theme; Ctrl+Q quit.
-Mouse: drag selects, double click selects a word, click follows links.";
+Keys: Ctrl+E switches between the formatted view and the source; Ctrl+S saves;
+F5 reloads; Ctrl +/-/0 zoom; Ctrl+D dark theme; Ctrl+Q quits.
+View: arrows, Page Up/Down, Space, Home, End scroll; Alt+Left back.
+Source: Ctrl+Z/Ctrl+Y undo and redo; Ctrl+X/C/V clipboard; Tab/Shift+Tab indent.
+Both: drag selects, double click selects a word; Ctrl+A all. Click follows links in the view.";
 
 const WELCOME: &str = "# tbd viewer\n\nStart with a file: `tbd-app notes.md`\n";
 
 pub struct Args {
     pub file: Option<PathBuf>,
+    pub edit: bool,
     pub dark: bool,
     pub timing: bool,
     pub screenshot: Option<PathBuf>,
@@ -48,6 +56,7 @@ pub struct Args {
 fn parse_args() -> Result<Option<Args>, String> {
     let mut args = Args {
         file: None,
+        edit: false,
         dark: false,
         timing: false,
         screenshot: None,
@@ -57,6 +66,7 @@ fn parse_args() -> Result<Option<Args>, String> {
     while let Some(argument) = input.next() {
         match argument.to_str() {
             Some("-h" | "--help") => return Ok(None),
+            Some("--edit") => args.edit = true,
             Some("--dark") => args.dark = true,
             Some("--timing") => args.timing = true,
             Some("--screenshot") => {
@@ -81,17 +91,20 @@ fn parse_args() -> Result<Option<Args>, String> {
     Ok(Some(args))
 }
 
-/// Invalid UTF-8 is shown with replacement characters; the viewer never writes the file.
-pub fn load(path: Option<&PathBuf>) -> Result<String, String> {
-    let Some(path) = path else {
-        return Ok(WELCOME.to_owned());
-    };
-    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(String::from_utf8(bytes)
-        .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()))
+/// The file's content, or the welcome text without a file name.
+pub fn load(path: Option<&PathBuf>) -> Result<Loaded, String> {
+    match path {
+        Some(path) => file::load(path),
+        None => Ok(Loaded {
+            text: WELCOME.to_owned(),
+            bom: false,
+            read_only: false,
+            stamp: None,
+        }),
+    }
 }
 
-fn screenshot(args: &Args, mut view: View, out: &PathBuf) -> Result<(), Box<dyn Error>> {
+fn screenshot(args: &Args, text: String, out: &PathBuf) -> Result<(), Box<dyn Error>> {
     let (width, height) = (args.size.0 as usize, args.size.1 as usize);
     let mut pixels = vec![0; width * height];
     let mut canvas = Canvas {
@@ -99,8 +112,19 @@ fn screenshot(args: &Args, mut view: View, out: &PathBuf) -> Result<(), Box<dyn 
         width,
         height,
     };
-    view.resize(width as f32, height as f32, 1.0);
-    view.draw(&mut FontSystem::new(), &mut SwashCache::new(), &mut canvas);
+    let (mut fonts, mut swash) = (FontSystem::new(), SwashCache::new());
+    let mut view = View::new(content::build(text.clone()));
+    view.dark = args.dark;
+    if args.edit {
+        let mut editor = Editor::new(text);
+        let mut source = SourceView::default();
+        source.sync(&mut editor, width as f32, height as f32, 1.0);
+        canvas.clear(view.theme().background);
+        source.draw(&mut fonts, &mut swash, &mut canvas, view.theme(), &editor);
+    } else {
+        view.resize(width as f32, height as f32, 1.0);
+        view.draw(&mut fonts, &mut swash, &mut canvas);
+    }
     let mut file = std::io::BufWriter::new(std::fs::File::create(out)?);
     write!(file, "P6\n{width} {height}\n255\n")?;
     for pixel in pixels {
@@ -116,14 +140,12 @@ fn run(started: Instant, args: Args) -> Result<(), Box<dyn Error>> {
         .screenshot
         .is_none()
         .then(|| thread::spawn(FontSystem::new));
-    let source = load(args.file.as_ref())?;
-    let mut view = View::new(content::build(source));
-    view.dark = args.dark;
+    let loaded = load(args.file.as_ref())?;
     match fonts {
-        Some(fonts) => window::run(started, args, view, fonts),
+        Some(fonts) => window::run(started, args, loaded, fonts),
         None => {
             let out = args.screenshot.clone().unwrap_or_default();
-            screenshot(&args, view, &out)
+            screenshot(&args, loaded.text, &out)
         }
     }
 }

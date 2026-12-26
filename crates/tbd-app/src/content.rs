@@ -131,6 +131,8 @@ pub struct Item {
     pub gap: f32,
     /// Name under which `#…` links find this item.
     pub anchor: Option<Box<str>>,
+    /// Where the item starts in the source.
+    pub source: usize,
 }
 
 /// The source of a file and the items made from it.
@@ -181,6 +183,8 @@ struct Builder<'a> {
     /// How often each heading name has been used.
     slugs: HashMap<String, usize>,
     anchor: Option<Box<str>>,
+    /// Source position of the block being converted.
+    position: usize,
     indent: f32,
     bars: Vec<Bar>,
     marker: Option<String>,
@@ -197,6 +201,7 @@ pub fn build(source: String) -> Document {
         items: Vec::new(),
         slugs: HashMap::new(),
         anchor: None,
+        position: 0,
         indent: 0.0,
         bars: Vec::new(),
         marker: None,
@@ -261,6 +266,7 @@ impl Builder<'_> {
             marker: self.marker.take(),
             gap,
             anchor: self.anchor.take(),
+            source: self.position,
         });
         for bar in &mut self.bars {
             bar.first = false;
@@ -300,6 +306,9 @@ impl Builder<'_> {
         let (mut gap, mut first) = (gap, true);
         loop {
             let chunk = chunks.next().unwrap_or_default();
+            if let Some(line) = chunk.first() {
+                self.position = line.start;
+            }
             let last = chunks.peek().is_none();
             let text = Text::Literal {
                 segments: chunk.into(),
@@ -320,6 +329,7 @@ impl Builder<'_> {
     }
 
     fn block(&mut self, block: &Block) {
+        self.position = block.span.start;
         let inline = |style| Text::Inline {
             segments: block.text.as_slice().into(),
             profile: InlineProfile::Inline,
@@ -444,7 +454,8 @@ impl Builder<'_> {
         let weights: Rc<[f32]> = longest.iter().map(|&n| n.min(40) as f32).collect();
         let aligns: Rc<[Align]> = aligns.into();
         let mut gap = self.gap();
-        for (header, cells) in rows {
+        for (row, (header, cells)) in table.children.iter().zip(rows) {
+            self.position = row.span.start;
             let kind = ItemKind::Row {
                 cells,
                 aligns: aligns.clone(),

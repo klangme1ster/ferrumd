@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 tbd-syntax = { path = "../tbd-syntax" }
+tbd-editor = { path = "../tbd-editor" }
 tbd-inline = { path = "../tbd-inline" }
 winit = "0.30"
 softbuffer = "0.4"
