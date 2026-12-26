@@ -33,7 +33,7 @@ pub struct InlineContent {
 pub struct LexContext<'r> {
     pub window: SourceWindow<'r>,
     pub code_spans: CodeSpanScanner<'r>,
-    pub brackets: Rc<BracketScanner>,
+    pub brackets: Rc<BracketScanner<'r>>,
     pub html_tags: HtmlTagScanner<'r>,
     pub labels: &'r Labels,
     pub options: &'r InlineFeatures,
@@ -109,6 +109,8 @@ pub struct LexState<'s, 'c, 'r> {
     pub delimiter_spans: Option<DelimiterSpans>,
     pub top: bool,
     pub allow_autolinks: bool,
+    /// No `==` can close a highlight in the rest of this frame.
+    pub no_mark_closer: bool,
 }
 
 impl<'s, 'c, 'r> LexState<'s, 'c, 'r> {
@@ -133,6 +135,7 @@ impl<'s, 'c, 'r> LexState<'s, 'c, 'r> {
             delimiter_spans: options.delimiter_spans.clone(),
             top: options.top,
             allow_autolinks: options.allow_autolinks.unwrap_or(options.top),
+            no_mark_closer: false,
         }
     }
 

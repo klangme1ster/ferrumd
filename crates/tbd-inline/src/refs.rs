@@ -5,7 +5,6 @@ use std::sync::LazyLock;
 use regex::{Regex, RegexBuilder};
 
 use crate::case_folding::CASE_FOLDING;
-use crate::markdown_escape::decode_markdown_string;
 use crate::rules::REFERENCE_DEFINITION;
 
 static COLLAPSE_WHITESPACE_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -89,18 +88,6 @@ pub fn parse_reference_definition(text: &str) -> Option<ParsedReferenceDefinitio
         title: get(10),
         right_title_space: get(11),
     })
-}
-
-pub fn get_reference_definition(text: &str) -> Option<(String, ReferenceDefinitionData)> {
-    let parsed = parse_reference_definition(text)?;
-    let label = normalize_label(&format!("{}{}", parsed.label, parsed.backlash));
-    Some((
-        label,
-        ReferenceDefinitionData {
-            href: decode_markdown_string(&parsed.href),
-            title: decode_markdown_string(&parsed.title),
-        },
-    ))
 }
 
 #[cfg(test)]

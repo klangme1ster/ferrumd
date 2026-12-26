@@ -9,6 +9,11 @@ pub struct LinkTail {
     pub length: usize,
 }
 
+/// Deepest nesting of parentheses in a destination, as in the CommonMark reference
+/// implementation. Upstream has no limit, which makes the time for many unclosed links grow
+/// with the square of their number.
+const MAX_PARENTHESES: usize = 32;
+
 fn is_control_or_space(b: u8) -> bool {
     b <= 0x20 || b == 0x7F
 }
@@ -59,7 +64,7 @@ fn find_angle_destination_end(text: &str, start: usize) -> Option<usize> {
 
 fn find_bare_destination_end(text: &str, start: usize) -> Option<usize> {
     let bytes = text.as_bytes();
-    let mut depth = 0;
+    let mut depth = 0usize;
     let mut i = start;
     while i < bytes.len() {
         if is_punctuation_escape(text, i) {
@@ -75,6 +80,9 @@ fn find_bare_destination_end(text: &str, start: usize) -> Option<usize> {
         }
         if b == b'(' {
             depth += 1;
+            if depth > MAX_PARENTHESES {
+                return None;
+            }
         } else if b == b')' {
             depth -= 1;
         }
@@ -178,6 +186,13 @@ pub fn parse_src_and_title(text: &str) -> Option<LinkTail> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nesting_of_parentheses_is_limited() {
+        let nested = |depth: usize| format!("{}{})", "(".repeat(depth), ")".repeat(depth));
+        assert!(parse_src_and_title(&nested(32)).is_some());
+        assert!(parse_src_and_title(&nested(33)).is_none());
+    }
 
     #[test]
     fn link_destination_basic_url_title() {

@@ -84,7 +84,7 @@ fn match_backslash_math(state: &LexState) -> Option<Match> {
     .find_map(|rule| match_extension(rule, state.src, 0, features, state.pos))
 }
 
-fn match_chunk(state: &LexState) -> Option<(ChunkRule, Match)> {
+fn match_chunk(state: &mut LexState) -> Option<(ChunkRule, Match)> {
     let features = state.context.options;
     for rule in [
         ChunkRule::InlineMathGfm,
@@ -97,7 +97,17 @@ fn match_chunk(state: &LexState) -> Option<(ChunkRule, Match)> {
             continue;
         }
         let to = match rule {
-            ChunkRule::Mark => match_at(&MARK, state.src, 0),
+            ChunkRule::Mark if state.no_mark_closer => None,
+            ChunkRule::Mark => {
+                let found = match_at(&MARK, state.src, 0);
+                // What could close a later opener would have closed this one.
+                let opens = state
+                    .src
+                    .strip_prefix("==")
+                    .is_some_and(|rest| rest.starts_with(|c: char| !c.is_whitespace()));
+                state.no_mark_closer = found.is_none() && opens;
+                found
+            }
             ChunkRule::Emoji => match_at(&EMOJI, state.src, 0),
             ChunkRule::InlineMathGfm => match_extension(
                 &AtomicRule::InlineMathGfm,
@@ -516,6 +526,23 @@ mod tests {
                 _ => "other",
             })
             .collect()
+    }
+
+    #[test]
+    fn unclosed_markers_take_linear_time() {
+        let options = ParseOptions {
+            features: InlineFeatures {
+                highlight_syntax: true,
+                ..InlineFeatures::default()
+            },
+            ..default_options()
+        };
+        let started = std::time::Instant::now();
+        for unit in ["[a](", "==a ", "<b>"] {
+            tokenize(&unit.repeat(40_000 / unit.len()), &options);
+        }
+        // Far above what is needed even on a busy machine, far below quadratic time.
+        assert!(started.elapsed().as_secs() < 10);
     }
 
     #[test]

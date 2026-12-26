@@ -203,9 +203,9 @@ pub fn pair_delimiters(runs: &mut [DelimiterRun], offset: usize) -> HashMap<usiz
     spans
 }
 
-struct ScanContext<'a> {
+struct ScanContext<'a, 's> {
     code_spans: Option<&'a dyn CodeSpanReader>,
-    brackets: &'a BracketScanner,
+    brackets: &'a BracketScanner<'s>,
     offset: usize,
     features: &'a InlineFeatures,
     allow_autolinks: bool,

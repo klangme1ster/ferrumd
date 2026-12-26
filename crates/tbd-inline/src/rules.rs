@@ -10,17 +10,23 @@ pub const CHARACTER_REFERENCE: &str = r#"&(?:#[0-9]{1,7}|#x[0-9a-f]{1,6}|[A-Z][A
 pub enum Rule {
     Plain(regex::Regex),
     Fancy(fancy_regex::Regex),
+    /// A function that gives the same groups as the regular expression it replaces.
+    Function(fn(&str) -> Option<Groups>),
 }
+
+/// Start and end of each group of a match; the first one is the whole match.
+pub type Groups = Vec<Option<(usize, usize)>>;
 
 impl Rule {
     pub fn is_match(&self, s: &str) -> bool {
         match self {
             Self::Plain(r) => r.is_match(s),
             Self::Fancy(r) => r.is_match(s).unwrap_or(false),
+            Self::Function(f) => f(s).is_some(),
         }
     }
 
-    pub fn captures(&self, s: &str) -> Option<Vec<Option<(usize, usize)>>> {
+    pub fn captures(&self, s: &str) -> Option<Groups> {
         match self {
             Self::Plain(r) => r.captures(s).map(|caps| {
                 (0..caps.len())
@@ -32,6 +38,7 @@ impl Rule {
                     .map(|i| caps.get(i).map(|m| (m.start(), m.end())))
                     .collect()
             }),
+            Self::Function(f) => f(s),
         }
     }
 }
@@ -118,7 +125,40 @@ define_fancy_rule!(
     SUBSCRIPT,
     r#"^(~)((?:[^~\s]|(?<=\\)\1|(?<=\\) )+?)(?<!\\)\1(?!\1)"#
 );
-define_fancy_rule!(MARK, r#"^(={2})(?=\S)([\s\S]*?\S)(\\*)\1"#);
+/// Highlights. Upstream uses `^(={2})(?=\S)([\s\S]*?\S)(\\*)\1`, whose backtracking takes
+/// seconds on a long paragraph with many unclosed `==`.
+pub static MARK: LazyLock<Rule> = LazyLock::new(|| Rule::Function(mark));
+
+fn mark(src: &str) -> Option<Groups> {
+    let content = src.strip_prefix("==")?;
+    if content.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let bytes = content.as_bytes();
+    let mut from = 1;
+    while let Some(found) = bytes.get(from..)?.windows(2).position(|w| w == b"==") {
+        let close = from + found;
+        let text = content[..close].trim_end_matches('\\').len();
+        // The text ends as early as possible, but not empty and not in a space. With only
+        // backslashes to choose from, the first one is part of it.
+        let end = if text > 0 && !content[..text].ends_with(char::is_whitespace) {
+            text
+        } else {
+            text + 1
+        };
+        if end <= close {
+            let group = |start: usize, end: usize| Some((start + 2, end + 2));
+            return Some(vec![
+                Some((0, close + 4)),
+                Some((0, 2)),
+                group(0, end),
+                group(end, close),
+            ]);
+        }
+        from = close + 1;
+    }
+    None
+}
 define_fancy_rule!(FOOTNOTE_IDENTIFIER, r#"^(\[\^)([^^\[\]\s]+)(?<!\\)\]"#);
 
 pub static INLINE_DIFF: LazyLock<[Rule; 4]> = LazyLock::new(|| {
@@ -141,13 +181,6 @@ pub static INLINE_DIFF: LazyLock<[Rule; 4]> = LazyLock::new(|| {
         },
     ]
 });
-
-pub const BACKSLASH_MATH_RULES: [(&str, &str); 4] = [
-    ("inline_math_double_backslash", "texMathDoubleBackslash"),
-    ("display_math_double_backslash", "texMathDoubleBackslash"),
-    ("inline_math_single_backslash", "texMathSingleBackslash"),
-    ("display_math_single_backslash", "texMathSingleBackslash"),
-];
 
 pub static RAW_HTML_TOKEN: LazyLock<Rule> = LazyLock::new(|| {
     let html_space = r#"[ \t]*(?:(?:\r\n?|\n)[ \t]*)?"#;
@@ -210,6 +243,27 @@ pub fn inline_rules() -> Vec<(&'static str, &'static Rule)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mark_equals_the_expression_it_replaces() {
+        let original = match fancy_regex::Regex::new(r"^(={2})(?=\S)([\s\S]*?\S)(\\*)\1") {
+            Ok(regex) => Rule::Fancy(regex),
+            Err(error) => panic!("{error}"),
+        };
+        // Every text of up to seven of these characters behind an opener.
+        let letters = ["=", "a", " ", "\\", "\u{85}"];
+        for length in 0..=7u32 {
+            for number in 0..letters.len().pow(length) {
+                let mut text = String::from("==");
+                let mut rest = number;
+                for _ in 0..length {
+                    text.push_str(letters[rest % letters.len()]);
+                    rest /= letters.len();
+                }
+                assert_eq!(mark(&text), original.captures(&text), "{text:?}");
+            }
+        }
+    }
 
     #[test]
     fn rules_lazy_lock_force() {

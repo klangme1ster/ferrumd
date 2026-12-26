@@ -1,4 +1,5 @@
 // Ported from marktext/marktext@a520bef packages/muya/src/inline/parser/brackets.ts (MIT).
+use std::cell::OnceCell;
 use std::collections::HashMap;
 
 use crate::features::InlineFeatures;
@@ -154,18 +155,20 @@ fn read_tail(source: &str, opener: &Opener, end: usize, labels: &Labels) -> Opti
     })
 }
 
-pub struct BracketScanner {
+/// Finds links and images once for the whole source.
+pub struct BracketScanner<'s> {
     matches: HashMap<usize, BracketMatch>,
     tails: HashMap<usize, usize>,
-    source: String,
-    labels: Labels,
+    source: &'s str,
+    /// Built once; scanning for backticks again at every position would take ages.
+    code_spans: OnceCell<CodeSpanScanner<'s>>,
     features: InlineFeatures,
     offset: usize,
 }
 
-impl BracketScanner {
+impl<'s> BracketScanner<'s> {
     pub fn new(
-        source: &str,
+        source: &'s str,
         labels: &Labels,
         code_spans: &dyn CodeSpanReader,
         features: &InlineFeatures,
@@ -174,8 +177,8 @@ impl BracketScanner {
         let mut scanner = BracketScanner {
             matches: HashMap::new(),
             tails: HashMap::new(),
-            source: source.to_string(),
-            labels: labels.clone(),
+            source,
+            code_spans: OnceCell::new(),
             features: features.clone(),
             offset,
         };
@@ -184,7 +187,7 @@ impl BracketScanner {
         let len = scanner.source.len();
         let mut i = 0;
         while i < len {
-            let prot = read_protected_local(&scanner.source, i, code_spans, features, offset);
+            let prot = read_protected_local(scanner.source, i, code_spans, features, offset);
             if prot.end > i {
                 i = prot.end;
                 continue;
@@ -205,7 +208,7 @@ impl BracketScanner {
             } else if char_byte == b']' {
                 let opener = openers.pop();
                 if let Some(opener) = opener.filter(|o| o.active)
-                    && let Some(m) = read_tail(&scanner.source, &opener, i, &scanner.labels)
+                    && let Some(m) = read_tail(scanner.source, &opener, i, labels)
                 {
                     let raw_len = m.raw.len();
                     scanner.matches.insert(opener.index + offset, m);
@@ -223,7 +226,7 @@ impl BracketScanner {
         scanner
     }
 
-    pub fn with_defaults(source: &str, labels: &Labels) -> Self {
+    pub fn with_defaults(source: &'s str, labels: &Labels) -> Self {
         let code_spans = CodeSpanScanner::new(source);
         BracketScanner::new(source, labels, &code_spans, &InlineFeatures::default(), 0)
     }
@@ -261,14 +264,10 @@ impl BracketScanner {
 
     fn read_protected(&self, index: usize) -> ProtectedEnd {
         let local = index.saturating_sub(self.offset);
-        let code_spans = CodeSpanScanner::new(&self.source);
-        let m = read_protected_local(
-            &self.source,
-            local,
-            &code_spans,
-            &self.features,
-            self.offset,
-        );
+        let code_spans = self
+            .code_spans
+            .get_or_init(|| CodeSpanScanner::new(self.source));
+        let m = read_protected_local(self.source, local, code_spans, &self.features, self.offset);
         ProtectedEnd {
             end: m.end + self.offset,
             html: m.html,

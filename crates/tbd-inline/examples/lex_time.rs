@@ -6,7 +6,10 @@ use tbd_inline::lexer::{ParseOptions, tokenize};
 use tbd_inline::profiles::InlineProfile;
 
 fn main() {
-    let features: InlineFeatures = resolve_inline_features(&Default::default());
+    let features = InlineFeatures {
+        highlight_syntax: true,
+        ..resolve_inline_features(&Default::default())
+    };
     let options = ParseOptions {
         profile: InlineProfile::Paragraph,
         labels: None,
@@ -19,6 +22,10 @@ fn main() {
         ("urls", "see http://a.de "),
         ("breaks", "ab  \ncd\n"),
         ("open html", "<a "),
+        // These once took seconds: every opener searched the whole rest of the text.
+        ("open links", "[a]("),
+        ("open marks", "==a "),
+        ("open tags", "<b>"),
     ];
     for (name, unit) in cases {
         print!("{name:10}");
