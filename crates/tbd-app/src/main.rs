@@ -9,6 +9,7 @@ mod file;
 mod folder;
 mod highlight;
 mod links;
+mod recovery;
 mod sidebar;
 mod source_view;
 mod state;
@@ -57,6 +58,7 @@ middle click closes a tab.";
 
 const WELCOME: &str = "# tbd viewer\n\nStart with a file: `tbd-app notes.md`\n";
 
+#[derive(Clone)]
 pub struct Args {
     pub files: Vec<PathBuf>,
     pub folder: Option<PathBuf>,

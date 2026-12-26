@@ -3,6 +3,7 @@
 mod dialog;
 mod finding;
 mod menu;
+mod safety;
 
 use std::error::Error;
 use std::num::NonZeroU32;
@@ -24,6 +25,7 @@ use crate::canvas::{Canvas, Rect};
 use crate::chrome::{self, Action, Hits, Labels, Pen};
 use crate::file::{self, Loaded, SaveError};
 use crate::links::{self, Target};
+use crate::recovery::Recovery;
 use crate::sidebar::{Panel, Sidebar};
 use crate::state::{self, State};
 use crate::tab::{Mode, Tab, identity};
@@ -152,6 +154,9 @@ pub struct App {
     /// is stored without a path, as in tests and for screenshots.
     memory: State,
     memory_path: Option<PathBuf>,
+    /// Copies of unsaved texts; not kept in tests and for screenshots.
+    recovery: Option<Recovery>,
+    copy_due: Option<Instant>,
     dark: bool,
     hits: Hits,
     labels: Labels,
@@ -199,10 +204,19 @@ pub fn run(
     if !app.args.timing
         && let Some(path) = state::default_path()
     {
+        let copies = path.with_file_name("recovery");
         app.restore_memory(path);
+        app.recover(copies);
     }
-    events.run_app(&mut app)?;
+    let ran = events.run_app(&mut app);
+    // Unsaved texts are only dropped when the user ended the program.
+    if ran.is_err() || app.error.is_some() {
+        app.write_copies();
+    } else if let Some(recovery) = &mut app.recovery {
+        recovery.discard();
+    }
     app.store_memory();
+    ran?;
     app.error.map_or(Ok(()), Err)
 }
 
@@ -240,6 +254,8 @@ impl App {
             exit: false,
             memory: State::default(),
             memory_path: None,
+            recovery: None,
+            copy_due: None,
             dark: args.dark,
             hits: Hits::default(),
             labels: Labels::default(),
@@ -338,41 +354,6 @@ impl App {
     fn remember(&mut self, file: &std::path::Path) {
         self.memory.remember(identity(file));
         self.store_memory();
-    }
-
-    /// Looks whether another program changed the file of the shown tab. An unchanged text is
-    /// loaded again; unsaved changes stay, and saving will ask.
-    fn check_disk(&mut self) {
-        let tab = &self.tabs[self.active];
-        let Some(path) = &tab.file else {
-            return;
-        };
-        let Ok(stamp) = file::read_stamp(path) else {
-            return;
-        };
-        // A file that has disappeared may be in the middle of being replaced.
-        if stamp.is_none() || stamp == tab.disk.stamp {
-            return;
-        }
-        if tab.editor.is_modified() {
-            return self.say("The file changed on disk. F5 loads it; saving will ask first.");
-        }
-        let (cursor, top) = (tab.editor.cursor(), tab.source.top_line());
-        match load(Some(path)) {
-            Ok(loaded) => {
-                let tab = self.tab_mut();
-                tab.take(loaded);
-                tab.editor.set_cursor(cursor, false);
-                self.finder.forget_matches();
-                self.sidebar.headings_of = None;
-                if self.mode != Mode::View {
-                    self.sync();
-                    self.tab_mut().source.show_line(top);
-                }
-                self.say("Reloaded: the file changed on disk");
-            }
-            Err(message) => self.say(message),
-        }
     }
 
     fn tab(&self) -> &Tab {
@@ -855,6 +836,7 @@ impl App {
         if self.mode == Mode::Split {
             self.follow_scroll(Pane::Source);
         }
+        self.check_disk();
     }
 
     /// Closes a tab; true if that was the last one and the program should end.
@@ -907,14 +889,7 @@ impl App {
                 let read_only = loaded.read_only;
                 self.remember(&path);
                 let tab = Tab::new(self.next_id, Some(path), loaded);
-                self.next_id += 1;
-                if self.tab().is_placeholder() {
-                    self.tabs[self.active] = tab;
-                    self.activate(self.active);
-                } else {
-                    self.tabs.insert(self.active + 1, tab);
-                    self.activate(self.active + 1);
-                }
+                self.add_tab(tab);
                 if read_only {
                     self.say("Not valid UTF-8: read-only");
                 }
@@ -983,9 +958,7 @@ impl App {
             }
             Ok(loaded) => {
                 let read_only = loaded.read_only;
-                self.tab_mut().take(loaded);
-                self.finder.forget_matches();
-                self.sidebar.headings_of = None;
+                self.replace_content(loaded);
                 if read_only {
                     self.say("Not valid UTF-8: read-only");
                 }
@@ -1711,6 +1684,19 @@ impl App {
         }
     }
 
+    /// Shows a tab made with `next_id`, in place of the start screen or behind the current one.
+    fn add_tab(&mut self, tab: Tab) {
+        self.next_id += 1;
+        // An empty new text is kept; the start screen gives way.
+        if self.tab().is_placeholder() && self.tab().welcome {
+            self.tabs[self.active] = tab;
+            self.activate(self.active);
+        } else {
+            self.tabs.insert(self.active + 1, tab);
+            self.activate(self.active + 1);
+        }
+    }
+
     fn new_tab(&mut self) {
         let empty = Loaded {
             text: String::new(),
@@ -1718,15 +1704,7 @@ impl App {
             read_only: false,
             stamp: None,
         };
-        let tab = Tab::new(self.next_id, None, empty);
-        self.next_id += 1;
-        if self.tab().welcome && self.tab().is_placeholder() {
-            self.tabs[self.active] = tab;
-            self.activate(self.active);
-        } else {
-            self.tabs.insert(self.active + 1, tab);
-            self.activate(self.active + 1);
-        }
+        self.add_tab(Tab::new(self.next_id, None, empty));
         if self.mode == Mode::View {
             self.set_mode(Mode::Source);
         }
@@ -2128,16 +2106,13 @@ impl ApplicationHandler for App {
     }
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
-        match self.preview_due {
-            Some(due) if Instant::now() < due => {
-                events.set_control_flow(ControlFlow::WaitUntil(due));
-            }
-            Some(_) => {
-                events.set_control_flow(ControlFlow::Wait);
-                self.redraw_later();
-            }
-            None => events.set_control_flow(ControlFlow::Wait),
+        let copy_due = self.tend_copies();
+        if self.preview_due.is_some_and(|due| Instant::now() >= due) {
+            self.redraw_later();
         }
+        let preview_due = self.preview_due.filter(|&due| Instant::now() < due);
+        let next = [preview_due, copy_due].into_iter().flatten().min();
+        events.set_control_flow(next.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
@@ -2703,5 +2678,70 @@ mod tests {
         app.act(Action::Hit(1), None);
         assert_eq!(app.tab().editor.selected(), "needle");
         assert_eq!(app.tabs.len(), 2);
+    }
+
+    #[test]
+    fn a_tab_in_the_background_is_checked_when_shown_and_reloading_can_be_undone() {
+        let (mut app, path) = app("background", b"one\n");
+        let other = path.with_file_name("b.md");
+        fs::write(&other, "second\n").expect("write");
+        assert!(app.open_file(other));
+        fs::write(&path, "changed elsewhere\n").expect("write");
+        app.activate(0);
+        assert_eq!(app.tab().editor.text(), "changed elsewhere\n");
+        assert!(!app.tab().editor.is_modified());
+        ctrl(&mut app, "z");
+        assert_eq!(app.tab().editor.text(), "one\n");
+        assert!(app.tab().editor.is_modified());
+        // The old text can be saved again without a question: its base is what is on disk.
+        app.save(None);
+        assert_eq!(read(&path), "one\n");
+    }
+
+    #[test]
+    fn unsaved_texts_come_back_after_an_unexpected_end() {
+        let (mut first, path) = app("crash", b"on disk\n");
+        let copies = path.with_file_name("recovery");
+        let _ = fs::remove_dir_all(&copies);
+        first.recover(copies.clone());
+        first.edit(|e| e.type_text("unsaved "));
+        ctrl(&mut first, "n");
+        typed(&mut first, "nameless");
+        first.write_copies();
+        // Gone without saving or cleaning up.
+        drop(first);
+
+        let args = Args {
+            files: Vec::new(),
+            folder: None,
+            split: false,
+            sidebar: false,
+            edit: false,
+            dark: false,
+            timing: false,
+            screenshot: None,
+            size: (800, 600),
+        };
+        let start = || {
+            let loaded = load(None).expect("welcome");
+            App::new(Instant::now(), args.clone(), loaded, FontSystem::new())
+        };
+        let mut second = start();
+        second.recover(copies.clone());
+        let texts: Vec<&str> = second.tabs.iter().map(|t| t.editor.text()).collect();
+        assert_eq!(texts, ["unsaved on disk\n", "nameless"]);
+        assert!(second.tabs.iter().all(|t| t.editor.is_modified()));
+        assert_eq!(read(&path), "on disk\n");
+
+        // Saving removes the copy; ending on purpose removes the rest.
+        second.activate(0);
+        second.save(None);
+        assert_eq!(read(&path), "unsaved on disk\n");
+        second.tend_copies();
+        second.recovery.as_mut().expect("recovery").discard();
+        let mut third = start();
+        third.recover(copies);
+        assert_eq!(third.tabs.len(), 1);
+        assert!(!third.tab().editor.is_modified());
     }
 }
