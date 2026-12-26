@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=FerruMD
+GenericName=Markdown Editor
+GenericName[de]=Markdown-Editor
+Comment=View and edit Markdown files
+Comment[de]=Markdown-Dateien ansehen und bearbeiten
+Exec=ferrumd %F
+Icon=ferrumd
+Terminal=false
+Categories=Utility;TextEditor;
+MimeType=text/markdown;
+Keywords=markdown;md;text;
+StartupWMClass=ferrumd

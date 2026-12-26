@@ -35,6 +35,7 @@ use crate::canvas::{Canvas, Rect};
 use crate::chrome::{self, Action, Hits, Labels, Pen};
 use crate::compose::Format;
 use crate::file::{self, Loaded, SaveError};
+use crate::icon;
 use crate::links::{self, Target};
 use crate::recovery::Recovery;
 use crate::sidebar::{Panel, Sidebar};
@@ -619,7 +620,7 @@ impl App {
         let attributes = Window::default_attributes()
             .with_title(self.title.clone())
             .with_inner_size(PhysicalSize::new(self.args.size.0, self.args.size.1));
-        let window = Rc::new(events.create_window(attributes)?);
+        let window = Rc::new(events.create_window(icon::apply(attributes))?);
         let chosen = self.memory.dark.is_some() || self.args.theme.is_some();
         if !chosen && window.theme() == Some(SystemTheme::Dark) && !self.dark {
             self.toggle_theme();

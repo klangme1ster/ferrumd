@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>FerruMD</title>
+  <path d="M16 11.500H34A20.500 20.500 0 0 1 34 52.500H16" fill="none" stroke="#c4481a" stroke-width="11"/>
+  <path d="M4 6H16V17H4ZM4 47H16V58H4Z" fill="#8a94a0"/>
+  <path d="M10 41V23.500L22.500 34.500L35 23.500V41" fill="none" stroke="#8a94a0" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -1,3 +1,5 @@
+<img src="crates/ferrumd/assets/ferrumd.svg" width="96" height="96" alt="Logo: a horseshoe magnet as the letter D around an M">
+
 # FerruMD
 
 **English** | [Deutsch](README.de.md)
@@ -61,7 +63,13 @@ Cargo's folder for programs.
 
 On Linux it runs under Wayland and X11 and uses libraries every desktop has (`libxkbcommon`,
 `libwayland-client` or `libX11`). Copy and paste goes through X11, so under Wayland it needs
-XWayland.
+XWayland. These two files add it to the application menu with its icon, which Wayland shows on the
+window only then; `ferrumd` must be in a folder of your `PATH`:
+
+```sh
+install -Dm644 crates/ferrumd/assets/ferrumd.svg ~/.local/share/icons/hicolor/scalable/apps/ferrumd.svg
+install -Dm644 crates/ferrumd/assets/ferrumd.desktop ~/.local/share/applications/ferrumd.desktop
+```
 
 ## Getting started
 

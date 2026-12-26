@@ -9,6 +9,7 @@ mod content;
 mod file;
 mod folder;
 mod highlight;
+mod icon;
 mod links;
 mod recovery;
 mod scroll;

@@ -1,3 +1,5 @@
+<img src="crates/ferrumd/assets/ferrumd.svg" width="96" height="96" alt="Logo: ein Hufeisenmagnet als Buchstabe D um ein M">
+
 # FerruMD
 
 [English](README.md) | **Deutsch**
@@ -67,7 +69,14 @@ Das Programm ist danach eine einzige Datei, `target/release/ferrumd` (unter Wind
 
 Unter Linux läuft es mit Wayland und X11 und nutzt Bibliotheken, die jeder Desktop mitbringt
 (`libxkbcommon`, `libwayland-client` oder `libX11`). Kopieren und Einfügen geht über X11, unter
-Wayland ist dafür also XWayland nötig.
+Wayland ist dafür also XWayland nötig. Diese beiden Dateien bringen es mit seinem Symbol ins
+Anwendungsmenü; erst dann zeigt Wayland das Symbol auch am Fenster. `ferrumd` muss dafür in einem
+Ordner deines `PATH` liegen:
+
+```sh
+install -Dm644 crates/ferrumd/assets/ferrumd.svg ~/.local/share/icons/hicolor/scalable/apps/ferrumd.svg
+install -Dm644 crates/ferrumd/assets/ferrumd.desktop ~/.local/share/applications/ferrumd.desktop
+```
 
 ## Erste Schritte
 
