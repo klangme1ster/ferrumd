@@ -17,6 +17,7 @@ use ferrumd_inline::profiles::InlineProfile;
 use ferrumd_inline::refs::{Labels, ReferenceDefinitionData, normalize_label};
 use ferrumd_syntax::{Alert, Align, Block, BlockKind, Options, Segment, join, parse};
 
+use crate::html::{self, Kind, Part};
 use crate::images;
 
 /// Long code blocks are cut into pieces so that only visible lines get shaped.
@@ -70,8 +71,8 @@ pub struct Span {
     pub style: Style,
     /// Destination of a link as written, `#…` for places in this document.
     pub link: Option<Rc<str>>,
-    /// The address of the image this text stands for. It is shown if the image is not.
-    pub image: Option<Rc<str>>,
+    /// The image this text stands for. The text is shown if the image is not.
+    pub image: Option<html::Image>,
 }
 
 /// Which bytes of a shown text come from which bytes of the source. If both ranges have the
@@ -192,6 +193,11 @@ pub enum Text {
         segments: Box<[Segment]>,
         style: Style,
     },
+    /// HTML with nothing but text and inline elements in it.
+    Html {
+        segments: Box<[Segment]>,
+        style: Style,
+    },
 }
 
 impl Text {
@@ -200,7 +206,7 @@ impl Text {
         let (single, separate) = match self {
             Text::Plain(text, _) => (Some(text.len()), &[][..]),
             // Soft line breaks disappear when text is wrapped.
-            Text::Inline { segments, .. } => (
+            Text::Inline { segments, .. } | Text::Html { segments, .. } => (
                 Some(segments.iter().map(|s| s.end - s.start + 1).sum()),
                 &[][..],
             ),
@@ -215,7 +221,9 @@ impl Text {
     pub fn segments(&self) -> &[Segment] {
         match self {
             Text::Plain(..) => &[],
-            Text::Inline { segments, .. } | Text::Literal { segments, .. } => segments,
+            Text::Inline { segments, .. }
+            | Text::Literal { segments, .. }
+            | Text::Html { segments, .. } => segments,
         }
     }
 
@@ -227,7 +235,10 @@ impl Text {
 
     /// Follows a change of `delta` bytes in the source before this text.
     fn shift(&mut self, delta: isize) {
-        if let Text::Inline { segments, .. } | Text::Literal { segments, .. } = self {
+        if let Text::Inline { segments, .. }
+        | Text::Literal { segments, .. }
+        | Text::Html { segments, .. } = self
+        {
             for segment in segments {
                 segment.start = segment.start.wrapping_add_signed(delta);
                 segment.end = segment.end.wrapping_add_signed(delta);
@@ -270,6 +281,8 @@ pub struct Item {
     /// Logical pixels from the left edge of the text column.
     pub indent: f32,
     pub bars: Vec<Bar>,
+    /// How the lines are aligned, except in tables and code.
+    pub align: Align,
     /// Bullet, number or checkbox drawn left of the first line.
     pub marker: Option<String>,
     /// Space above the item.
@@ -308,8 +321,21 @@ struct Section {
     start: usize,
     /// Number of its first item.
     item: usize,
-    /// It contains link definitions, which matter for the whole document.
+    /// It contains link definitions, or opens or closes HTML containers. Both matter for the
+    /// rest of the document.
     defines: bool,
+    /// It contains HTML blocks.
+    html: bool,
+    /// The HTML containers it is in.
+    context: Option<Rc<Container>>,
+}
+
+/// An HTML element such as `<div align="center">` that is still open. Markdown can follow in it.
+#[derive(Debug, PartialEq)]
+struct Container {
+    name: String,
+    align: Option<Align>,
+    outer: Option<Rc<Container>>,
 }
 
 /// The source of a file and the items made from it.
@@ -320,16 +346,19 @@ pub struct Document {
     labels: Labels,
     features: InlineFeatures,
     pub items: Vec<Item>,
-    /// The item that is only there because of the cursor.
+    /// The items that are only there because of the cursor.
     extra: Option<Extra>,
 }
 
-/// An item for a line that has no text of its own but the cursor in it.
+/// An item for a line that has no text of its own but the cursor in it, or the source of an HTML
+/// block.
 struct Extra {
-    /// Number of the item.
+    /// Number of the first item.
     index: usize,
-    /// The rule that is shown again when the cursor leaves; `None` if the item is an addition.
-    rule: Option<Item>,
+    /// Number of items.
+    count: usize,
+    /// What is shown again when the cursor leaves: a rule, the HTML, or nothing.
+    hidden: Vec<Item>,
     /// It is an empty paragraph, not a line shown as written.
     blank: bool,
 }
@@ -344,23 +373,75 @@ impl Document {
     }
 
     /// Adds an item if the cursor is in a line that shows no text otherwise: a blank one, a
-    /// rule or a link definition.
+    /// rule or a link definition. An HTML block is shown as source while the cursor is in it.
     pub fn show_line(&mut self, cursor: usize) -> Option<Replaced> {
+        if let Some((replaced, items)) = self.html_source(cursor) {
+            return Some(self.show_extra(replaced, items, false));
+        }
         let (index, item, blank) = self.line_item(cursor)?;
         let is_rule = |i: &Item| matches!(i.kind, ItemKind::Rule) && i.source == item.source;
         let rule = self.items.get(index).is_some_and(is_rule);
         let end = index + usize::from(rule);
-        let rule = self.items.splice(index..end, [item]).next();
-        self.extra = Some(Extra { index, rule, blank });
-        Some((index..end, 1))
+        Some(self.show_extra(index..end, vec![item], blank))
+    }
+
+    /// Puts items in the place of others until `hide_line`.
+    fn show_extra(&mut self, replaced: Range<usize>, items: Vec<Item>, blank: bool) -> Replaced {
+        let (index, count) = (replaced.start, items.len());
+        self.extra = Some(Extra {
+            index,
+            count,
+            hidden: self.items.splice(replaced.clone(), items).collect(),
+            blank,
+        });
+        (replaced, count)
     }
 
     /// Takes back what `show_line` did.
     pub fn hide_line(&mut self) -> Option<Replaced> {
-        let Extra { index, rule, .. } = self.extra.take()?;
-        let count = usize::from(rule.is_some());
-        self.items.splice(index..index + 1, rule);
-        Some((index..index + 1, count))
+        let Extra {
+            index,
+            count: shown,
+            hidden,
+            ..
+        } = self.extra.take()?;
+        let count = hidden.len();
+        self.items.splice(index..index + shown, hidden);
+        Some((index..index + shown, count))
+    }
+
+    /// If the cursor is in an HTML block that is not shown as source: the items of the section
+    /// around it, and those with the source instead.
+    fn html_source(&self, cursor: usize) -> Option<(Range<usize>, Vec<Item>)> {
+        let after = self.sections.partition_point(|s| s.start <= cursor);
+        let section = self.sections.get(after.checked_sub(1)?)?;
+        if !section.html {
+            return None;
+        }
+        let next = self.sections.get(after);
+        let part = &self.source[section.start..next.map_or(self.source.len(), |s| s.start)];
+        let options = Options {
+            front_matter: section.start == 0,
+            ..Options::all()
+        };
+        let replaced = section.item..next.map_or(self.items.len(), |s| s.item);
+        let mut builder = Builder::new(part, replaced.start, section.context.clone());
+        builder.cursor = Some(cursor - section.start);
+        for block in &parse(part, &options).children {
+            builder.block(block);
+        }
+        if !builder.unfolded {
+            return None;
+        }
+        let mut items = builder.items;
+        for item in &mut items {
+            item.shift(section.start as isize);
+            // Headings around the block keep their names.
+            let old = &self.items[replaced.clone()];
+            let same = old.iter().find(|old| old.source == item.source);
+            item.anchor = same.and_then(|old| old.anchor.clone());
+        }
+        Some((replaced, items))
     }
 
     /// The Markdown text.
@@ -392,6 +473,13 @@ impl Document {
             }
         };
         let mut segments = Cow::Borrowed(text.segments());
+        let writer = |joined| Writer {
+            labels: &self.labels,
+            source: joined,
+            touch: (None, None),
+            shown: Shown::default(),
+            length: 0,
+        };
         let mut shown = match text {
             Text::Plain(text, style) => {
                 return Shown {
@@ -420,14 +508,15 @@ impl Document {
                 };
                 let joined = join(&segments, &self.source);
                 let touch = touch.map(|(a, b)| (to_joined(&segments, a), to_joined(&segments, b)));
-                let mut writer = Writer {
-                    labels: &self.labels,
-                    source: &joined,
-                    touch: touch.unwrap_or_default(),
-                    shown: Shown::default(),
-                    length: 0,
-                };
+                let mut writer = writer(&joined);
+                writer.touch = touch.unwrap_or_default();
                 writer.append(&tokenize(&joined, &options), *style, None);
+                writer.shown
+            }
+            Text::Html { segments, style } => {
+                let joined = join(segments, &self.source);
+                let mut writer = writer(&joined);
+                writer.html(*style);
                 writer.shown
             }
         };
@@ -545,7 +634,8 @@ impl Document {
         };
         let replaced = item(first)..item(next);
         let part = &text[from..];
-        let (mut items, mut fresh) = convert(part, &mut blocks, replaced.start);
+        let context = sections.get(first).and_then(|s| s.context.clone());
+        let (mut items, mut fresh) = convert(part, &mut blocks, replaced.start, context);
         // The first item of a document has no space above it.
         let first_changes = replaced.start == 0 && (replaced.is_empty() || items.is_empty());
         if fresh.iter().any(|s| s.defines) || first_changes {
@@ -604,7 +694,11 @@ impl Document {
             else {
                 continue;
             };
-            let heading = strip_markers(&join(text.segments(), &self.source));
+            let source = join(text.segments(), &self.source);
+            let heading = match text {
+                Text::Html { .. } => html::plain(&source),
+                _ => strip_markers(&source),
+            };
             let base = slug(&decode_markdown_string(&heading));
             let used = used.entry(base.clone()).or_insert(0);
             let name = match *used {
@@ -731,39 +825,58 @@ struct Builder<'a> {
     list_depth: usize,
     /// Inside a list without blank lines between its entries.
     tight: bool,
+    /// The innermost open HTML container.
+    context: Option<Rc<Container>>,
+    /// An HTML block with this position in it is shown as source.
+    cursor: Option<usize>,
+    /// Set if that made a difference.
+    unfolded: bool,
+}
+
+/// The state around an open HTML element, which its end brings back.
+struct Frame {
+    name: String,
+    indent: f32,
+    bars: usize,
+    list_depth: usize,
+    tight: bool,
+    context: Option<Rc<Container>>,
+    role: Role,
+    style: Style,
+    /// The number of the next entry, in ordered lists.
+    number: Option<u64>,
 }
 
 /// Converts blocks that are not inside others to items; `before` counts those in front of
 /// them. Each block is freed once its items exist, so that the two do not add up.
-fn convert(source: &str, blocks: &mut Vec<Block>, before: usize) -> (Vec<Item>, Vec<Section>) {
-    let mut builder = Builder {
-        source,
-        items: Vec::new(),
-        before,
-        anchor: None,
-        position: 0,
-        indent: 0.0,
-        bars: Vec::new(),
-        marker: None,
-        list_depth: 0,
-        tight: false,
-    };
+fn convert(
+    source: &str,
+    blocks: &mut Vec<Block>,
+    before: usize,
+    context: Option<Rc<Container>>,
+) -> (Vec<Item>, Vec<Section>) {
+    let mut builder = Builder::new(source, before, context);
     let mut sections = Vec::with_capacity(blocks.len());
     for block in std::mem::take(blocks) {
-        sections.push(Section {
+        let mut section = Section {
             start: line_start(source, block.span.start),
             item: before + builder.items.len(),
-            defines: defines(&block),
-        });
+            defines: contains(&block, &|kind| {
+                matches!(kind, BlockKind::LinkReferenceDefinition { .. })
+            }),
+            html: contains(&block, &|kind| *kind == BlockKind::HtmlBlock),
+            context: builder.context.clone(),
+        };
         builder.block(&block);
+        section.defines |= section.context != builder.context;
+        sections.push(section);
     }
     (builder.items, sections)
 }
 
-/// Whether there are link definitions in a block.
-fn defines(block: &Block) -> bool {
-    matches!(block.kind, BlockKind::LinkReferenceDefinition { .. })
-        || block.children.iter().any(defines)
+/// Whether a block or one inside it is of a kind.
+fn contains(block: &Block, wanted: &dyn Fn(&BlockKind) -> bool) -> bool {
+    wanted(&block.kind) || block.children.iter().any(|b| contains(b, wanted))
 }
 
 /// Parses `source` and prepares it for display.
@@ -771,7 +884,7 @@ pub fn build(source: String) -> Document {
     let mut block = parse(&source, &Options::all());
     let mut labels = Labels::new();
     collect_labels(&block, &mut labels);
-    let (mut items, sections) = convert(&source, &mut block.children, 0);
+    let (mut items, sections) = convert(&source, &mut block.children, 0, None);
     items.shrink_to_fit();
     let mut document = Document {
         source,
@@ -837,6 +950,11 @@ fn slug(heading: &str) -> String {
         .collect()
 }
 
+/// The marker of an unordered list, by its level from 1.
+fn bullet(level: usize) -> String {
+    ["•", "◦", "▪"][level.saturating_sub(1) % 3].to_owned()
+}
+
 /// The end of the line in which a block without text starts: where its text would be.
 fn empty_text(source: &str, block: &Block) -> Segment {
     let rest = &source[block.span.start..];
@@ -848,13 +966,41 @@ fn empty_text(source: &str, block: &Block) -> Segment {
     }
 }
 
-impl Builder<'_> {
+impl<'a> Builder<'a> {
+    /// A builder without items; see the fields.
+    fn new(source: &'a str, before: usize, context: Option<Rc<Container>>) -> Self {
+        Builder {
+            source,
+            items: Vec::new(),
+            before,
+            anchor: None,
+            position: 0,
+            indent: 0.0,
+            bars: Vec::new(),
+            marker: None,
+            list_depth: 0,
+            tight: false,
+            context,
+            cursor: None,
+            unfolded: false,
+        }
+    }
+
     /// Adds an item with the current indentation, bars, marker and anchor.
     fn push(&mut self, kind: ItemKind, gap: f32) {
         let first = self.before + self.items.len() == 0;
         let gap = if first { 0.0 } else { gap };
+        let mut context = self.context.as_deref();
+        while let Some(outer) = context.filter(|c| c.align.is_none()) {
+            context = outer.outer.as_deref();
+        }
+        // Text beside a marker stays there.
+        let align = context
+            .and_then(|c| c.align)
+            .filter(|_| self.marker.is_none() && self.list_depth == 0);
         self.items.push(Item {
             kind,
+            align: align.unwrap_or(Align::None),
             indent: self.indent,
             bars: self.bars.clone(),
             marker: self.marker.take(),
@@ -901,9 +1047,12 @@ impl Builder<'_> {
 
     /// Converts the blocks inside `block`.
     fn children(&mut self, block: &Block) {
+        // HTML that is opened inside a quote or list ends with it.
+        let context = self.context.clone();
         for child in &block.children {
             self.block(child);
         }
+        self.context = context;
     }
 
     /// Converts one block with everything in it.
@@ -928,9 +1077,8 @@ impl Builder<'_> {
             BlockKind::CodeBlock { .. } => {
                 self.literal(&block.text, Style::default(), self.gap());
             }
-            BlockKind::MathBlock | BlockKind::HtmlBlock => {
-                self.literal(&block.text, Style::MUTED, self.gap());
-            }
+            BlockKind::MathBlock => self.literal(&block.text, Style::MUTED, self.gap()),
+            BlockKind::HtmlBlock => self.html(block),
             BlockKind::FrontMatter => self.literal(&block.text, Style::MUTED, 0.0),
             BlockKind::BlockQuote { alert } => self.quote(block, *alert),
             BlockKind::List { start, tight, .. } => self.list(block, *start, *tight),
@@ -996,7 +1144,7 @@ impl Builder<'_> {
                 (Some(true), _) => "☑".to_owned(),
                 (Some(false), _) => "☐".to_owned(),
                 (None, Some(first)) => format!("{}.", first + index as u64),
-                (None, None) => ["•", "◦", "▪"][(self.list_depth - 1) % 3].to_owned(),
+                (None, None) => bullet(self.list_depth),
             });
             let before = self.items.len();
             self.children(item);
@@ -1060,14 +1208,388 @@ impl Builder<'_> {
     }
 }
 
+/// The part `range` of the joined lines of `segments`, without lines that are left out entirely.
+fn cut(segments: &[Segment], range: &Range<usize>) -> Box<[Segment]> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    for segment in segments {
+        let pad = usize::from(segment.pad);
+        let end = start + joined_length(segment);
+        if start <= range.end && range.start <= end {
+            let from = range.start.max(start) - start;
+            let to = range.end.min(end) - start;
+            out.push(Segment {
+                start: segment.start + from.saturating_sub(pad),
+                end: segment.start + to.saturating_sub(pad),
+                pad: pad.min(to).saturating_sub(from) as u8,
+            });
+        }
+        start = end + 1;
+    }
+    out.into()
+}
+
+/// The pieces of an HTML block with their places in the joined lines.
+type Parts<'a> = [(Range<usize>, Part<'a>)];
+
+/// HTML blocks.
+impl Builder<'_> {
+    /// Converts an HTML block to what a browser would show, or to its source if it is not simple
+    /// enough or the cursor is in it.
+    fn html(&mut self, block: &Block) {
+        let text = join(&block.text, self.source);
+        let count = self.items.len();
+        let (indent, bars, depth, tight) =
+            (self.indent, self.bars.clone(), self.list_depth, self.tight);
+        let (marker, context) = (self.marker.clone(), self.context.clone());
+        let done = html::read(&text).and_then(|parts| self.html_blocks(&text, &parts, &block.text));
+        let ends = block.text.first().zip(block.text.last());
+        let inside = |at: usize| ends.is_some_and(|(a, b)| (a.start..=b.end).contains(&at));
+        let unfold = self.cursor.is_some_and(inside);
+        if done.is_some() && !unfold {
+            return;
+        }
+        self.items.truncate(count);
+        (self.indent, self.bars, self.list_depth, self.tight) = (indent, bars, depth, tight);
+        self.marker = marker;
+        if done.is_some() {
+            // What follows stays as it is.
+            self.unfolded = true;
+        } else {
+            self.context = context;
+        }
+        self.position = block.span.start;
+        self.literal(&block.text, Style::MUTED, self.gap());
+    }
+
+    /// Leaves a container, if it is open.
+    fn leave(&mut self, name: &str) {
+        let mut inner = self.context.clone();
+        while let Some(container) = inner {
+            if container.name == name {
+                self.context = container.outer.clone();
+                return;
+            }
+            inner = container.outer.clone();
+        }
+    }
+
+    /// Enters a container.
+    fn enter(&mut self, name: &str, align: Option<Align>) {
+        self.context = Some(Rc::new(Container {
+            name: name.to_owned(),
+            align,
+            outer: self.context.take(),
+        }));
+    }
+
+    /// Adds the inline content `run` as an item.
+    fn html_text(
+        &mut self,
+        segments: &[Segment],
+        run: &Range<usize>,
+        (role, style): (Role, Style),
+        gap: f32,
+    ) {
+        let segments = cut(segments, run);
+        self.position = segments.first().map_or(self.position, |s| s.start);
+        self.text(Text::Html { segments, style }, role, gap);
+    }
+
+    /// Adds items for the pieces of an HTML block. `None` if it cannot be shown; the caller has
+    /// to clean up then.
+    fn html_blocks(&mut self, text: &str, parts: &Parts, segments: &[Segment]) -> Option<()> {
+        let mut frames: Vec<Frame> = Vec::new();
+        // Inline content that is not an item yet, and whether there is anything to see in it.
+        let (mut run, mut visible) = (None::<Range<usize>>, false);
+        let (mut role, mut style) = (Role::Body, Style::default());
+        // The next item is the first one of a list.
+        let mut list_starts = false;
+        let mut index = 0;
+        while let Some((range, part)) = parts.get(index) {
+            index += 1;
+            let is_block = match part {
+                Part::Open(name, _) | Part::Close(name) => html::kind(name) != Kind::Inline,
+                _ => false,
+            };
+            if !is_block {
+                let blank = match part {
+                    Part::Text => text[range.clone()].trim().is_empty(),
+                    Part::Open(name, _) => name != "img",
+                    _ => true,
+                };
+                visible |= !blank;
+                let begins = !matches!(part, Part::Text | Part::Comment) || !blank;
+                match &mut run {
+                    Some(run) => run.end = range.end,
+                    None if begins => run = Some(range.clone()),
+                    None => {}
+                }
+                continue;
+            }
+            if let Some(run) = run.take()
+                && std::mem::take(&mut visible)
+            {
+                let gap = match role {
+                    Role::Heading(_) => 26.0,
+                    _ if std::mem::take(&mut list_starts) => 14.0,
+                    _ => self.gap(),
+                };
+                self.html_text(segments, &run, (role, style), gap);
+            }
+            match part {
+                Part::Open(name, tag) => {
+                    // A paragraph ends where the next block starts.
+                    if self.context.as_ref().is_some_and(|c| c.name == "p") {
+                        self.leave("p");
+                    }
+                    let align = html::align(name, tag);
+                    if html::kind(name) == Kind::Container {
+                        self.enter(name, align);
+                        continue;
+                    }
+                    if name == "li" && frames.last().is_some_and(|f| f.name == "li") {
+                        self.close_frame(&mut frames, "li", &mut role, &mut style)?;
+                    }
+                    let number = html::attribute(tag, "start").and_then(|n| n.parse().ok());
+                    let frame = Frame {
+                        name: name.clone(),
+                        indent: self.indent,
+                        bars: self.bars.len(),
+                        list_depth: self.list_depth,
+                        tight: self.tight,
+                        context: self.context.clone(),
+                        role,
+                        style,
+                        number: (name == "ol").then_some(number.unwrap_or(1)),
+                    };
+                    match name.as_str() {
+                        "hr" => {
+                            self.position = cut(segments, range).first()?.start;
+                            self.push(ItemKind::Rule, 18.0);
+                            continue;
+                        }
+                        "table" | "pre" => {
+                            let length = parts[index..]
+                                .iter()
+                                .position(|(_, p)| matches!(p, Part::Close(n) if n == name))?;
+                            let inner = &parts[index..index + length];
+                            index += length + 1;
+                            if name == "table" {
+                                self.html_table(text, inner, segments)?;
+                            } else {
+                                self.html_code(text, inner, segments)?;
+                            }
+                            continue;
+                        }
+                        "ul" | "ol" => {
+                            list_starts = self.list_depth == 0;
+                            self.list_depth += 1;
+                            self.indent += INDENT;
+                            self.tight = true;
+                        }
+                        "li" => {
+                            let list = frames.last_mut()?;
+                            self.marker = Some(match (&mut list.number, list.name.as_str()) {
+                                (Some(number), _) => {
+                                    *number = number.saturating_add(1);
+                                    format!("{}.", *number - 1)
+                                }
+                                (None, "ul") => bullet(self.list_depth),
+                                _ => return None,
+                            });
+                        }
+                        "blockquote" => {
+                            self.bars.push(Bar {
+                                x: self.indent,
+                                alert: None,
+                                first: true,
+                            });
+                            self.indent += 20.0;
+                            self.tight = false;
+                        }
+                        "summary" => {
+                            self.marker = Some("▾".to_owned());
+                            self.indent += 20.0;
+                            style = style.with(Style::BOLD);
+                        }
+                        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
+                            role = Role::Heading(name.as_bytes()[1] - b'0');
+                            style = style.with(Style::BOLD);
+                            self.enter(name, align);
+                        }
+                        // Parts of tables outside of one.
+                        _ => return None,
+                    }
+                    frames.push(frame);
+                }
+                Part::Close(name) if html::kind(name) == Kind::Container => self.leave(name),
+                Part::Close(name) => {
+                    self.close_frame(&mut frames, name, &mut role, &mut style)?;
+                }
+                _ => {}
+            }
+        }
+        if let Some(run) = run.filter(|_| visible) {
+            self.html_text(segments, &run, (role, style), self.gap());
+        }
+        // Markdown that follows is a paragraph of its own. Other elements have to be complete.
+        while self.context.as_ref().is_some_and(|c| c.name == "p") {
+            self.leave("p");
+        }
+        frames.is_empty().then_some(())
+    }
+
+    /// Goes back to the state around an element; `None` if it is not open.
+    fn close_frame(
+        &mut self,
+        frames: &mut Vec<Frame>,
+        name: &str,
+        role: &mut Role,
+        style: &mut Style,
+    ) -> Option<()> {
+        let index = frames.iter().rposition(|f| f.name == name)?;
+        let frame = frames.drain(index..).next()?;
+        (self.indent, self.list_depth, self.tight) = (frame.indent, frame.list_depth, frame.tight);
+        self.bars.truncate(frame.bars);
+        self.context = frame.context;
+        (*role, *style) = (frame.role, frame.style);
+        // An entry without content is not shown.
+        self.marker = None;
+        Some(())
+    }
+
+    /// Adds the content of `<pre>`, if there are no tags and references in it.
+    fn html_code(&mut self, text: &str, parts: &Parts, segments: &[Segment]) -> Option<()> {
+        let is_wrapper =
+            |part: &Part| matches!(part, Part::Open(n, _) | Part::Close(n) if n == "code");
+        let mut texts = parts.iter().filter(|(_, part)| !is_wrapper(part));
+        let (range, part) = texts.next()?;
+        if *part != Part::Text || texts.next().is_some() || text[range.clone()].contains('&') {
+            return None;
+        }
+        // Line breaks beside the tags do not count.
+        let content = &text[range.clone()];
+        let start = range.start + usize::from(content.starts_with('\n'));
+        let end = range.end - usize::from(content.ends_with('\n') && start < range.end);
+        self.literal(&cut(segments, &(start..end)), Style::default(), self.gap());
+        Some(())
+    }
+
+    /// Adds the rows of a table. Its cells may only have inline content and paragraphs.
+    fn html_table(&mut self, text: &str, parts: &Parts, segments: &[Segment]) -> Option<()> {
+        /// A cell while its end is not known.
+        struct Cell {
+            range: Range<usize>,
+            align: Align,
+            header: bool,
+            /// Characters it needs, roughly.
+            width: f32,
+        }
+        let mut rows: Vec<(Option<Align>, Vec<Cell>)> = Vec::new();
+        let mut inside = false;
+        for (range, part) in parts {
+            match part {
+                Part::Open(name, tag) => match (name.as_str(), html::kind(name)) {
+                    ("tr", _) => {
+                        inside = false;
+                        rows.push((html::align(name, tag), Vec::new()));
+                    }
+                    ("td" | "th", _) => {
+                        let merged = |name| html::attribute(tag, name).is_some_and(|n| n != "1");
+                        if merged("colspan") || merged("rowspan") {
+                            return None;
+                        }
+                        let header = name == "th";
+                        let (row, cells) = rows.last_mut()?;
+                        let own = html::align(name, tag).or(*row);
+                        cells.push(Cell {
+                            range: range.end..range.end,
+                            align: own.unwrap_or(if header { Align::Center } else { Align::None }),
+                            header,
+                            width: 0.0,
+                        });
+                        inside = true;
+                        continue;
+                    }
+                    ("thead" | "tbody" | "tfoot" | "colgroup" | "col", _) => inside = false,
+                    (_, Kind::Structure) => return None,
+                    _ => {
+                        let cell = rows.last_mut().filter(|_| inside)?.1.last_mut()?;
+                        if let Some(align) = html::align(name, tag)
+                            && html::kind(name) == Kind::Container
+                        {
+                            cell.align = align;
+                        }
+                        if name == "img" {
+                            cell.width += match html::image(tag).and_then(|(i, _)| i.width) {
+                                Some(html::Length::Pixels(pixels)) => pixels / 8.0,
+                                _ => 20.0,
+                            };
+                        }
+                    }
+                },
+                Part::Close(name) if html::kind(name) == Kind::Structure => inside = false,
+                Part::Text => {
+                    let length = text[range.clone()].trim().chars().count();
+                    match rows.last_mut().filter(|_| inside) {
+                        Some((_, cells)) => cells.last_mut()?.width += length as f32,
+                        None if length > 0 => return None,
+                        None => {}
+                    }
+                }
+                _ => {}
+            }
+            if inside && let Some(cell) = rows.last_mut().and_then(|(_, cells)| cells.last_mut()) {
+                cell.range.end = range.end;
+            }
+        }
+        rows.retain(|(_, cells)| !cells.is_empty());
+        let columns = rows.iter().map(|(_, cells)| cells.len()).max()?;
+        let mut weights = vec![3.0f32; columns];
+        for (weight, cell) in rows.iter().flat_map(|(_, cells)| (0..).zip(cells)) {
+            let weight: &mut f32 = &mut weights[weight];
+            *weight = weight.max(cell.width.min(40.0));
+        }
+        let weights: Rc<[f32]> = weights.into();
+        let mut gap = self.gap();
+        for (_, cells) in rows {
+            let aligns = cells.iter().map(|c| c.align).collect();
+            let header = cells.iter().all(|c| c.header);
+            let cells: Vec<Text> = cells
+                .iter()
+                .map(|cell| Text::Html {
+                    segments: cut(segments, &cell.range),
+                    style: if cell.header {
+                        Style::BOLD
+                    } else {
+                        Style::default()
+                    },
+                })
+                .collect();
+            let start = cells.first().and_then(Text::extent)?.start;
+            self.position = start;
+            let kind = ItemKind::Row {
+                cells,
+                aligns,
+                weights: weights.clone(),
+                header,
+            };
+            self.push(kind, gap);
+            gap = 0.0;
+        }
+        Some(())
+    }
+}
+
 /// The style an HTML element gives its content.
 fn html_style(tag: &str) -> Style {
     match tag.to_ascii_lowercase().as_str() {
         "b" | "strong" => Style::BOLD,
-        "i" | "em" => Style::ITALIC,
+        "i" | "em" | "cite" | "dfn" | "var" => Style::ITALIC,
         "u" | "ins" => Style::UNDERLINE,
         "s" | "del" | "strike" => Style::STRIKE,
-        "code" | "kbd" => Style::CODE,
+        "code" | "kbd" | "samp" | "tt" => Style::CODE,
         "mark" => Style::MARK,
         "sup" => Style::SMALL,
         "sub" => Style::SMALL.with(Style::LOWERED),
@@ -1101,7 +1623,7 @@ impl Writer<'_> {
         text: &str,
         style: Style,
         link: Option<&Rc<str>>,
-        image: Option<Rc<str>>,
+        image: Option<html::Image>,
         from: Range<usize>,
     ) {
         if text.is_empty() {
@@ -1218,19 +1740,121 @@ impl Writer<'_> {
         &mut self,
         range: Range<usize>,
         alt: &str,
-        address: Option<Rc<str>>,
+        image: Option<html::Image>,
         style: Style,
         link: Option<&Rc<str>>,
     ) {
         let style = style.with(Style::MUTED);
-        let address = address.filter(|address| images::is_local(address));
+        let image = image.filter(|image| images::is_local(&image.address));
         if !self.touches(&range) {
-            self.add(&format!("🖼 {alt}"), style, link, address, range);
+            self.add(&format!("🖼 {alt}"), style, link, image, range);
             return;
         }
         self.raw(style, link, range.clone());
-        if address.is_some() {
-            self.add("🖼", style, link, address, range.end..range.end);
+        if image.is_some() {
+            self.add("🖼", style, link, image, range.end..range.end);
+        }
+    }
+
+    /// Appends the visible text of the source, which is HTML without blocks. As usual there, all
+    /// spaces and line breaks in a row count as one space.
+    fn html(&mut self, base: Style) {
+        let source = self.source;
+        // The open elements with the style and link around them.
+        let mut open: Vec<(String, Style, Option<Rc<str>>)> = Vec::new();
+        let (mut style, mut link) = (base, None);
+        // A space and line breaks that are only shown if something follows.
+        type Space = (Range<usize>, Style, Option<Rc<str>>);
+        let mut space: Option<Space> = None;
+        let mut breaks: Vec<usize> = Vec::new();
+        let mut line_is_empty = true;
+        for (range, part) in html::scan(source) {
+            match part {
+                Part::Text | Part::Other => {
+                    let mut at = range.start;
+                    while at < range.end {
+                        let rest = &source[at..range.end];
+                        let word = rest.trim_start_matches(|c: char| c.is_ascii_whitespace());
+                        if word.len() < rest.len() {
+                            let end = range.end - word.len();
+                            // It looks like the text it was written in.
+                            space.get_or_insert_with(|| (at..end, style, link.clone()));
+                            at = end;
+                            continue;
+                        }
+                        let space = space.take().filter(|_| !line_is_empty);
+                        self.spaces(&mut breaks, space);
+                        line_is_empty = false;
+                        if let Some((length, meaning)) = html::reference(rest) {
+                            self.push(&meaning, style, link.as_ref(), at..at + length);
+                            at += length;
+                            continue;
+                        }
+                        let first = rest.chars().next().map_or(0, char::len_utf8);
+                        let end = rest[first..]
+                            .find(|c: char| c.is_ascii_whitespace() || c == '&')
+                            .map_or(rest.len(), |end| first + end);
+                        self.push(&rest[..end], style, link.as_ref(), at..at + end);
+                        at += end;
+                    }
+                }
+                Part::Open(name, _) if name == "br" => {
+                    breaks.push(range.end);
+                    (space, line_is_empty) = (None, true);
+                }
+                Part::Open(name, tag) if name == "img" => {
+                    if let Some((image, alt)) = html::image(tag) {
+                        let space = space.take().filter(|_| !line_is_empty);
+                        self.spaces(&mut breaks, space);
+                        line_is_empty = false;
+                        self.image(range, &alt, Some(image), style, link.as_ref());
+                    }
+                }
+                Part::Open(name, tag) if html::kind(&name) == Kind::Inline => {
+                    if matches!(name.as_str(), "source" | "wbr") {
+                        continue;
+                    }
+                    let target = (name == "a")
+                        .then(|| html::attribute(tag, "href"))
+                        .flatten();
+                    let around = (style, link.clone());
+                    // Without an address it is only a target for links.
+                    if name != "a" || target.is_some() {
+                        style = style.with(html_style(&name));
+                    }
+                    link = target.map(Into::into).or(link);
+                    open.push((name, around.0, around.1));
+                }
+                Part::Close(name) if html::kind(&name) == Kind::Inline => {
+                    if let Some(index) = open.iter().rposition(|(n, ..)| *n == name) {
+                        (_, style, link) = open.swap_remove(index);
+                        open.truncate(index);
+                    }
+                }
+                // Paragraphs in a table cell.
+                Part::Open(..) | Part::Close(_) if !line_is_empty => {
+                    breaks.push(range.end);
+                    (space, line_is_empty) = (None, true);
+                }
+                Part::Open(..) | Part::Close(_) | Part::Comment => {}
+            }
+        }
+    }
+
+    /// Adds the line breaks in front of a word in HTML, and one space for all the space there.
+    fn spaces(
+        &mut self,
+        breaks: &mut Vec<usize>,
+        space: Option<(Range<usize>, Style, Option<Rc<str>>)>,
+    ) {
+        for at in breaks.drain(..) {
+            self.push("\n", Style::default(), None, at..at);
+        }
+        if let Some((space, style, link)) = space {
+            // Only what looks the same corresponds byte by byte.
+            let is_tab = self.source[space.clone()] == *"\t";
+            let from = if is_tab { space.end } else { space.start }..space.end;
+            self.push(" ", style, link.as_ref(), from);
         }
     }
 
@@ -1313,11 +1937,12 @@ impl Writer<'_> {
                     None => self.element(range, children, style, link),
                 },
                 Token::Image { alt, src, .. } => {
-                    let address = decode_markdown_string(src).into();
-                    self.image(range, alt, Some(address), style, link);
+                    let image = html::Image::new(decode_markdown_string(src));
+                    self.image(range, alt, Some(image), style, link);
                 }
                 Token::ReferenceImage { alt, label, .. } => {
-                    self.image(range, alt, self.reference(label), style, link);
+                    let image = self.reference(label).map(html::Image::new);
+                    self.image(range, alt, image, style, link);
                 }
                 Token::HtmlEscape { raw, .. } => {
                     self.atom(range, (0, 0), &decode_character_reference(raw), style, link);
@@ -1354,6 +1979,11 @@ impl Writer<'_> {
                         self.raw(Style::MUTED, None, range.clone());
                     }
                     self.push("\n", style, link, range.end..range.end);
+                }
+                Token::HtmlTag { tag, raw, .. } if tag.eq_ignore_ascii_case("img") => {
+                    if let Some((image, alt)) = html::image(raw) {
+                        self.image(range, &alt, Some(image), style, link);
+                    }
                 }
                 // Comments and tags without a partner have no children and stay invisible.
                 Token::HtmlTag {
@@ -1489,6 +2119,133 @@ mod tests {
         assert!(items[2].indent > items[1].indent);
     }
 
+    /// The items as lines: role or marker, alignment, and text with cells divided by bars.
+    fn outline(source: &str) -> Vec<String> {
+        let document = build(source.to_owned());
+        let line = |item: &Item| {
+            let kind = match &item.kind {
+                ItemKind::Rule => "rule".to_owned(),
+                ItemKind::Row { header, .. } => if *header { "head" } else { "row" }.to_owned(),
+                ItemKind::Text { role, .. } => match role {
+                    Role::Body => item.marker.clone().unwrap_or_default(),
+                    Role::Heading(level) => format!("h{level}"),
+                    Role::Code { .. } => "code".to_owned(),
+                },
+            };
+            let align = match item.align {
+                Align::Center => "^",
+                Align::Right => ">",
+                _ => "",
+            };
+            let texts = item.texts().iter();
+            let texts: Vec<String> = texts.map(|t| document.shown(t, None).text()).collect();
+            format!("{kind}{align} {}", texts.join("|"))
+        };
+        document.items.iter().map(line).collect()
+    }
+
+    #[test]
+    fn simple_html_blocks_are_shown() {
+        for (source, expected) in [
+            (
+                "<p align=\"center\">\n  <b>A</b>  &amp;\n  c<br>\n  d *e*\n</p>\n",
+                &["^ A & c\nd *e*"][..],
+            ),
+            // Markdown inside of HTML, as in many READMEs.
+            (
+                "<div align=center>\n\n# T\n\nx\n\n- y\n\n</div>\n\nz\n",
+                &["h1^ T", "^ x", "• y", " z"],
+            ),
+            ("<p align=center>a\n\nb\n", &["^ a", " b"]),
+            ("> <div align=center>\n\nb\n", &[" b"]),
+            (
+                "<h2 align='right'>H <i>i</i></h2>\n<hr>\n",
+                &["h2> H i", "rule "],
+            ),
+            (
+                "<ul>\n<li>a\n<li>b<ol start=3><li>c</li><li></li></ol></li>\n</ul>\n",
+                &["• a", "• b", "3. c"],
+            ),
+            (
+                "<details>\n<summary>S</summary>\n\nm\n\n</details>\n",
+                &["▾ S", " m"],
+            ),
+            (
+                "<table><tr><th>a</th><th>b</th></tr>\n<tr><td><p>c</p><p>d</p></td><td/></tr></table>\n",
+                &["head a|b", "row c\nd|"],
+            ),
+            ("<pre><code>a  b\n c</code></pre>\n", &["code a  b\n c"]),
+            ("<!-- nothing -->\n\na\n", &[" a"]),
+            // What cannot be shown well stays source.
+            (
+                "<video src=x>\n</video>\n",
+                &["code <video src=x>\n</video>"],
+            ),
+            ("<ul><li>a\n\n</ul>\n", &["code <ul><li>a", "code </ul>"]),
+            (
+                "<table><tr><td colspan=2>a</table>\n",
+                &["code <table><tr><td colspan=2>a</table>"],
+            ),
+            ("<pre>a <b>b</b></pre>\n", &["code <pre>a <b>b</b></pre>"]),
+        ] {
+            assert_eq!(outline(source), expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn spaces_in_html_belong_to_the_text_around_them() {
+        let document = build("<p>a\n <a href=u>b</a> <b>c </b></p>\n".to_owned());
+        let plain = Style::default();
+        assert_eq!(
+            spans(&document, 0),
+            owned(&[
+                ("a ", plain),
+                ("b", Style::LINK),
+                (" ", plain),
+                ("c", Style::BOLD)
+            ])
+        );
+    }
+
+    #[test]
+    fn html_images_keep_their_size_and_link() {
+        for source in [
+            "<a href=\"u\"><img src=\"i.png\" width=\"50%\" alt=\"x\"></a>\n",
+            "a <a href=\"u\"><img src=\"i.png\" width=\"50%\" alt=\"x\"></a>\n",
+        ] {
+            let document = build(source.to_owned());
+            let spans = document.spans(&document.items[0].texts()[0]);
+            let image = spans.iter().find(|s| s.image.is_some()).expect("image");
+            assert_eq!(
+                (image.text.as_str(), image.link.as_deref()),
+                ("🖼 x", Some("u"))
+            );
+            let width = image.image.as_ref().and_then(|i| i.width);
+            assert_eq!(width, Some(html::Length::Share(0.5)));
+        }
+    }
+
+    #[test]
+    fn html_is_shown_as_source_while_the_cursor_is_in_it() {
+        let source = "# a\n\n<div>\n<b>x</b>\n</div>\n\n<div>\n\nb\n";
+        let mut document = build(source.to_owned());
+        let before = document.items.clone();
+        assert_eq!(before.len(), 3);
+        for (at, shown, count) in [(9, "<div>\n<b>x</b>\n</div>", 3), (31, "<div>", 4)] {
+            assert!(document.show_line(at).is_some());
+            assert_eq!(document.items.len(), count);
+            let place = document.position(at, None).expect("place");
+            let text = &document.items[place.item].texts()[0];
+            assert_eq!(document.shown(text, None).text(), shown);
+            assert_eq!(document.source_of(place, None, false), Some(at));
+            document.hide_line();
+            assert_eq!(document.items, before);
+        }
+        // What is shown as source anyway stays the same.
+        let mut document = build("<video>\n".to_owned());
+        assert!(document.show_line(3).is_none());
+    }
+
     #[test]
     fn long_code_is_split_without_losing_lines() {
         let document = build(format!("```\n{}```\n", "x\n".repeat(100)));
@@ -1531,7 +2288,7 @@ mod tests {
         }
     }
 
-    const FRAGMENTS: [&str; 34] = [
+    const FRAGMENTS: [&str; 48] = [
         "text",
         "\n",
         "\n\n",
@@ -1566,6 +2323,20 @@ mod tests {
         "  \n",
         "*",
         "~~~\n",
+        "</div>\n",
+        "<div align=\"center\">\n",
+        "\n<p align=right>a <b>b</b>",
+        "</p>\n",
+        "<h2>x</h2>\n",
+        "\n<ul><li>",
+        "</li>",
+        "</ul>\n",
+        "<table><tr><td>",
+        "</td></tr></table>\n",
+        "<img src=i.png width=9>",
+        "<details><summary>s",
+        "</summary>\n",
+        "</details>\n",
     ];
 
     #[test]

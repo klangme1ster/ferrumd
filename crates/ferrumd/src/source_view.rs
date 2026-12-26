@@ -82,6 +82,12 @@ impl SourceView {
         (length as f32 / per_line).ceil().max(1.0) * self.line_height()
     }
 
+    /// Measures everything again, after a change of fonts.
+    pub fn refit(&mut self) {
+        // No pane has this width, so the next `sync` starts over.
+        self.width = -1.0;
+    }
+
     /// Drops the shaped lines, after a change of colors.
     pub fn restyle(&mut self) {
         self.cache.clear();

@@ -82,7 +82,7 @@ impl App {
 
     /// Reads the file tree again if it is on screen and files came or went.
     pub(super) fn tend_tree(&mut self) -> Option<Instant> {
-        if !self.sidebar.visible || self.sidebar.panel != Panel::Files {
+        if !self.sidebar.shows(Panel::Files) {
             return None;
         }
         if Instant::now() >= self.tree_due {

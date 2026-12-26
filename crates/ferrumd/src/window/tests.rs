@@ -1103,7 +1103,9 @@ fn input_methods_and_new_texts_work_in_the_formatted_view() {
 fn any_input_leaves_view_and_text_in_agreement() {
     const ROUNDS: usize = 12;
     let source = "# T *i*\n\none ![i](p.png) **b** `c` [l](u) &amp; \\* z\ntwo\n\n- a\n  - [ ] b\n- c\n\n> q\n>\n> r\n\n\
-        |x|y|\n|-|-|\n|1||\n\n```rs\ncode\n\n  more\n```\n\n---\n\n1. n\n\n<div>\nh\n</div>\n\n[^1]: note\n";
+        |x|y|\n|-|-|\n|1||\n\n```rs\ncode\n\n  more\n```\n\n---\n\n1. n\n\n<div>\nh\n</div>\n\n\
+        <div align=center>\n\nd\n\n</div>\n\n<p>e <b>f</b>&lt;<br><img src=p.png width=9></p>\n\n\
+        <ul><li>g</li></ul>\n<table><tr><td>h</td><td>i</td></tr></table>\n\n[^1]: note\n";
     let keys = [
         NamedKey::Enter,
         NamedKey::Backspace,
@@ -1272,4 +1274,133 @@ fn the_menu_offers_every_theme() {
         })
         .collect();
     assert_eq!(offered, crate::theme::THEMES);
+}
+
+#[test]
+fn each_pane_has_its_own_text_size() {
+    let (mut app, path) = app("zoom", "word\n\n".repeat(300).as_bytes());
+    app.sidebar.visible = true;
+    app.set_mode(Mode::Split);
+    draw(&mut app);
+    let (side, source) = (app.layout().bar.x, app.layout().source.expect("source"));
+    ctrl(&mut app, "+");
+    assert!(app.source_zoom > 1.0 && app.zoom == 1.0);
+    let view = app.layout().view.expect("view");
+    app.zoom_wheel(app.pane_at(view.x + 50.0, view.y + 50.0), -2.0);
+    assert!(app.zoom < 0.9 && app.source_zoom > 1.0);
+    // The frame keeps its size.
+    assert_eq!(app.layout().bar.x, side);
+    assert_eq!(app.layout().source.expect("source").width, source.width);
+    // Many small steps of a touchpad end at the normal size again.
+    for step in [0.13; 20].into_iter().chain([-0.13; 20]) {
+        app.zoom_by(Pane::Source, step);
+    }
+    app.zoom_by(Pane::Source, -1.0);
+    assert_eq!(app.source_zoom, 1.0);
+
+    let store = path.with_file_name("state");
+    let _ = fs::remove_file(&store);
+    app.memory_path = Some(store.clone());
+    app.source_zoom = 2.0;
+    app.store_memory();
+    app.source_zoom = 1.0;
+    app.restore_memory(store);
+    assert_eq!(app.source_zoom, 2.0);
+}
+
+#[test]
+fn many_tabs_scroll_and_the_shown_one_is_visible() {
+    let (mut app, path) = app("manytabs", b"text\n");
+    for number in 0..30 {
+        let file = path.with_file_name(format!("a rather long name {number}.md"));
+        fs::write(&file, "x\n").expect("write");
+        assert!(app.open_file(file));
+    }
+    draw(&mut app);
+    let shown = |app: &App, tab| app.hits.0.iter().any(|(_, a)| *a == Action::Tab(tab));
+    assert!(shown(&app, app.active) && !shown(&app, 0));
+    // The user can scroll the shown tab away; it returns when another one is chosen.
+    app.pointer = (300.0, 10.0);
+    app.wheel(-100_000.0);
+    draw(&mut app);
+    assert!(shown(&app, 0) && !shown(&app, app.active));
+    let (x, y) = spot_of(&app, Action::ScrollTabs(true));
+    click(&mut app, x, y);
+    draw(&mut app);
+    assert!(!shown(&app, 0));
+    app.activate(0);
+    draw(&mut app);
+    assert!(shown(&app, 0));
+    // Every tab that can be clicked lies left of the arrows.
+    let (arrow, _) = spot_of(&app, Action::ScrollTabs(false));
+    let tabs = app
+        .hits
+        .0
+        .iter()
+        .filter(|(_, a)| matches!(a, Action::Tab(_) | Action::Close(_)));
+    assert!(
+        tabs.into_iter()
+            .all(|(area, _)| area.x + area.width <= arrow)
+    );
+}
+
+#[test]
+fn files_and_outline_share_the_sidebar() {
+    let (mut app, _) = app("both", "# Head\n\n".repeat(100).as_bytes());
+    app.sidebar.visible = true;
+    draw(&mut app);
+    spot_of(&app, Action::File(0));
+    let (_, before) = spot_of(&app, Action::Heading(0));
+    // The line between them can be moved, and each list scrolls on its own.
+    let edge = app.side_lists()[1].1.y;
+    click(&mut app, 50.0, edge);
+    drag_to(&mut app, 50.0, edge - 100.0);
+    draw(&mut app);
+    let (x, y) = spot_of(&app, Action::Heading(0));
+    assert!((before - y - 100.0).abs() < 6.0);
+    app.pointer = (f64::from(x), f64::from(y));
+    app.wheel(240.0);
+    draw(&mut app);
+    assert_eq!(app.sidebar.scroll[Panel::Outline as usize], 240.0);
+    assert_eq!(app.sidebar.scroll[Panel::Files as usize], 0.0);
+    // The heads hide and show the lists, but one always stays.
+    let mut press = |action| {
+        app.act(action, None);
+        (
+            app.sidebar.shows(Panel::Files),
+            app.sidebar.shows(Panel::Outline),
+        )
+    };
+    assert_eq!(press(Action::Files), (false, true));
+    assert_eq!(press(Action::Outline), (false, true));
+    assert_eq!(press(Action::Files), (true, true));
+    assert_eq!(press(Action::Outline), (true, false));
+    assert_eq!(press(Action::Files), (true, false));
+}
+
+#[test]
+fn the_font_of_the_source_can_be_chosen() {
+    let (mut app, _) = app("font", b"text\n");
+    let names = app.code_fonts();
+    let Some(name) = names.last().cloned() else {
+        return;
+    };
+    let family = |app: &App| app.fonts.db().family_name(&Family::Monospace).to_owned();
+    let default = family(&app);
+    app.command(Command::CodeFont, None);
+    typed(&mut app, &name);
+    named(&mut app, NamedKey::Enter);
+    draw(&mut app);
+    assert_eq!(
+        (family(&app), &app.memory.code_font),
+        (name.clone(), &Some(name))
+    );
+    app.command(Command::CodeFont, None);
+    typed(&mut app, "default");
+    named(&mut app, NamedKey::Enter);
+    assert_eq!((family(&app), &app.memory.code_font), (default, &None));
+    // A font that is gone does no harm.
+    app.memory.code_font = Some("gone".to_owned());
+    app.apply_code_font();
+    assert_eq!(family(&app), app.system_font);
 }

@@ -32,18 +32,22 @@ Der Name verbindet *ferrum*, lateinisch für Eisen, das ja rostet, mit *MD* für
 - **Kopien ungespeicherter Texte**, die einen Absturz überstehen
 - **Bemerkt Änderungen durch andere Programme** und zeigt sie sofort
 - **Elf Designs**, helle und dunkle, darunter One, Ayu, Solarized und die von VS Code
-- Zoom
+- **Schriftgröße** getrennt für formatierten Text und Quelltext, und eine Schriftart deiner Wahl für
+  den Quelltext
 
 Die Vorschau versteht GitHub Flavored Markdown (Tabellen, Aufgabenlisten, Durchstreichung,
 einfache Webadressen) und dazu Fußnoten, Hinweiskästen wie `> [!TIP]`, `==Hervorhebungen==` und
-Front Matter.
+Front Matter. Auch einfaches HTML wird angezeigt: zentrierter Text, Überschriften, Listen, Tabellen,
+`<details>` (immer aufgeklappt) und Bilder mit vorgegebener Breite.
 
 ### Noch nicht unterstützt
 
-- **Bilder** werden angezeigt, wenn es PNG- oder JPEG-Dateien auf deinem Rechner sind. Von GIF, WebP
-  und SVG erscheint nur die Beschreibung, `🖼 Text`. Das gilt mit Absicht auch für Bilder aus dem
+- **Bilder** werden angezeigt, wenn es PNG-, JPEG- oder SVG-Dateien auf deinem Rechner sind. Von GIF
+  und WebP erscheint nur die Beschreibung, `🖼 Text`. Das gilt mit Absicht auch für Bilder aus dem
   Internet: So erfährt kein Server, was du liest.
-- **Mathematik, Diagramme und HTML-Blöcke** erscheinen als Quelltext.
+- **Mathematik und Diagramme** erscheinen als Quelltext, ebenso HTML-Blöcke, die mehr als einfache
+  Elemente enthalten, zum Beispiel Formulare, Videos oder verbundene Tabellenzellen.
+  `style`-Attribute wirken nicht.
 - Codeblöcke haben keine Syntaxfarben.
 - Die Sprache eines Codeblocks und die Spalten einer Tabelle lassen sich nur im Quelltext ändern.
 - Es gibt keinen Export nach HTML oder PDF und keine Rechtschreibprüfung.
@@ -74,7 +78,7 @@ cargo build --release
 ```
 
 Das Programm ist danach eine einzige Datei, `target/release/ferrumd` (unter Windows
-`ferrumd.exe`), rund 8 MB groß. Kopiere sie, wohin du willst, oder lege sie mit
+`ferrumd.exe`), rund 11 MB groß. Kopiere sie, wohin du willst, oder lege sie mit
 `cargo install --path crates/ferrumd` in Cargos Programmordner ab.
 
 Unter Linux läuft es mit Wayland und X11 und nutzt Bibliotheken, die jeder Desktop mitbringt
@@ -137,6 +141,7 @@ lassen sich wie jeder andere Text ändern. Markdown wird beim Tippen erkannt:
 - `Tab` und `Umschalt+Tab` rücken einen Listeneintrag ein oder aus oder springen zur nächsten oder
   vorigen Tabellenzelle.
 - Ein Klick auf ein Kästchen hakt es ab, auch beim Lesen.
+- Ein HTML-Block erscheint als Quelltext, solange der Cursor darin steht.
 - `Strg+C` kopiert die Auswahl beim Bearbeiten als Markdown, `Strg+Umschalt+C` als reinen Text.
 
 ### Dateien und Ordner
@@ -148,6 +153,10 @@ beliebigen Teil des Pfads, um die Liste einzugrenzen.
 
 Der Dateibaum zeigt Ordner und Dateien mit den Endungen `.md`, `.markdown`, `.mdown`, `.mkd` und
 `.txt`. Neue Dateien erscheinen nach wenigen Sekunden.
+
+Dateien und Gliederung teilen sich die Seitenleiste. **Files** und **Outline** oben darin blenden sie
+ein und aus, und die Linie dazwischen lässt sich ziehen. Passen nicht alle Tabs in die Leiste,
+verschiebst du sie mit dem Mausrad darüber oder mit den Pfeilen `‹` `›`.
 
 Dateien, die kein gültiges UTF-8 sind, lassen sich lesen, aber nicht ändern, damit sie nicht
 beschädigt werden.
@@ -212,7 +221,8 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 | `Strg+P` | geteilte Ansicht ein und aus |
 | `Strg+J` | Seitenleiste |
 | `Strg+D` | zwischen hellem und dunklem Design wechseln |
-| `Strg++` / `Strg+-` / `Strg+0` | größer / kleiner / Normalgröße |
+| `Strg++` / `Strg+-` / `Strg+0` | Text größer / kleiner / normal in der Ansicht, in der du arbeitest |
+| `Strg` und Mausrad | Schriftgröße der Ansicht unter dem Mauszeiger |
 | `Strg+F` / `Strg+H` / `Strg+Umschalt+F` | suchen / ersetzen / im Ordner suchen |
 | `F3` / `Umschalt+F3` | nächster / voriger Treffer |
 | `Alt+Links` | zurück, nachdem du einem Link gefolgt bist (in der Vorschau) |
@@ -226,6 +236,12 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 
 Die Breiten änderst du, indem du den Rand der Seitenleiste oder die Linie zwischen den beiden
 Ansichten ziehst.
+
+### Schriftgröße und Schriftart
+
+Formatierter Text und Quelltext haben je eine eigene Größe, die sich das Programm merkt. *Source
+Font* im Menü **View** listet die installierten Schriften mit fester Breite; ein Teil des Namens
+grenzt die Liste ein. Die Schrift gilt für den Quelltext und für Code im formatierten Text.
 
 ### Designs
 
@@ -241,7 +257,7 @@ gewechselt hast, entscheidet beim Start die Einstellung deines Systems, welches 
 | Kopien ungespeicherter Texte | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` |
 
 Ist `XDG_STATE_HOME` gesetzt, tritt es an die Stelle von `~/.local/state`. Zu den Einstellungen
-gehören Designs, Zoom, Seitenleiste und Breiten; lösche die Datei, um sie zurückzusetzen. Das
+gehören Designs, Schriftgrößen, Schriftart, Seitenleiste und Breiten; lösche die Datei, um sie zurückzusetzen. Das
 Programm selbst baut keine Netzwerkverbindungen auf.
 
 ## Geschwindigkeit
@@ -289,5 +305,5 @@ Ethan Schoonover und Microsoft; deren Lizenzen stehen in
 ebenfalls unter der MIT-Lizenz. Dieses Projekt ist von MarkText unabhängig. Fenster, Text und
 Zwischenablage beruhen auf [winit](https://github.com/rust-windowing/winit),
 [softbuffer](https://github.com/rust-windowing/softbuffer),
-[cosmic-text](https://github.com/pop-os/cosmic-text) und
-[arboard](https://github.com/1Password/arboard).
+[cosmic-text](https://github.com/pop-os/cosmic-text),
+[resvg](https://github.com/linebender/resvg) und [arboard](https://github.com/1Password/arboard).

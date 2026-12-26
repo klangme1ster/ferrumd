@@ -22,7 +22,7 @@ use std::rc::Rc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use cosmic_text::{FontSystem, SwashCache};
+use cosmic_text::{Family, FontSystem, SwashCache};
 use ferrumd_editor::Editor;
 use winit::application::ApplicationHandler;
 use winit::dpi::{PhysicalPosition, PhysicalSize};
@@ -71,9 +71,14 @@ enum Drag {
     Divider,
     /// The right edge of the sidebar.
     SidebarEdge,
+    /// The line between the two lists of the sidebar.
+    ListEdge,
     /// In a text field whose text begins at this x.
     Field(Input, f32),
 }
+
+/// Pixels that one step of the wheel scrolls at normal text size.
+const WHEEL_LINE: f32 = 56.0;
 
 /// An action that loses or overwrites something and needs to be asked for twice.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -133,6 +138,8 @@ pub enum Command {
     ZoomIn,
     ZoomOut,
     ZoomReset,
+    /// Asks for the font of source and code.
+    CodeFont,
 }
 
 /// A one-line text field.
@@ -217,7 +224,13 @@ pub struct App {
     /// Missing until the window exists, and in tests.
     screen: Option<Screen>,
     modifiers: ModifiersState,
+    /// Text size of the formatted view and of the source; the frame around them keeps its size.
     zoom: f32,
+    source_zoom: f32,
+    /// The family the system's monospaced text is shown in, while the user chose none.
+    system_font: String,
+    /// Scroll position of the tab bar.
+    strip: chrome::TabStrip,
     /// Logical width of the sidebar.
     sidebar_width: f32,
     /// Share of the source pane in split mode.
@@ -284,6 +297,7 @@ impl App {
     /// `loaded` is the content of the first file, or the start screen.
     pub fn new(started: Instant, args: Args, loaded: Loaded, fonts: FontSystem) -> App {
         let first = args.files.first().cloned();
+        let system_font = fonts.db().family_name(&Family::Monospace).to_owned();
         let is_new = first.is_some() && loaded.stamp.is_none();
         let mode = if args.split {
             Mode::Split
@@ -332,6 +346,9 @@ impl App {
             screen: None,
             modifiers: ModifiersState::empty(),
             zoom: 1.0,
+            source_zoom: 1.0,
+            system_font,
+            strip: chrome::TabStrip::default(),
             sidebar_width: chrome::SIDEBAR_WIDTH,
             split: 0.5,
             size: (1000, 800),
@@ -395,7 +412,17 @@ impl App {
         self.sidebar_width = memory.sidebar_width.unwrap_or(self.sidebar_width);
         self.split = memory.split.unwrap_or(self.split);
         self.zoom = memory.zoom.unwrap_or(self.zoom);
+        // Older versions had one size for both.
+        self.source_zoom = memory.source_zoom.unwrap_or(self.zoom);
+        if memory.files == Some(false) {
+            self.sidebar.panel = Panel::Outline;
+        }
+        self.sidebar.outline = memory.outline.unwrap_or(self.sidebar.outline);
+        self.sidebar.share = memory.lists.unwrap_or(self.sidebar.share);
         self.memory = memory;
+        if self.memory.code_font.is_some() {
+            self.apply_code_font();
+        }
         self.apply_theme();
         for tab in self.tabs.iter().filter(|t| t.disk.stamp.is_some()) {
             if let Some(place) = &tab.place {
@@ -413,6 +440,10 @@ impl App {
         self.memory.sidebar_width = Some(self.sidebar_width);
         self.memory.split = Some(self.split);
         self.memory.zoom = Some(self.zoom);
+        self.memory.source_zoom = Some(self.source_zoom);
+        self.memory.files = Some(self.sidebar.panel != Panel::Outline);
+        self.memory.outline = Some(self.sidebar.outline);
+        self.memory.lists = Some(self.sidebar.share);
         // Forgetting the history is no reason to disturb anyone.
         let _ = self.memory.save(path);
     }
@@ -451,9 +482,17 @@ impl App {
         }
     }
 
-    /// Physical pixels per logical pixel, including the zoom.
+    /// Physical pixels per logical pixel in the frame around the text.
     fn scale(&self) -> f32 {
-        self.scale_factor * self.zoom
+        self.scale_factor
+    }
+
+    /// The text size of a pane.
+    fn zoom_of(&self, pane: Pane) -> f32 {
+        match pane {
+            Pane::View => self.zoom,
+            Pane::Source => self.source_zoom,
+        }
     }
 
     /// Size of the window in physical pixels.
@@ -545,21 +584,21 @@ impl App {
     /// Brings the layout of the shown panes up to date with the window and the text.
     fn sync(&mut self) {
         let (layout, scale) = (self.layout(), self.scale());
+        let (view_scale, source_scale) = (scale * self.zoom, scale * self.source_zoom);
         let tab = &mut self.tabs[self.active];
         if let Some(area) = layout.view {
-            tab.view.resize(area.width, area.height, scale);
+            tab.view.resize(area.width, area.height, view_scale);
         }
         if let Some(area) = layout.source {
             tab.source
-                .sync(&mut tab.editor, area.width, area.height, scale);
+                .sync(&mut tab.editor, area.width, area.height, source_scale);
         }
     }
 
     /// Formats the text again where the formatted text or its headings are on screen.
     /// Long texts wait for a pause in typing.
     fn refresh_preview(&mut self) {
-        let shown = self.mode == Mode::Split
-            || (self.sidebar.visible && self.sidebar.panel == Panel::Outline);
+        let shown = self.mode == Mode::Split || self.sidebar.shows(Panel::Outline);
         let tab = &mut self.tabs[self.active];
         if !shown || !tab.view_is_stale() {
             self.preview_due = None;
@@ -680,7 +719,7 @@ impl App {
         let (layout, scale) = (self.layout(), self.scale());
         let status = self.status_text();
         let theme = self.tab().view.theme();
-        if self.sidebar.visible && self.sidebar.panel == Panel::Outline {
+        if self.sidebar.shows(Panel::Outline) {
             let tab = &self.tabs[self.active];
             let key = Some((tab.id, tab.view_revision));
             if self.sidebar.headings_of != key {
@@ -735,6 +774,7 @@ impl App {
             } else {
                 (chrome::HAMBURGER_WIDTH * scale).round()
             },
+            &mut self.strip,
         );
         if let Some(area) = layout.sidebar {
             chrome::sidebar(
@@ -794,10 +834,11 @@ impl App {
         }];
         if self.sidebar.visible {
             checked.push(Command::Sidebar);
-            match self.sidebar.panel {
-                Panel::Files => checked.push(Command::Files),
-                Panel::Outline => checked.push(Command::Outline),
-                Panel::Results => {}
+            if self.sidebar.shows(Panel::Files) {
+                checked.push(Command::Files);
+            }
+            if self.sidebar.shows(Panel::Outline) {
+                checked.push(Command::Outline);
             }
         }
         if self.dark {
@@ -862,11 +903,59 @@ impl App {
         }
     }
 
-    /// Changes the text size, within limits.
-    fn set_zoom(&mut self, zoom: f32) {
-        self.zoom = zoom.clamp(0.5, 3.0);
+    /// Changes the text size of a pane, within limits.
+    fn set_zoom(&mut self, pane: Pane, zoom: f32) {
+        let zoom = zoom.clamp(0.5, 3.0);
+        // Many small steps of a wheel shall find back to the normal size.
+        let zoom = if (zoom - 1.0).abs() < 0.01 { 1.0 } else { zoom };
+        match pane {
+            Pane::View => self.zoom = zoom,
+            Pane::Source => self.source_zoom = zoom,
+        }
         // The cached glyph images belong to the old size.
         self.swash = SwashCache::new();
+        self.sync();
+        self.follow_scroll(pane);
+    }
+
+    /// Makes the text of a pane larger, or smaller for negative steps.
+    fn zoom_by(&mut self, pane: Pane, steps: f32) {
+        self.set_zoom(pane, self.zoom_of(pane) * 1.1_f32.powf(steps));
+    }
+
+    /// The pane that the keys act on.
+    fn focused_pane(&self) -> Pane {
+        if self.view_has_focus() {
+            Pane::View
+        } else {
+            Pane::Source
+        }
+    }
+
+    /// The installed monospaced font families, by name.
+    fn code_fonts(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .fonts
+            .db()
+            .faces()
+            .filter(|face| face.monospaced && !face.post_script_name.contains("Emoji"))
+            .filter_map(|face| face.families.first().map(|(name, _)| name.clone()))
+            .collect();
+        names.sort_by_cached_key(|name| name.to_lowercase());
+        names.dedup();
+        names
+    }
+
+    /// Shows source and code in the font the user chose, if it is still installed.
+    fn apply_code_font(&mut self) {
+        let chosen = self.memory.code_font.as_ref();
+        let known = chosen.filter(|name| self.code_fonts().contains(name));
+        let family = known.unwrap_or(&self.system_font).clone();
+        self.fonts.db_mut().set_monospace_family(family);
+        for tab in &mut self.tabs {
+            tab.view.refit();
+            tab.source.refit();
+        }
     }
 
     /// Shows a message in the status line until the next key or click.
@@ -1472,11 +1561,15 @@ impl App {
             Action::Show(mode) => self.set_mode(mode),
             Action::Tab(index) => self.activate(index),
             Action::Close(index) => self.exit |= self.close(index, previous),
-            Action::Files => self.sidebar.panel = Panel::Files,
-            Action::Results => self.sidebar.panel = Panel::Results,
+            Action::ScrollTabs(forward) => {
+                let step = self.strip.room * 0.75;
+                self.strip.offset += if forward { step } else { -step };
+            }
+            Action::Files => self.sidebar.switch(Panel::Files),
+            Action::Results => self.sidebar.switch(Panel::Results),
             Action::Hit(index) => self.open_hit(index),
             Action::Outline => {
-                self.sidebar.panel = Panel::Outline;
+                self.sidebar.switch(Panel::Outline);
                 self.tab_mut().refresh_view();
             }
             Action::File(index) => {
@@ -1512,6 +1605,14 @@ impl App {
         self.follow_scroll(Pane::Source);
     }
 
+    /// The lists of the sidebar and their places.
+    fn side_lists(&self) -> Vec<(Panel, Rect)> {
+        let area = self.layout().sidebar;
+        area.map_or_else(Vec::new, |area| {
+            self.sidebar.lists(chrome::below_heads(area, self.scale()))
+        })
+    }
+
     /// The draggable edge under a point.
     fn edge_at(&self, x: f32, y: f32) -> Option<Drag> {
         if self.menu.is_some() || self.dialog.is_some() {
@@ -1524,6 +1625,12 @@ impl App {
             && y < side.height
         {
             return Some(Drag::SidebarEdge);
+        }
+        if let [_, (_, lower)] = self.side_lists()[..]
+            && (y - lower.y).abs() <= 3.0 * s
+            && x < lower.width
+        {
+            return Some(Drag::ListEdge);
         }
         // Mostly to the right of the line: the scrollbar of the source is to its left.
         layout.divider.and_then(|line| {
@@ -1538,6 +1645,13 @@ impl App {
         let x = self.pointer.0 as f32;
         match edge {
             Drag::SidebarEdge => self.sidebar_width = (x / s).clamp(140.0, 600.0),
+            Drag::ListEdge => {
+                if let Some(side) = layout.sidebar {
+                    let area = chrome::below_heads(side, s);
+                    let share = (self.pointer.1 as f32 - area.y) / area.height.max(1.0);
+                    self.sidebar.share = share.clamp(0.15, 0.85);
+                }
+            }
             _ => {
                 let whole = layout.bar.width.max(1.0);
                 self.split = ((x - layout.bar.x) / whole).clamp(0.15, 0.85);
@@ -1708,7 +1822,9 @@ impl App {
         let (x, y) = self.pointer;
         let pane = match self.drag {
             Drag::Scrollbar(pane) => return self.scroll_to(pane),
-            edge @ (Drag::Divider | Drag::SidebarEdge) => return self.drag_edge(edge),
+            edge @ (Drag::Divider | Drag::SidebarEdge | Drag::ListEdge) => {
+                return self.drag_edge(edge);
+            }
             Drag::Field(input, left) => {
                 if let Some(at) = self.field_index(input, left)
                     && let Some(field) = self.field(input)
@@ -1775,8 +1891,11 @@ impl App {
     /// Shows what the pointer would do here.
     fn update_cursor(&mut self) {
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
-        let cursor = if self.edge_at(x, y).is_some() {
-            CursorIcon::ColResize
+        let cursor = if let Some(edge) = self.edge_at(x, y) {
+            match edge {
+                Drag::ListEdge => CursorIcon::RowResize,
+                _ => CursorIcon::ColResize,
+            }
         } else if let Some(action) = self.hits.at(x, y) {
             match action {
                 Action::Field(..) => CursorIcon::Text,
@@ -1810,6 +1929,18 @@ impl App {
         }
     }
 
+    /// The wheel with Ctrl changes the text size of the pane under the pointer.
+    fn zoom_wheel(&mut self, pane: Option<Pane>, lines: f32) {
+        if let Some(pane) = pane
+            && lines != 0.0
+            && self.dialog.is_none()
+        {
+            self.menu = None;
+            self.zoom_by(pane, lines);
+            self.redraw_later();
+        }
+    }
+
     /// The wheel or touchpad scrolls whatever is under the pointer.
     fn wheel(&mut self, pixels: f32) {
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
@@ -1821,9 +1952,12 @@ impl App {
         }
         self.menu = None;
         let layout = self.layout();
-        if layout.sidebar.is_some_and(|a| a.contains(x, y)) {
-            // Clamped when drawn.
-            self.sidebar.scroll[self.sidebar.panel as usize] += pixels;
+        let lists = self.side_lists();
+        // The offsets are brought within limits when drawn.
+        if let Some((panel, _)) = lists.iter().find(|(_, area)| area.contains(x, y)) {
+            self.sidebar.scroll[*panel as usize] += pixels;
+        } else if layout.bar.contains(x, y) {
+            self.strip.offset += pixels;
         } else if let Some(pane) = self.pane_at(x, y) {
             self.scroll(pane, pixels);
         }
@@ -1877,7 +2011,7 @@ impl App {
             Command::Sidebar => self.sidebar.visible = !self.sidebar.visible,
             Command::Files => (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Files),
             Command::Outline => {
-                (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Outline);
+                (self.sidebar.visible, self.sidebar.outline) = (true, true);
                 self.tab_mut().refresh_view();
             }
             Command::Theme => {
@@ -1886,9 +2020,10 @@ impl App {
             }
             Command::UseTheme(theme) => self.use_theme(theme),
             Command::OpenRecent => self.open_dialog(Purpose::Recent),
-            Command::ZoomIn => self.set_zoom(self.zoom * 1.1),
-            Command::ZoomOut => self.set_zoom(self.zoom / 1.1),
-            Command::ZoomReset => self.set_zoom(1.0),
+            Command::ZoomIn => self.zoom_by(self.focused_pane(), 1.0),
+            Command::ZoomOut => self.zoom_by(self.focused_pane(), -1.0),
+            Command::ZoomReset => self.set_zoom(self.focused_pane(), 1.0),
+            Command::CodeFont => self.open_dialog(Purpose::CodeFont),
         }
     }
 
@@ -2400,11 +2535,17 @@ impl ApplicationHandler for App {
             }
             WindowEvent::Ime(ime) => self.input_method(ime),
             WindowEvent::MouseWheel { delta, .. } => {
-                let pixels = match delta {
-                    MouseScrollDelta::LineDelta(_, lines) => -lines * 56.0 * self.zoom,
-                    MouseScrollDelta::PixelDelta(position) => -position.y as f32,
+                let (lines, pixels) = match delta {
+                    MouseScrollDelta::LineDelta(_, lines) => (lines, None),
+                    MouseScrollDelta::PixelDelta(p) => (p.y as f32 / WHEEL_LINE, Some(-p.y as f32)),
                 };
-                self.wheel(pixels);
+                let pane = self.pane_at(self.pointer.0 as f32, self.pointer.1 as f32);
+                if self.modifiers.control_key() {
+                    self.zoom_wheel(pane, lines);
+                } else {
+                    let zoom = pane.map_or(1.0, |pane| self.zoom_of(pane));
+                    self.wheel(pixels.unwrap_or(-lines * WHEEL_LINE * zoom));
+                }
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.pointer = (position.x, position.y);

@@ -12,6 +12,9 @@ use crate::file::{self, SaveError};
 use crate::sidebar::{self, Entry, Panel};
 use crate::tab::identity;
 
+/// The entry that gives the choice of the font back to the system.
+const DEFAULT_FONT: &str = "Default";
+
 /// What the chosen path is for.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Purpose {
@@ -20,6 +23,15 @@ pub enum Purpose {
     SaveAs,
     /// Recently used files, narrowed by any part of their path.
     Recent,
+    /// Font families for source and code, narrowed the same way.
+    CodeFont,
+}
+
+impl Purpose {
+    /// Whether the dialog offers a given list instead of folders.
+    fn is_choice(self) -> bool {
+        matches!(self, Purpose::Recent | Purpose::CodeFont)
+    }
 }
 
 /// The open dialog.
@@ -33,8 +45,8 @@ pub struct Dialog {
     /// The rows of the list.
     pub shown: Vec<Entry>,
     pub selected: Option<usize>,
-    /// The files offered for `Purpose::Recent`.
-    recent: Vec<PathBuf>,
+    /// What is offered if `Purpose::is_choice`.
+    choices: Vec<PathBuf>,
     /// First visible row.
     first: usize,
     /// Visible rows, as of the last frame.
@@ -61,10 +73,10 @@ fn with_separator(folder: &Path) -> String {
 }
 
 impl Dialog {
-    /// A dialog that offers `files` instead of a folder.
-    pub fn recent(files: Vec<PathBuf>) -> Dialog {
-        let mut dialog = Dialog::new(Purpose::Recent, PathBuf::from("."));
-        dialog.recent = files;
+    /// A dialog that offers `choices` instead of a folder.
+    pub fn choose(purpose: Purpose, choices: Vec<PathBuf>) -> Dialog {
+        let mut dialog = Dialog::new(purpose, PathBuf::from("."));
+        dialog.choices = choices;
         dialog.set_input("");
         dialog
     }
@@ -78,13 +90,13 @@ impl Dialog {
             listed: None,
             shown: Vec::new(),
             selected: None,
-            recent: Vec::new(),
+            choices: Vec::new(),
             first: 0,
             rows: 10,
             message: None,
             overwrite: None,
         };
-        if purpose != Purpose::Recent {
+        if !purpose.is_choice() {
             let start = with_separator(&dialog.base);
             dialog.set_input(&start);
         }
@@ -124,10 +136,10 @@ impl Dialog {
 
     /// Call after every change of the field.
     pub fn update(&mut self) {
-        if self.purpose == Purpose::Recent {
+        if self.purpose.is_choice() {
             let wanted = self.input.text().to_lowercase();
             self.shown = self
-                .recent
+                .choices
                 .iter()
                 .map(|path| Entry {
                     path: path.clone(),
@@ -247,7 +259,7 @@ impl Dialog {
         if let Some(at) = self.selected {
             return self.pick(at);
         }
-        if self.purpose == Purpose::Recent {
+        if self.purpose.is_choice() {
             return None;
         }
         let path = self.path();
@@ -294,6 +306,7 @@ impl Dialog {
             Purpose::OpenFolder => ("Open Folder", "Open Folder"),
             Purpose::SaveAs => ("Save As", "Save"),
             Purpose::Recent => ("Open Recent: type to narrow the list", "Open"),
+            Purpose::CodeFont => ("Font for Source and Code: type to narrow the list", "Use"),
         };
         let mut y = area.y + pad;
         pen.text(canvas, title, inner(y, row), 0.0, theme.text, true);
@@ -353,7 +366,12 @@ impl App {
         self.menu = None;
         self.finder.focus = None;
         self.dialog = Some(match purpose {
-            Purpose::Recent => Dialog::recent(self.memory.recent.clone()),
+            Purpose::Recent => Dialog::choose(purpose, self.memory.recent.clone()),
+            Purpose::CodeFont => {
+                let fonts = self.code_fonts().into_iter().map(PathBuf::from);
+                let choices = std::iter::once(PathBuf::from(DEFAULT_FONT)).chain(fonts);
+                Dialog::choose(purpose, choices.collect())
+            }
             _ => Dialog::new(purpose, base),
         });
     }
@@ -373,6 +391,11 @@ impl App {
             Purpose::OpenFolder => {
                 self.sidebar.set_root(identity(&path));
                 (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Files);
+            }
+            Purpose::CodeFont => {
+                let name = path.to_string_lossy().into_owned();
+                self.memory.code_font = (name != DEFAULT_FONT).then_some(name);
+                self.apply_code_font();
             }
             Purpose::SaveAs => {
                 if let Err(message) = self.save_as(&path, dialog.overwrite.as_ref()) {

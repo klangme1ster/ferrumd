@@ -28,6 +28,10 @@ pub const HAMBURGER_WIDTH: f32 = 40.0;
 const TEXT_SIZE: f32 = 13.5;
 /// Longer file names are cut off at this tab width.
 const TAB_MAX: f32 = 220.0;
+/// Many tabs become this narrow before the bar scrolls.
+const TAB_MIN: f32 = 110.0;
+/// Width of the buttons that scroll the tab bar.
+const ARROW_WIDTH: f32 = 24.0;
 /// Shaped labels that are kept.
 const CACHE_LIMIT: usize = 1000;
 
@@ -61,6 +65,8 @@ pub enum Action {
     Tab(usize),
     /// Closes the tab at this position.
     Close(usize),
+    /// Scrolls the tab bar to the right, or to the left if false.
+    ScrollTabs(bool),
     /// Heads of the sidebar's lists, like `Outline` and `Results`.
     Files,
     Outline,
@@ -75,7 +81,7 @@ pub enum Action {
 
 /// The clickable areas of the last frame; later ones lie on top.
 #[derive(Default)]
-pub struct Hits(Vec<(Rect, Action)>);
+pub struct Hits(pub(crate) Vec<(Rect, Action)>);
 
 impl Hits {
     /// Forgets the areas of the last frame.
@@ -270,6 +276,32 @@ impl Pen<'_> {
     }
 }
 
+/// How far the tab bar is scrolled.
+#[derive(Default)]
+pub struct TabStrip {
+    /// In pixels; brought within limits when drawn.
+    pub offset: f32,
+    /// Width of the visible part, as of the last frame.
+    pub room: f32,
+    /// Shown tab, number of tabs and room for which the shown tab was last scrolled to. The
+    /// user may scroll it away afterwards.
+    settled: Option<(usize, usize, u32)>,
+}
+
+impl TabStrip {
+    /// Keeps the offset within `total` pixels of tabs, and scrolls to the shown tab, which
+    /// covers `from..to`, after another one was chosen.
+    fn settle(&mut self, room: f32, total: f32, key: (usize, usize), (from, to): (f32, f32)) {
+        let key = Some((key.0, key.1, room.to_bits()));
+        if self.settled != key {
+            self.settled = key;
+            self.offset = self.offset.max(to - room).min(from);
+        }
+        self.room = room;
+        self.offset = self.offset.min(total - room).max(0.0).round();
+    }
+}
+
 /// The bar above the text: one tab per file and the three modes. `inset` is left free.
 #[allow(clippy::too_many_arguments)]
 pub fn tab_bar(
@@ -281,6 +313,7 @@ pub fn tab_bar(
     active: usize,
     mode: Mode,
     inset: f32,
+    strip: &mut TabStrip,
 ) {
     let (theme, s) = (pen.theme, pen.scale);
     canvas.rect(bar.x, bar.y, bar.width, bar.height, theme.panel);
@@ -320,44 +353,86 @@ pub fn tab_bar(
         })
         .collect();
     let wanted: f32 = labels.iter().map(|(_, width)| width).sum();
-    // Too many tabs share the room evenly.
-    let share = (wanted > room).then(|| room / tabs.len().max(1) as f32);
-    let mut x = left;
-    for (index, (label, width)) in labels.into_iter().enumerate() {
-        let width = share.unwrap_or(width).floor();
-        let area = inner(x, width);
+    // Too many tabs share the room, down to a width that still shows a part of the name.
+    let most = if wanted > room {
+        (room / tabs.len().max(1) as f32).max(TAB_MIN * s)
+    } else {
+        f32::INFINITY
+    };
+    // Left edges and widths of the tabs, from the start of the first one.
+    let mut total = 0.0;
+    let places: Vec<(f32, f32)> = labels
+        .iter()
+        .map(|(_, width)| {
+            let place = (total, width.min(most).floor());
+            total += place.1;
+            place
+        })
+        .collect();
+    let arrow = (ARROW_WIDTH * s).round();
+    let visible = if total > room {
+        (room - 2.0 * arrow).max(0.0).floor()
+    } else {
+        room
+    };
+    let shown = places.get(active).map_or((0.0, 0.0), |&(x, w)| (x, x + w));
+    strip.settle(visible, total, (active, tabs.len()), shown);
+    if total > room {
+        let arrows = [("‹", false, 0.0), ("›", true, arrow)];
+        for (sign, forward, at) in arrows {
+            let area = inner(left + visible + at, arrow);
+            let action = Action::ScrollTabs(forward);
+            pen.button(canvas, hits, area, sign, false, action);
+        }
+    }
+
+    // The part of the bar between `from` and `to`, cut off at the ends of the visible part.
+    let clip = |from: f32, to: f32| {
+        let (from, to) = (from.max(0.0), to.min(visible));
+        inner(left + from, (to - from).max(0.0))
+    };
+    for (index, ((label, _), (at, width))) in labels.iter().zip(places).enumerate() {
+        let x = at - strip.offset;
+        if x + width <= 0.0 || x >= visible {
+            continue;
+        }
+        let area = clip(x, x + width);
         if index == active {
-            canvas.rect(area.x, area.y, width, bar.height, theme.background);
-            canvas.rect(area.x, area.y, width, 2.0 * s, theme.link);
+            canvas.rect(area.x, area.y, area.width, bar.height, theme.background);
+            canvas.rect(area.x, area.y, area.width, 2.0 * s, theme.link);
         }
         let ink = if index == active {
             theme.text
         } else {
             theme.muted
         };
-        let title = Rect {
-            width: (width - close).max(0.0),
-            ..area
-        };
-        pen.text(canvas, &label, title, 10.0 * s, ink, false);
-        hits.0.push((area, Action::Tab(index)));
+        hits.add(area, Action::Tab(index));
         // A very narrow tab has no room for a close button; middle click still works.
+        let button = x + width - close;
         if width > 2.0 * close {
-            let cross = Rect {
-                x: x + width - close,
-                width: close,
-                ..area
-            };
-            let indent = (close - pen.width("×")) / 2.0;
+            let cross = clip(button, x + width);
+            let indent = (close - pen.width("×")) / 2.0 + button.min(0.0);
             pen.text(canvas, "×", cross, indent, theme.muted, false);
-            hits.0.push((cross, Action::Close(index)));
+            hits.add(cross, Action::Close(index));
         }
-        canvas.rect(x + width - 1.0, area.y, 1.0, area.height, theme.line);
-        x += width;
+        let title = clip(x, button);
+        pen.text(canvas, label, title, 10.0 * s + x.min(0.0), ink, false);
+        let edge = clip(x + width - 1.0, x + width);
+        canvas.rect(edge.x, edge.y, edge.width, edge.height, theme.line);
     }
 }
 
-/// The sidebar with its two lists. `current` is the identity of the shown file.
+/// The part of the sidebar below its heads.
+pub fn below_heads(area: Rect, scale: f32) -> Rect {
+    let header = (BAR_HEIGHT * scale).round().min(area.height);
+    Rect {
+        y: area.y + header,
+        height: area.height - header,
+        ..area
+    }
+}
+
+/// The sidebar with one or two lists below each other. `current` is the identity of the shown file.
 pub fn sidebar(
     canvas: &mut Canvas,
     pen: &mut Pen,
@@ -369,18 +444,67 @@ pub fn sidebar(
     let (theme, s) = (pen.theme, pen.scale);
     canvas.rect(area.x, area.y, area.width, area.height, theme.panel);
     let header = (BAR_HEIGHT * s).round().min(area.height);
+    let lists = sidebar.lists(below_heads(area, s));
+    for &(panel, list) in &lists {
+        side_list(canvas, pen, hits, list, panel, sidebar, current);
+    }
+    if let [_, (_, lower)] = lists[..] {
+        canvas.rect(lower.x, lower.y - 1.0, lower.width, 1.0, theme.line);
+    }
+
+    let inset = (HAMBURGER_WIDTH * s).round();
+    canvas.rect(area.x, area.y, area.width, header, theme.panel);
+    let mut heads = vec![
+        ("Files", Panel::Files, Action::Files),
+        ("Outline", Panel::Outline, Action::Outline),
+    ];
+    if sidebar.results.is_some() {
+        heads.push(("Results", Panel::Results, Action::Results));
+    }
+    let width = ((area.width - inset) / heads.len() as f32).floor().max(0.0);
+    for (number, (name, shows, action)) in heads.into_iter().enumerate() {
+        let tab = Rect {
+            x: area.x + inset + number as f32 * width,
+            y: area.y,
+            width,
+            height: header,
+        };
+        let active = lists.iter().any(|(panel, _)| *panel == shows);
+        pen.button(canvas, hits, tab, name, active, action);
+    }
+    canvas.rect(
+        area.x + area.width - 1.0,
+        area.y,
+        1.0,
+        area.height,
+        theme.line,
+    );
+}
+
+/// One list of the sidebar.
+fn side_list(
+    canvas: &mut Canvas,
+    pen: &mut Pen,
+    hits: &mut Hits,
+    list: Rect,
+    panel: Panel,
+    sidebar: &mut Sidebar,
+    current: Option<&Path>,
+) {
+    let (theme, s) = (pen.theme, pen.scale);
     let row = (ROW_HEIGHT * s).round();
-    let list = Rect {
-        y: area.y + header,
-        height: area.height - header,
-        ..area
-    };
-    let panel = sidebar.panel;
     let count = match panel {
         Panel::Files => sidebar.entries.len(),
         Panel::Outline => sidebar.headings.len(),
         Panel::Results => sidebar.results.as_ref().map_or(0, |r| r.rows.len()),
     };
+    if panel == Panel::Outline && count == 0 {
+        let line = Rect {
+            height: row.min(list.height),
+            ..list
+        };
+        pen.text(canvas, "No headings", line, 10.0 * s, theme.muted, false);
+    }
     let slot = panel as usize;
     let limit = (count as f32 * row - list.height + row).max(0.0);
     sidebar.scroll[slot] = sidebar.scroll[slot].clamp(0.0, limit);
@@ -397,12 +521,12 @@ pub fn sidebar(
             width: (list.width - 1.0).max(0.0),
             height: row,
         };
-        // A row can reach above the list; the click area must not.
+        // A row can reach beyond the list; the click area must not.
         let shown = Rect {
-            x: area.x,
+            x: list.x,
             y: list.y + y.max(0.0),
             width: line.width,
-            height: row + y.min(0.0),
+            height: (row + y.min(0.0)).min(list.height - y.max(0.0)).max(0.0),
         };
         match panel {
             Panel::Outline => {
@@ -442,33 +566,6 @@ pub fn sidebar(
             },
         }
     }
-
-    let inset = (HAMBURGER_WIDTH * s).round();
-    canvas.rect(area.x, area.y, area.width, header, theme.panel);
-    let mut lists = vec![
-        ("Files", Panel::Files, Action::Files),
-        ("Outline", Panel::Outline, Action::Outline),
-    ];
-    if sidebar.results.is_some() {
-        lists.push(("Results", Panel::Results, Action::Results));
-    }
-    let width = ((area.width - inset) / lists.len() as f32).floor().max(0.0);
-    for (number, (name, shows, action)) in lists.into_iter().enumerate() {
-        let tab = Rect {
-            x: area.x + inset + number as f32 * width,
-            y: area.y,
-            width,
-            height: header,
-        };
-        pen.button(canvas, hits, tab, name, panel == shows, action);
-    }
-    canvas.rect(
-        area.x + area.width - 1.0,
-        area.y,
-        1.0,
-        area.height,
-        theme.line,
-    );
 }
 
 /// The line at the bottom of the window.

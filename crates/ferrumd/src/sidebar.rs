@@ -5,6 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use crate::canvas::Rect;
 use crate::folder::Results;
 
 /// More entries of one folder than this are not listed.
@@ -33,10 +34,14 @@ pub enum Panel {
 }
 
 /// The content and state of the left panel; `chrome::sidebar` draws it.
-#[derive(Default)]
 pub struct Sidebar {
     pub visible: bool,
+    /// The upper list, or the only one.
     pub panel: Panel,
+    /// Whether the outline is shown below another list.
+    pub outline: bool,
+    /// Share of the upper list if there are two.
+    pub share: f32,
     /// Hits of the last search through the folder.
     pub results: Option<Results>,
     root: PathBuf,
@@ -91,7 +96,60 @@ fn changed_at(folder: &Path) -> Option<SystemTime> {
     fs::metadata(folder).and_then(|m| m.modified()).ok()
 }
 
+impl Default for Sidebar {
+    fn default() -> Self {
+        Sidebar {
+            visible: false,
+            panel: Panel::Files,
+            outline: true,
+            share: 0.55,
+            results: None,
+            root: PathBuf::new(),
+            listed: HashMap::new(),
+            entries: Vec::new(),
+            scroll: [0.0; 3],
+            headings: Vec::new(),
+            headings_of: None,
+        }
+    }
+}
+
 impl Sidebar {
+    /// The visible lists and their places within `area`, from top to bottom.
+    pub fn lists(&self, area: Rect) -> Vec<(Panel, Rect)> {
+        if !self.outline || self.panel == Panel::Outline {
+            return vec![(self.panel, area)];
+        }
+        let height = (area.height * self.share).floor();
+        let upper = Rect { height, ..area };
+        let lower = Rect {
+            y: area.y + height,
+            height: area.height - height,
+            ..area
+        };
+        vec![(self.panel, upper), (Panel::Outline, lower)]
+    }
+
+    /// Whether a list is on screen.
+    pub fn shows(&self, panel: Panel) -> bool {
+        self.visible && (self.panel == panel || (panel == Panel::Outline && self.outline))
+    }
+
+    /// A click on the head of a list shows it, or hides it unless it is the only one.
+    pub fn switch(&mut self, panel: Panel) {
+        match (panel, self.panel) {
+            (Panel::Outline, Panel::Outline) => {}
+            (Panel::Outline, _) => self.outline = !self.outline,
+            (_, shown) if shown != panel => {
+                // The outline makes room but stays.
+                self.outline |= shown == Panel::Outline;
+                self.panel = panel;
+            }
+            _ if self.outline => self.panel = Panel::Outline,
+            _ => {}
+        }
+    }
+
     /// Lists a folder and notes when that was.
     fn read(&mut self, folder: &Path, depth: usize) -> Vec<Entry> {
         // Looked at first, so that a change during the listing is noticed later.

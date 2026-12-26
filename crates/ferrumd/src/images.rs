@@ -7,18 +7,21 @@
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::{BufRead, BufReader, Seek};
+use std::io::{BufRead, BufReader, Read, Seek};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{LazyLock, Mutex, OnceLock};
 use std::thread;
 
 use png::Transformations;
+use resvg::tiny_skia::{Pixmap, Transform};
+use resvg::usvg::{self, FontdbResolver};
 use zune_jpeg::JpegDecoder;
 use zune_jpeg::zune_core::colorspace::ColorSpace;
 use zune_jpeg::zune_core::options::DecoderOptions;
 
+use crate::html::{self, Part};
 use crate::links::percent_decode;
 
 /// Images with more pixels are not shown; decoding them would take too much memory.
@@ -27,6 +30,12 @@ const PIXEL_LIMIT: u64 = 64_000_000;
 const SIDE_LIMIT: u32 = 32_000;
 /// Pixels of images out of view that are kept, for scrolling back. 32 MB.
 const KEPT_PIXELS: usize = 8_000_000;
+/// Bytes read at once. The size of an SVG image has to be within the first ones.
+const HEAD: usize = 16 * 1024;
+/// Largest SVG file.
+const SVG_LIMIT: u64 = 16_000_000;
+/// Stack of the threads; the elements of an SVG image can be nested deeply.
+const STACK: usize = 16 * 1024 * 1024;
 /// Images that are decoded at the same time.
 const THREADS: usize = 2;
 
@@ -48,15 +57,28 @@ pub struct Bitmap {
     pub pixels: Vec<u32>,
 }
 
+impl Bitmap {
+    /// Whether it has this width and height.
+    fn is(&self, (width, height): (usize, usize)) -> bool {
+        (self.width, self.height) == (width, height)
+    }
+}
+
 /// An image whose file was found.
 struct Image {
     path: PathBuf,
     /// In image pixels, after turning.
     size: (u32, u32),
-    /// Missing until it is needed, and dropped to save memory.
-    bitmap: Option<Bitmap>,
+    /// The sizes in which it is shown, newest last. Made when they are needed, and dropped to save
+    /// memory.
+    bitmaps: Vec<Ready>,
     /// Set while a thread makes a bitmap.
     coming: Option<Receiver<Option<Bitmap>>>,
+}
+
+/// A bitmap that can be drawn.
+struct Ready {
+    bitmap: Bitmap,
     /// It was drawn since the last call of `tidy`.
     seen: Cell<bool>,
 }
@@ -87,7 +109,7 @@ impl Images {
     /// Frees the pixels, for a document that is not shown.
     pub fn release(&mut self) {
         for image in self.known.values_mut().flatten() {
-            image.bitmap = None;
+            image.bitmaps.clear();
         }
     }
 
@@ -98,9 +120,8 @@ impl Images {
                 Some(Image {
                     size: read_size(&path)?,
                     path,
-                    bitmap: None,
+                    bitmaps: Vec::new(),
                     coming: None,
-                    seen: Cell::new(false),
                 })
             });
             self.known.insert(address.clone(), image);
@@ -115,8 +136,7 @@ impl Images {
         let Some(Some(image)) = self.known.get_mut(address) else {
             return;
         };
-        let size = |bitmap: &Bitmap| (bitmap.width, bitmap.height);
-        let fits = image.bitmap.as_ref().map(size) == Some((width, height));
+        let fits = image.bitmaps.iter().any(|b| b.bitmap.is((width, height)));
         // When a thread is done, the window is drawn again and gets here for the next image.
         if fits || busy || image.coming.is_some() {
             return;
@@ -124,15 +144,17 @@ impl Images {
         let path = image.path.clone();
         let (send, receive) = channel();
         let work = move || {
-            let _ = send.send(decode(&path).map(|raw| raw.resized(width, height)));
+            let _ = send.send(draw(&path, width, height));
         };
         if let Some(wake) = WAKE.get() {
-            thread::spawn(move || {
+            let run = move || {
                 work();
                 if let Ok(wake) = wake.lock() {
                     wake();
                 }
-            });
+            };
+            // If there is no thread, the image counts as damaged.
+            let _ = thread::Builder::new().stack_size(STACK).spawn(run);
         } else {
             work();
         }
@@ -149,7 +171,11 @@ impl Images {
                 continue;
             };
             match receiver.try_recv() {
-                Ok(Some(bitmap)) => (image.bitmap, image.coming) = (Some(bitmap), None),
+                Ok(Some(bitmap)) => {
+                    let seen = Cell::new(true);
+                    image.bitmaps.push(Ready { bitmap, seen });
+                    image.coming = None;
+                }
                 Err(TryRecvError::Empty) => {}
                 Ok(None) | Err(TryRecvError::Disconnected) => {
                     *entry = None;
@@ -160,26 +186,28 @@ impl Images {
         damaged
     }
 
-    /// The pixels, if they are ready. They can have an older size for a moment.
-    pub fn bitmap(&self, address: &str) -> Option<&Bitmap> {
-        let image = self.known.get(address)?.as_ref()?;
-        image.seen.set(true);
-        image.bitmap.as_ref()
+    /// The pixels, if they are ready. For a moment they can have an older size.
+    pub fn bitmap(&self, address: &str, size: (usize, usize)) -> Option<&Bitmap> {
+        let bitmaps = &self.known.get(address)?.as_ref()?.bitmaps;
+        let exact = bitmaps.iter().find(|b| b.bitmap.is(size));
+        let ready = exact.or(bitmaps.last())?;
+        ready.seen.set(true);
+        Some(&ready.bitmap)
     }
 
-    /// Drops pixels that were not drawn since the last call, if there are many.
+    /// Drops pixels that were not drawn since the last call: sizes that gave way to others, and
+    /// images out of view if there are many.
     pub fn tidy(&mut self) {
         let mut kept = 0;
         for image in self.known.values_mut().flatten() {
-            let seen = image.seen.replace(false);
-            if let Some(bitmap) = &image.bitmap
-                && !seen
-            {
-                kept += bitmap.pixels.len();
-                if kept > KEPT_PIXELS {
-                    image.bitmap = None;
+            let in_use = image.bitmaps.iter().any(|b| b.seen.get());
+            image.bitmaps.retain(|ready| {
+                let seen = ready.seen.replace(false);
+                if !seen {
+                    kept += ready.bitmap.pixels.len();
                 }
-            }
+                seen || (!in_use && kept <= KEPT_PIXELS)
+            });
         }
     }
 }
@@ -210,13 +238,15 @@ fn locate(address: &str, folder: Option<&Path>) -> Option<PathBuf> {
 /// Opens an ordinary file; reading from a device might never end.
 fn open(path: &Path) -> Option<BufReader<File>> {
     let is_file = std::fs::metadata(path).ok()?.is_file();
-    is_file.then(|| File::open(path).ok().map(BufReader::new))?
+    // The buffer holds all of the head that is needed to recognize a format.
+    is_file.then(|| Some(BufReader::with_capacity(HEAD, File::open(path).ok()?)))?
 }
 
 /// The formats, recognized by the first bytes and not by the name.
 enum Format {
     Png,
     Jpeg,
+    Svg,
 }
 
 /// Looks at the first bytes without taking them.
@@ -227,8 +257,116 @@ fn format(reader: &mut impl BufRead) -> Option<Format> {
     } else if head.starts_with(b"\xff\xd8\xff") {
         Some(Format::Jpeg)
     } else {
-        None
+        root_tag(&String::from_utf8_lossy(head)).map(|_| Format::Svg)
     }
+}
+
+/// The start tag of the root element, if the text is the beginning of an SVG image.
+fn root_tag(text: &str) -> Option<String> {
+    let text = text.trim_start_matches('\u{feff}').trim_start();
+    if !text.starts_with('<') {
+        return None;
+    }
+    let mut rest = text;
+    // Skip the declaration, comments and the document type, which may have a part in brackets.
+    loop {
+        rest = rest.trim_start();
+        let end = if rest.starts_with("<!--") {
+            rest.find("-->")? + 3
+        } else if rest.starts_with("<?") {
+            rest.find("?>")? + 2
+        } else if rest.starts_with("<!DOCTYPE") {
+            let close = rest.find('>')?;
+            match rest[..close].find('[') {
+                Some(_) => rest.find("]>")? + 2,
+                None => close + 1,
+            }
+        } else {
+            break;
+        };
+        rest = &rest[end..];
+    }
+    let (_, part) = html::scan(rest).into_iter().next()?;
+    match part {
+        Part::Open(name, tag) if name == "svg" => Some(tag.to_owned()),
+        _ => None,
+    }
+}
+
+/// A length in an SVG file in pixels; `None` for shares of the surroundings.
+fn svg_length(value: &str) -> Option<f32> {
+    let value = value.trim();
+    let digits = value.trim_end_matches(|c: char| c.is_ascii_alphabetic() || c == '%');
+    let unit = match &value[digits.len()..] {
+        "" | "px" => 1.0,
+        "pt" => 4.0 / 3.0,
+        "pc" => 16.0,
+        "in" => 96.0,
+        "cm" => 96.0 / 2.54,
+        "mm" => 96.0 / 25.4,
+        "em" => 16.0,
+        _ => return None,
+    };
+    let length = digits.parse::<f32>().ok()? * unit;
+    (length > 0.0 && length <= SIDE_LIMIT as f32).then_some(length)
+}
+
+/// The size in pixels that the start tag of an SVG image asks for.
+fn svg_size(tag: &str) -> (u32, u32) {
+    let side = |name| html::attribute(tag, name).and_then(|v| svg_length(&v));
+    let view: Vec<f32> = html::attribute(tag, "viewBox")
+        .unwrap_or_default()
+        .split(|c: char| c == ',' || c.is_ascii_whitespace())
+        .filter_map(|n| n.parse().ok())
+        .collect();
+    let view = match view[..] {
+        [_, _, w, h] if w > 0.0 && h > 0.0 => Some((w, h)),
+        _ => None,
+    };
+    let (width, height) = match (side("width"), side("height"), view) {
+        (Some(w), Some(h), _) => (w, h),
+        (Some(w), None, Some((vw, vh))) => (w, w * vh / vw),
+        (None, Some(h), Some((vw, vh))) => (h * vw / vh, h),
+        (None, None, Some(view)) => view,
+        // What browsers use.
+        (w, h, None) => (w.unwrap_or(300.0), h.unwrap_or(150.0)),
+    };
+    let whole = |side: f32| side.round().max(1.0) as u32;
+    (whole(width), whole(height))
+}
+
+/// The fonts for texts in SVG images, loaded for the first of them.
+static SVG_FONTS: LazyLock<FontdbResolver> = LazyLock::new(FontdbResolver::system);
+
+/// Draws an SVG image in a size. It cannot load other files.
+fn draw_svg(reader: impl Read, width: usize, height: usize) -> Option<Bitmap> {
+    let mut data = Vec::new();
+    reader.take(SVG_LIMIT + 1).read_to_end(&mut data).ok()?;
+    if data.len() as u64 > SVG_LIMIT || !acceptable(width as u32, height as u32) {
+        return None;
+    }
+    let resolvers = usvg::Resolvers {
+        image_href: usvg::ImageHrefResolver {
+            resolve_data: Box::new(|_, _, _, _| None),
+            resolve_string: Box::new(|_, _, _| None),
+        },
+        font: &*SVG_FONTS,
+    };
+    let tree = usvg::Tree::from_data(&data, &usvg::Options::default(), &resolvers).ok()?;
+    let mut pixmap = Pixmap::new(width as u32, height as u32)?;
+    let size = tree.size();
+    let scale = Transform::from_scale(width as f32 / size.width(), height as f32 / size.height());
+    resvg::render(&tree, scale, &mut pixmap.as_mut());
+    // The colors are multiplied by alpha here as well.
+    let pixels = pixmap
+        .pixels()
+        .iter()
+        .map(|p| u32::from_be_bytes([p.alpha(), p.red(), p.green(), p.blue()]));
+    Some(Bitmap {
+        width,
+        height,
+        pixels: pixels.collect(),
+    })
 }
 
 /// Whether an image of this size is shown.
@@ -264,6 +402,10 @@ fn jpeg_reader<R: BufRead + Seek>(reader: R) -> Option<JpegDecoder<R>> {
 fn read_size(path: &Path) -> Option<(u32, u32)> {
     let mut reader = open(path)?;
     let (width, height) = match format(&mut reader)? {
+        Format::Svg => {
+            let head = String::from_utf8_lossy(reader.fill_buf().ok()?);
+            svg_size(&root_tag(&head)?)
+        }
         Format::Png => png_reader(reader)?.info().size(),
         Format::Jpeg => {
             let decoder = jpeg_reader(reader)?;
@@ -315,10 +457,19 @@ struct Raw {
     orientation: u8,
 }
 
-/// Decodes a file completely.
-fn decode(path: &Path) -> Option<Raw> {
+/// The image of a file in a size.
+fn draw(path: &Path, width: usize, height: usize) -> Option<Bitmap> {
     let mut reader = open(path)?;
-    let raw = match format(&mut reader)? {
+    match format(&mut reader)? {
+        Format::Svg => draw_svg(reader, width, height),
+        format => decode(reader, format).map(|raw| raw.resized(width, height)),
+    }
+}
+
+/// Decodes a file made of pixels completely.
+fn decode(reader: BufReader<File>, format: Format) -> Option<Raw> {
+    let raw = match format {
+        Format::Svg => return None,
         Format::Png => {
             let mut decoder = png_reader(reader)?;
             let (width, height) = decoder.info().size();
@@ -501,15 +652,95 @@ pub mod tests {
         assert_eq!(images.size(&address), None);
         images.set_folder(Some(&folder));
         assert_eq!(images.size(&address), Some((400, 200)));
-        assert!(images.bitmap(&address).is_none());
+        assert!(images.bitmap(&address, (40, 20)).is_none());
         images.prepare(&address, 40, 20);
         assert!(!images.collect());
-        let bitmap = images.bitmap(&address).expect("ready");
+        let bitmap = images.bitmap(&address, (40, 20)).expect("ready");
         assert_eq!((bitmap.width, bitmap.height), (40, 20));
         assert_eq!(bitmap.pixels.len(), 800);
         assert_eq!((bitmap.pixels[5], bitmap.pixels[35]), (0xffff_0000, 0));
         for wrong in ["broken.png", "missing.png", "."] {
             assert_eq!(images.size(&wrong.into()), None, "{wrong}");
+        }
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn each_size_of_an_image_is_kept_while_it_is_shown() {
+        let folder = folder("sizes");
+        write_png(&folder.join("a.png"), 100, 100);
+        let mut images = Images::default();
+        images.set_folder(Some(&folder));
+        let address: Rc<str> = "a.png".into();
+        assert!(images.size(&address).is_some());
+        let mut show = |sizes: &[(usize, usize)]| {
+            for _ in 0..2 {
+                for &(w, h) in sizes {
+                    images.prepare(&address, w, h);
+                    images.collect();
+                    assert!(images.bitmap(&address, (w, h)).expect("ready").is((w, h)));
+                }
+                images.tidy();
+            }
+            images.known[&address]
+                .as_ref()
+                .expect("image")
+                .bitmaps
+                .len()
+        };
+        assert_eq!(show(&[(10, 10), (20, 20)]), 2);
+        assert_eq!(show(&[(30, 30)]), 1);
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn svg_images_are_measured_and_drawn() {
+        for (tag, size) in [
+            ("<svg width='20' height='10px'>", (20, 10)),
+            ("<svg viewBox='0 0 40,30'>", (40, 30)),
+            (
+                "<svg viewBox='0 0 40 30' width='100%' height='60'>",
+                (80, 60),
+            ),
+            ("<svg width='1in' height='1e9'>", (96, 150)),
+            ("<svg>", (300, 150)),
+        ] {
+            let text = format!(
+                "\u{feff}<?xml version='1.0'?>\n<!-- > -->\n<!DOCTYPE svg [<!ENTITY a 'b'>]>{tag}"
+            );
+            assert_eq!(root_tag(&text).map(|t| svg_size(&t)), Some(size), "{tag}");
+        }
+        for other in ["svg", "<html><svg>", "<?xml", ""] {
+            assert_eq!(root_tag(other), None, "{other}");
+        }
+        let folder = folder("svg");
+        let path = folder.join("a.svg");
+        write_png(&folder.join("b.png"), 10, 10);
+        let write = |content: &str| {
+            let head = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'>";
+            std::fs::write(&path, format!("{head}{content}</svg>")).expect("write");
+        };
+        write(
+            "<rect width='10' height='10' fill='#f00'/><image href='b.png' x='10' width='9' height='9'/>",
+        );
+        assert_eq!(read_size(&path), Some((20, 10)));
+        let bitmap = draw(&path, 40, 20).expect("drawn");
+        assert_eq!((bitmap.pixels[45], bitmap.pixels[65]), (0xffff_0000, 0));
+        // Letters are drawn, if there are any fonts.
+        write("<text y='9' font-family='sans-serif'>MM</text>");
+        let bitmap = draw(&path, 40, 20).expect("drawn");
+        assert!(
+            cosmic_text::FontSystem::new().db().is_empty() || bitmap.pixels.iter().any(|&p| p != 0)
+        );
+        // Neither damage nor malice does harm.
+        write("<rect");
+        assert!(draw(&path, 40, 20).is_none());
+        for depth in [900, 100_000] {
+            write(&format!("{}{}", "<g>".repeat(depth), "</g>".repeat(depth)));
+            let path = path.clone();
+            let run = move || draw(&path, 40, 20).is_some();
+            let thread = thread::Builder::new().stack_size(STACK).spawn(run);
+            assert!(thread.expect("thread").join().is_ok(), "{depth}");
         }
         let _ = std::fs::remove_dir_all(folder);
     }
@@ -555,7 +786,7 @@ pub mod tests {
         // 24x16 pixels as stored, the left half red and the right half blue, to be turned right.
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/turned.jpg");
         assert_eq!(read_size(&path), Some((16, 24)));
-        let bitmap = decode(&path).expect("decoded").resized(16, 24);
+        let bitmap = draw(&path, 16, 24).expect("drawn");
         let channel = |x: usize, y: usize, shift: u32| bitmap.pixels[y * 16 + x] >> shift & 255;
         assert!(channel(8, 2, 16) > 200 && channel(8, 2, 0) < 60);
         assert!(channel(8, 21, 16) < 60 && channel(8, 21, 0) > 200);

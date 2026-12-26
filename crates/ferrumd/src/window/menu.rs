@@ -75,6 +75,7 @@ pub const MENUS: [(&str, &[Entry]); 5] = [
             Some(("Zoom In", "Ctrl++", Command::ZoomIn)),
             Some(("Zoom Out", "Ctrl+-", Command::ZoomOut)),
             Some(("Actual Size", "Ctrl+0", Command::ZoomReset)),
+            Some(("Source Font…", "", Command::CodeFont)),
         ],
     ),
     (

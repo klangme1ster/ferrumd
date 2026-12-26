@@ -22,9 +22,18 @@ pub struct State {
     pub dark_theme: Option<&'static Theme>,
     pub sidebar: Option<bool>,
     pub sidebar_width: Option<f32>,
+    /// Which lists the sidebar shows, and the share of the upper one.
+    pub files: Option<bool>,
+    pub outline: Option<bool>,
+    pub lists: Option<f32>,
     /// Share of the source pane in split mode.
     pub split: Option<f32>,
+    /// Text size of the formatted view.
     pub zoom: Option<f32>,
+    /// Text size of the source.
+    pub source_zoom: Option<f32>,
+    /// Font family of source and code; without a choice that of the system.
+    pub code_font: Option<String>,
 }
 
 /// Where the state is stored for this user.
@@ -62,6 +71,11 @@ impl State {
                 "dark_theme" => state.dark_theme = Theme::find(value).filter(|t| t.dark),
                 "sidebar" => state.sidebar = value.parse().ok(),
                 "sidebar_width" => state.sidebar_width = number(value, 140.0, 600.0),
+                "files" => state.files = value.parse().ok(),
+                "outline" => state.outline = value.parse().ok(),
+                "lists" => state.lists = number(value, 0.15, 0.85),
+                "code_font" => state.code_font = Some(value.to_owned()),
+                "source_zoom" => state.source_zoom = number(value, 0.5, 3.0),
                 "split" => state.split = number(value, 0.15, 0.85),
                 "zoom" => state.zoom = number(value, 0.5, 3.0),
                 _ => {}
@@ -96,13 +110,24 @@ impl State {
                 line(key, theme.name.to_owned());
             }
         }
-        if let Some(sidebar) = self.sidebar {
-            line("sidebar", sidebar.to_string());
+        for (key, value) in [
+            ("sidebar", self.sidebar),
+            ("files", self.files),
+            ("outline", self.outline),
+        ] {
+            if let Some(value) = value {
+                line(key, value.to_string());
+            }
+        }
+        if let Some(font) = &self.code_font {
+            line("code_font", font.clone());
         }
         for (key, value) in [
             ("sidebar_width", self.sidebar_width),
             ("split", self.split),
+            ("lists", self.lists),
             ("zoom", self.zoom),
+            ("source_zoom", self.source_zoom),
         ] {
             if let Some(value) = value {
                 line(key, value.to_string());
@@ -147,6 +172,8 @@ mod tests {
             light_theme: Theme::find("One Light"),
             dark_theme: Theme::find("Ayu Mirage"),
             split: Some(0.3),
+            outline: Some(false),
+            code_font: Some("DejaVu Sans Mono".to_owned()),
             ..State::default()
         };
         for name in ["/a b.md", "/c.md", "/a b.md"] {

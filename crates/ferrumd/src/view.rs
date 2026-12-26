@@ -15,6 +15,7 @@ use ferrumd_syntax::Align;
 
 use crate::canvas::Canvas;
 use crate::content::{Document, Item, ItemKind, Role, Span, Style, Text};
+use crate::html::Length;
 use crate::images::Images;
 use crate::scroll::{self, MARGIN, Spot, offset_at, spot};
 use crate::theme::{LIGHT, Theme};
@@ -122,6 +123,15 @@ impl Part {
             .map(|l| l.text().len() + 1)
             .sum::<usize>()
             .saturating_sub(1)
+    }
+}
+
+/// The alignment for shaping.
+fn line_align(align: Align) -> Option<cosmic_text::Align> {
+    match align {
+        Align::None | Align::Left => None,
+        Align::Center => Some(cosmic_text::Align::Center),
+        Align::Right => Some(cosmic_text::Align::Right),
     }
 }
 
@@ -528,6 +538,12 @@ impl View {
         }
     }
 
+    /// Measures everything again, after a change of fonts.
+    pub fn refit(&mut self) {
+        // No pane has this width, so the next `resize` starts over.
+        self.width = -1.0;
+    }
+
     /// Left edge and width of the text column.
     fn column(&self) -> (f32, f32) {
         scroll::column(self.width, self.scale, COLUMN_WIDTH)
@@ -644,13 +660,24 @@ impl View {
 
     /// The image a span stands for, no wider than the text, if it can be shown.
     fn picture(&self, span: &Span, limit: f32) -> Option<Picture> {
-        let address = span.image.as_ref()?;
-        let (width, height) = self.images.borrow_mut().size(address)?;
+        let image = span.image.as_ref()?;
+        let (width, height) = self.images.borrow_mut().size(&image.address)?;
         let (width, height) = (width as f32 * self.scale, height as f32 * self.scale);
+        let pixels = |length| match length {
+            Length::Pixels(pixels) => pixels * self.scale,
+            Length::Share(share) => share * limit,
+        };
+        // One given side alone keeps the shape of the image.
+        let (width, height) = match (image.width.map(pixels), image.height.map(pixels)) {
+            (Some(w), Some(h)) => (w, h),
+            (Some(w), None) => (w, height * w / width),
+            (None, Some(h)) => (width * h / height, h),
+            (None, None) => (width, height),
+        };
         // Some room is left for the hidden text behind the image.
         let shrink = ((limit - 2.0) / width).min(1.0);
         Some(Picture {
-            address: address.clone(),
+            address: image.address.clone(),
             width: (width * shrink).round().max(1.0) as usize,
             height: (height * shrink).round().max(1.0) as usize,
         })
@@ -690,8 +717,12 @@ impl View {
                     0.0
                 };
                 let spans = spans(0, text);
+                let align = match role {
+                    Role::Code { .. } => None,
+                    _ => line_align(item.align),
+                };
                 let (buffer, links, pictures) =
-                    self.buffer(fonts, &spans, *role, width - 2.0 * padding, None);
+                    self.buffer(fonts, &spans, *role, width - 2.0 * padding, align);
                 let (above, below) = code_padding(*role, s);
                 let height = text_height(&buffer) + above + below;
                 let part = Part {
@@ -715,15 +746,10 @@ impl View {
                 let mut height = 0.0f32;
                 for ((cell, align), weight) in cells.iter().zip(aligns.iter()).zip(weights.iter()) {
                     let column = width * weight / total.max(1.0);
-                    let align = match align {
-                        Align::None | Align::Left => None,
-                        Align::Center => Some(cosmic_text::Align::Center),
-                        Align::Right => Some(cosmic_text::Align::Right),
-                    };
                     let inner = (column - 16.0 * s).max(10.0);
                     let spans = spans(parts.len(), cell);
                     let (buffer, links, pictures) =
-                        self.buffer(fonts, &spans, Role::Body, inner, align);
+                        self.buffer(fonts, &spans, Role::Body, inner, line_align(*align));
                     height = height.max(text_height(&buffer));
                     parts.push(Part {
                         buffer,
@@ -1387,7 +1413,7 @@ impl Painter<'_> {
                 if top > canvas.height as f32 || top + (height as f32) < 0.0 {
                     continue;
                 }
-                match self.images.bitmap(&picture.address) {
+                match self.images.bitmap(&picture.address, (width, height)) {
                     Some(bitmap) => {
                         canvas.image(left as i32, top as i32, (width, height), bitmap);
                     }

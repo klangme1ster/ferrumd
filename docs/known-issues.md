@@ -14,3 +14,5 @@
 - 2026-12-26 | editing the preview: the language of a code block, the columns and alignment of a table and the target of an image cannot be reached there | Workaround: use source mode.
 - 2026-12-26 | Markdown: `-` directly below a text makes it a heading, so Tab on an empty list entry puts a blank line above it, which goes away with the first typed character | Workaround: `Composer::indent` and `close_gap`.
 - 2026-12-26 | images: a changed image file is only read again together with the text | Workaround: F5.
+- 2026-12-26 | HTML blocks: only a fixed set of simple elements is shown (`html.rs`), a block with any other stays source; `<details>` cannot be closed, tables are as wide as the text, alignment on `<p>` ends with its block as in browsers | Workaround: none needed.
+- 2026-12-26 | SVG images: pictures embedded in them are not drawn; the first one with text loads the list of system fonts once more, because resvg needs a newer fontdb than cosmic-text | Workaround: none; look again when cosmic-text updates fontdb.

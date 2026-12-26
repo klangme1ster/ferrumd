@@ -28,17 +28,21 @@ The name joins *ferrum*, Latin for iron, which is what rusts, and *MD* for Markd
 - **Copies of unsaved texts** that survive a crash
 - **Notices changes by other programs** and shows them at once
 - **Eleven themes**, light and dark, among them One, Ayu, Solarized and those of VS Code
-- Zoom
+- **Text size** separately for the formatted text and the source, and a font of your choice for the
+  source
 
 The preview understands GitHub Flavored Markdown (tables, task lists, strikethrough, bare links)
-as well as footnotes, alerts such as `> [!TIP]`, `==highlights==` and front matter.
+as well as footnotes, alerts such as `> [!TIP]`, `==highlights==` and front matter. Simple HTML is
+shown too: centered text, headings, lists, tables, `<details>` (always open) and images with a
+given width.
 
 ### Not supported yet
 
-- **Images** are shown if they are PNG or JPEG files on your computer. GIF, WebP and SVG appear as
+- **Images** are shown if they are PNG, JPEG or SVG files on your computer. GIF and WebP appear as
   their description, `🖼 text`. So do images from the web, on purpose: no server learns what you
   read.
-- **Math, diagrams and HTML blocks** appear as source text.
+- **Math and diagrams** appear as source text, and so do HTML blocks with anything beyond simple
+  elements, for example forms, videos or merged table cells. `style` attributes have no effect.
 - Code blocks have no syntax colors.
 - The language of a code block and the columns of a table can only be changed in the source.
 - There is no export to HTML or PDF, and no spell checker.
@@ -66,7 +70,7 @@ cargo build --release
 ```
 
 The program is then a single file, `target/release/ferrumd` (`ferrumd.exe` on Windows), of about
-8 MB. Copy it wherever you like, or run `cargo install --path crates/ferrumd` to put it into
+11 MB. Copy it wherever you like, or run `cargo install --path crates/ferrumd` to put it into
 Cargo's folder for programs.
 
 On Linux it runs under Wayland and X11 and uses libraries every desktop has (`libxkbcommon`,
@@ -126,6 +130,7 @@ any other text. Markdown is recognized while you type:
 - `Backspace` at the start of a heading, list entry or quote makes it an ordinary paragraph.
 - `Tab` and `Shift+Tab` move a list entry in or out, or go to the next or previous table cell.
 - A click on a checkbox checks it, also while reading.
+- An HTML block turns into its source while the cursor is in it.
 - `Ctrl+C` copies the selection as Markdown while editing, `Ctrl+Shift+C` as plain text.
 
 ### Files and folders
@@ -136,6 +141,10 @@ files; type any part of the path to narrow the list.
 
 The file tree shows folders and files ending in `.md`, `.markdown`, `.mdown`, `.mkd` or `.txt`.
 New files appear after a few seconds.
+
+Files and outline share the sidebar. **Files** and **Outline** at its top show and hide them, and
+the line between them can be dragged. If there are more tabs than fit, the mouse wheel over them or
+the arrows `‹` `›` scroll the bar.
 
 Files that are not valid UTF-8 can be read but not changed, so that they are not damaged.
 
@@ -198,7 +207,8 @@ crashes, they are opened again the next time you start it.
 | `Ctrl+P` | split view on and off |
 | `Ctrl+J` | sidebar |
 | `Ctrl+D` | switch between the light and the dark theme |
-| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | zoom in / out / reset |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | larger / smaller / normal text in the view you work in |
+| `Ctrl` and mouse wheel | text size of the view under the pointer |
 | `Ctrl+F` / `Ctrl+H` / `Ctrl+Shift+F` | find / replace / find in folder |
 | `F3` / `Shift+F3` | next / previous match |
 | `Alt+Left` | back, after following a link (in the preview) |
@@ -211,6 +221,12 @@ crashes, they are opened again the next time you start it.
 | `Shift+Enter` | new line in the same paragraph (in the formatted text) |
 
 Drag the edge of the sidebar or the line between the two views to resize them.
+
+### Text size and font
+
+Formatted text and source each have their own size, which the program remembers. *Source Font* in
+the menu **View** lists the installed fonts with a fixed width; type a part of the name to narrow
+the list. The font applies to the source and to code in the formatted text.
 
 ### Themes
 
@@ -226,7 +242,7 @@ setting of your system decides at the start which of them is shown.
 | Copies of unsaved texts | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` |
 
 If `XDG_STATE_HOME` is set, it takes the place of `~/.local/state`. The settings are the themes,
-the zoom, the sidebar and the widths; delete the file to reset them. The program itself makes no
+the text sizes, the font, the sidebar and the widths; delete the file to reset them. The program itself makes no
 network connections.
 
 ## Speed
@@ -271,5 +287,5 @@ Schoonover and Microsoft; [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) has t
 by Luo Ran and the MarkText contributors, also under the MIT license. This project is independent
 of MarkText. Windows, text and clipboard rest on [winit](https://github.com/rust-windowing/winit),
 [softbuffer](https://github.com/rust-windowing/softbuffer),
-[cosmic-text](https://github.com/pop-os/cosmic-text) and
-[arboard](https://github.com/1Password/arboard).
+[cosmic-text](https://github.com/pop-os/cosmic-text),
+[resvg](https://github.com/linebender/resvg) and [arboard](https://github.com/1Password/arboard).

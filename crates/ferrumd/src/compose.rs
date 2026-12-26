@@ -8,7 +8,7 @@ use std::ops::Range;
 
 use ferrumd_editor::{next_boundary, next_word, previous_boundary, previous_word, word_at};
 use ferrumd_inline::model::Token;
-use ferrumd_syntax::Segment;
+use ferrumd_syntax::{Align, Segment};
 
 use crate::content::{
     Document, Item, ItemKind, Role, Style, Text, line_above, line_before, line_start, to_shown,
@@ -168,6 +168,12 @@ impl Document {
             .any(|t| !t.segments().is_empty())
     }
 
+    /// Whether an item is the content of an HTML block, which can only be changed as source.
+    fn is_html(&self, item: usize) -> bool {
+        let texts = self.items.get(item).map_or(&[][..], Item::texts);
+        matches!(texts, [Text::Html { .. }, ..])
+    }
+
     /// The item with the source position `at`, or the nearest one the cursor can be in.
     pub fn locate(&self, at: usize) -> Option<usize> {
         let after = self.items.partition_point(|item| item.source <= at);
@@ -292,6 +298,7 @@ impl Document {
             },
             indent,
             bars,
+            align: Align::None,
             marker: None,
             gap: if index == 0 { 0.0 } else { 14.0 },
             anchor: None,
@@ -635,7 +642,10 @@ impl Composer<'_> {
         let edge = if below { items.last() } else { items.first() }?;
         let source = self.source();
         let is_text = |role: &Role| !matches!(role, Role::Code { .. });
-        if matches!(&edge.kind, ItemKind::Text { role, .. } if is_text(role)) {
+        let edge_index = if below { items.len() - 1 } else { 0 };
+        if matches!(&edge.kind, ItemKind::Text { role, .. } if is_text(role))
+            && !self.document.is_html(edge_index)
+        {
             return None;
         }
         let nl = self.newline;
@@ -743,6 +753,16 @@ impl Composer<'_> {
             return Some(Change::new(start..extent.start, String::new(), 0));
         }
         let end = self.neighbor((item, 0), false)?;
+        if self.document.is_html(above) {
+            if !is_blank_item {
+                return Some(Change::go(end));
+            }
+            // The empty paragraph goes away with the line break in front of it.
+            let start = line_above(source, line.start).end;
+            let mut change = Change::new(start..line.end, String::new(), 0);
+            change.cursor = end;
+            return Some(change);
+        }
         match items[above].kind {
             ItemKind::Text {
                 role: Role::Body | Role::Heading(_),
@@ -822,7 +842,7 @@ impl Composer<'_> {
                     role: Role::Body | Role::Heading(_),
                     ..
                 })
-            )
+            ) && !self.document.is_html(item)
         };
         let next = self.document.items.get(item + 1)?;
         if !plain(item) {
@@ -868,6 +888,7 @@ impl Composer<'_> {
                 }
                 Some(start..end + 1)
             }
+            _ if self.document.is_html(item) => Some(item..item + 1),
             _ => None,
         }
     }
@@ -1246,7 +1267,10 @@ mod tests {
                 };
         }
         let mut document = build(source.clone());
-        document.show_line(cursor);
+        // As in the view.
+        if anchor == cursor {
+            document.show_line(cursor);
+        }
         let composer = Composer {
             document: &document,
             newline: if text.contains('\r') { "\r\n" } else { "\n" },
@@ -1468,6 +1492,25 @@ mod tests {
             );
         }
         check(&[("***¦", "***\n\n¦")], |c| c.enter());
+    }
+
+    #[test]
+    fn html_is_only_changed_as_source() {
+        check(
+            &[
+                // Texts beside it do not join it.
+                ("<p>a</p>\n\n¦b\n", "<p>a¦</p>\n\nb\n"),
+                ("<p>a</p>\n\n¦\n\nb\n", "<p>a¦</p>\n\n\nb\n"),
+                ("<p>a¦</p>\n", "<p>¦</p>\n"),
+            ],
+            |c| c.backspace(false),
+        );
+        check(&[("a¦\n\n<p>b</p>\n", "-")], |c| c.delete(false));
+        check(&[("<p>a¦</p>\n", "<p>a\n¦</p>\n")], |c| c.enter());
+        check(&[("‹a\n\n<p>bc¦d</p>\n", "x¦\n\n<p>d</p>\n")], |c| {
+            c.insert("x")
+        });
+        check(&[("<p>a¦</p>\n", "<p>a</p>\n\n¦")], |c| c.beyond(true));
     }
 
     #[test]

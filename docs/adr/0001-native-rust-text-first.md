@@ -44,10 +44,19 @@ MarkText's JavaScript around a Rust core; it expected 130-200 MB of memory.
    shown. In the shaped text an image is a glyph of its width, so cursor, selection and search need
    no special case. Rejected: `image` (many formats nobody asked for), and loading images from the
    web (it would tell servers what is read, and need a network stack).
+10. **SVG images with `resvg`** (added 2026-12-26), including text, because diagrams without their
+   labels are useless; it adds 2.4 MB to the program and nothing
+   to its memory use until an SVG image is shown. An image is drawn directly in the size in which it is shown, in the
+   same threads as other images, and cannot load further files. Rejected: version 0.47, which would
+   share `fontdb` with cosmic-text but needs the unmaintained `rustybuzz`; and an own renderer.
+11. **Simple HTML without an HTML engine** (added 2026-12-26). A small reader (`html.rs`) knows a
+   fixed set of elements and turns them into the same items as Markdown; a block with anything else
+   stays source as a whole. While the cursor is in a block, its source is shown, so editing needs no
+   rules of its own. Rejected: an HTML parser and CSS, which would be a browser engine again.
 
 ## Consequences
 - Saving cannot change text the user did not edit.
 - Everything a WebView provides for free (selection, clipboard, accessibility, HTML rendering)
-  has to be built or decided on separately. Math, diagrams and HTML are shown as source for now.
+  has to be built or decided on separately. Math and diagrams are shown as source for now.
 - The inline lexer stays a port of MarkText's; it follows MarkText, not CommonMark, where they differ.
 - Budgets for the viewer: first frame within 150 ms and at most 60 MB (PSS) for a 1 MB document.

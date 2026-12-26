@@ -44,7 +44,7 @@ fn valid_width_and_height(value: &str) -> String {
 }
 
 /// Resolves character references in a value.
-fn decode_html_attribute(value: &str) -> String {
+pub fn decode_html_attribute(value: &str) -> String {
     // Decodes &#N;, &#xH;, and named &name; (WITH semicolon) references via
     // crate::markdown_escape::decode_character_reference, leaving everything else untouched.
     // Legacy semicolon-less named references are not decoded (known deviation).
