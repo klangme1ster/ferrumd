@@ -48,7 +48,15 @@ impl App {
         match crate::load(Some(&path)) {
             Ok(loaded) => {
                 self.replace_content(loaded);
-                self.say("Reloaded: the file changed on disk  •  Ctrl+Z restores the old text");
+                // The preview has no undo.
+                let undo = if self.mode == Mode::View {
+                    "Ctrl+E, Ctrl+Z"
+                } else {
+                    "Ctrl+Z"
+                };
+                self.say(format!(
+                    "Reloaded: the file changed on disk  •  {undo} restores the old text"
+                ));
             }
             Err(message) => self.say(message),
         }

@@ -568,6 +568,14 @@ fn changes_to_the_shown_file_are_noticed_without_any_input() {
     fs::write(&path, "from outside\n").expect("write");
     assert!(app.poll_disk());
     assert_eq!(app.tab().editor.text(), "from outside\n");
+    // The keys named in the message work, also from the preview.
+    let message = app.message.clone().expect("message");
+    assert!(message.contains("Ctrl+E, Ctrl+Z"));
+    ctrl(&mut app, "e");
+    ctrl(&mut app, "z");
+    assert_eq!(app.tab().editor.text(), "one\n");
+    app.edit(Editor::redo);
+    app.set_mode(Mode::View);
 
     // With unsaved changes: a notice that stays, until it is resolved.
     app.edit(|e| e.type_text("mine "));
