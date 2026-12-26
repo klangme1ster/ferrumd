@@ -12,6 +12,25 @@ pub struct Segment {
     pub pad: u8,
 }
 
+/// The lines described by `segments`, joined with `\n`.
+pub fn join<'a>(segments: &[Segment], source: &'a str) -> Cow<'a, str> {
+    match segments {
+        [] => Cow::Borrowed(""),
+        [one] if one.pad == 0 => Cow::Borrowed(&source[one.start..one.end]),
+        segments => {
+            let mut out = String::new();
+            for (index, segment) in segments.iter().enumerate() {
+                if index > 0 {
+                    out.push('\n');
+                }
+                out.extend(std::iter::repeat_n(' ', usize::from(segment.pad)));
+                out.push_str(&source[segment.start..segment.end]);
+            }
+            Cow::Owned(out)
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Align {
     None,
@@ -92,20 +111,6 @@ pub struct Block {
 impl Block {
     /// The leaf text with lines joined by `\n`. Borrows from `source` when possible.
     pub fn content<'a>(&self, source: &'a str) -> Cow<'a, str> {
-        match self.text.as_slice() {
-            [] => Cow::Borrowed(""),
-            [one] if one.pad == 0 => Cow::Borrowed(&source[one.start..one.end]),
-            segments => {
-                let mut out = String::new();
-                for (index, segment) in segments.iter().enumerate() {
-                    if index > 0 {
-                        out.push('\n');
-                    }
-                    out.extend(std::iter::repeat_n(' ', usize::from(segment.pad)));
-                    out.push_str(&source[segment.start..segment.end]);
-                }
-                Cow::Owned(out)
-            }
-        }
+        join(&self.text, source)
     }
 }

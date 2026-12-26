@@ -1,4 +1,10 @@
 //! Turns the block tree into a flat list of items that can be laid out independently.
+//!
+//! Items only remember where their text is in the source. Inline Markdown is converted when
+//! an item is shaped, so large files cost little more than the part that is looked at.
+
+use std::collections::HashMap;
+use std::rc::Rc;
 
 use tbd_inline::features::InlineFeatures;
 use tbd_inline::lexer::{ParseOptions, tokenize};
@@ -6,7 +12,7 @@ use tbd_inline::markdown_escape::{decode_character_reference, decode_markdown_st
 use tbd_inline::model::Token;
 use tbd_inline::profiles::InlineProfile;
 use tbd_inline::refs::{Labels, ReferenceDefinitionData, normalize_label};
-use tbd_syntax::{Alert, Align, Block, BlockKind, Options, parse};
+use tbd_syntax::{Alert, Align, Block, BlockKind, Options, Segment, join, parse};
 
 /// Long code blocks are cut into pieces so that only visible lines get shaped.
 const CODE_CHUNK_LINES: usize = 40;
@@ -39,6 +45,8 @@ impl Style {
 pub struct Span {
     pub text: String,
     pub style: Style,
+    /// Destination of a link as written, `#…` for places in this document.
+    pub link: Option<Rc<str>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,18 +60,52 @@ pub enum Role {
     },
 }
 
+/// The text of an item or table cell, converted on demand by [`Document::spans`].
+#[derive(Debug, Clone, PartialEq)]
+pub enum Text {
+    Plain(Box<str>, Style),
+    Inline {
+        segments: Box<[Segment]>,
+        profile: InlineProfile,
+        style: Style,
+    },
+    /// Shown as written.
+    Literal {
+        segments: Box<[Segment]>,
+        style: Style,
+    },
+}
+
+impl Text {
+    /// Byte length of each shown line, for size estimates without converting.
+    pub fn line_lengths(&self) -> impl Iterator<Item = usize> + '_ {
+        let (single, separate) = match self {
+            Text::Plain(text, _) => (Some(text.len()), &[][..]),
+            // Soft line breaks disappear when text is wrapped.
+            Text::Inline { segments, .. } => (
+                Some(segments.iter().map(|s| s.end - s.start + 1).sum()),
+                &[][..],
+            ),
+            Text::Literal { segments, .. } => (None, &segments[..]),
+        };
+        single
+            .into_iter()
+            .chain(separate.iter().map(|s| s.end - s.start))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ItemKind {
     Text {
-        spans: Vec<Span>,
+        text: Text,
         role: Role,
     },
     Rule,
     Row {
-        cells: Vec<Vec<Span>>,
-        aligns: Vec<Align>,
+        cells: Vec<Text>,
+        aligns: Rc<[Align]>,
         /// Relative column widths, the same for every row of a table.
-        weights: Vec<f32>,
+        weights: Rc<[f32]>,
         header: bool,
     },
 }
@@ -87,13 +129,58 @@ pub struct Item {
     pub marker: Option<String>,
     /// Space above the item.
     pub gap: f32,
+    /// Name under which `#…` links find this item.
+    pub anchor: Option<Box<str>>,
+}
+
+/// The source of a file and the items made from it.
+pub struct Document {
+    source: String,
+    labels: Labels,
+    features: InlineFeatures,
+    pub items: Vec<Item>,
+}
+
+impl Document {
+    pub fn spans(&self, text: &Text) -> Vec<Span> {
+        let plain = |text: &str, style| {
+            vec![Span {
+                text: text.to_owned(),
+                style,
+                link: None,
+            }]
+        };
+        match text {
+            Text::Plain(text, style) => plain(text, *style),
+            Text::Literal { segments, style } => plain(&join(segments, &self.source), *style),
+            Text::Inline {
+                segments,
+                profile,
+                style,
+            } => {
+                let options = ParseOptions {
+                    profile: *profile,
+                    labels: Some(&self.labels),
+                    features: self.features.clone(),
+                };
+                let mut writer = Writer {
+                    labels: &self.labels,
+                    spans: Vec::new(),
+                };
+                let tokens = tokenize(&join(segments, &self.source), &options);
+                writer.append(&tokens, *style, None);
+                writer.spans
+            }
+        }
+    }
 }
 
 struct Builder<'a> {
     source: &'a str,
-    labels: Labels,
-    features: InlineFeatures,
     items: Vec<Item>,
+    /// How often each heading name has been used.
+    slugs: HashMap<String, usize>,
+    anchor: Option<Box<str>>,
     indent: f32,
     bars: Vec<Bar>,
     marker: Option<String>,
@@ -101,11 +188,24 @@ struct Builder<'a> {
     tight: bool,
 }
 
-pub fn build(source: &str) -> Vec<Item> {
-    let document = parse(source, &Options::all());
+pub fn build(source: String) -> Document {
+    let block = parse(&source, &Options::all());
     let mut labels = Labels::new();
-    collect_labels(&document, &mut labels);
+    collect_labels(&block, &mut labels);
     let mut builder = Builder {
+        source: &source,
+        items: Vec::new(),
+        slugs: HashMap::new(),
+        anchor: None,
+        indent: 0.0,
+        bars: Vec::new(),
+        marker: None,
+        list_depth: 0,
+        tight: false,
+    };
+    builder.block(&block);
+    let items = builder.items;
+    Document {
         source,
         labels,
         features: InlineFeatures {
@@ -114,15 +214,8 @@ pub fn build(source: &str) -> Vec<Item> {
             highlight_syntax: true,
             ..InlineFeatures::default()
         },
-        items: Vec::new(),
-        indent: 0.0,
-        bars: Vec::new(),
-        marker: None,
-        list_depth: 0,
-        tight: false,
-    };
-    builder.block(&document);
-    builder.items
+        items,
+    }
 }
 
 fn collect_labels(block: &Block, labels: &mut Labels) {
@@ -144,6 +237,20 @@ fn collect_labels(block: &Block, labels: &mut Labels) {
     }
 }
 
+/// Heading text without link targets and emphasis characters, enough to name the heading.
+fn strip_markers(heading: &str) -> String {
+    let mut out = String::with_capacity(heading.len());
+    let mut rest = heading;
+    while let Some(at) = rest.find("](") {
+        out.push_str(&rest[..at]);
+        rest = &rest[at + 2..];
+        rest = rest.find(')').map_or("", |end| &rest[end + 1..]);
+    }
+    out.push_str(rest);
+    out.retain(|c| !matches!(c, '*' | '`' | '~'));
+    out
+}
+
 impl Builder<'_> {
     fn push(&mut self, kind: ItemKind, gap: f32) {
         let gap = if self.items.is_empty() { 0.0 } else { gap };
@@ -153,6 +260,7 @@ impl Builder<'_> {
             bars: self.bars.clone(),
             marker: self.marker.take(),
             gap,
+            anchor: self.anchor.take(),
         });
         for bar in &mut self.bars {
             bar.first = false;
@@ -163,32 +271,41 @@ impl Builder<'_> {
         if self.tight { 4.0 } else { 14.0 }
     }
 
-    fn text(&mut self, spans: Vec<Span>, role: Role, gap: f32) {
-        self.push(ItemKind::Text { spans, role }, gap);
+    fn text(&mut self, text: Text, role: Role, gap: f32) {
+        self.push(ItemKind::Text { text, role }, gap);
     }
 
-    fn inline(&self, text: &str, profile: InlineProfile, style: Style) -> Vec<Span> {
-        let options = ParseOptions {
-            profile,
-            labels: Some(&self.labels),
-            features: self.features.clone(),
+    /// The name GitHub gives a heading, unique within the document.
+    fn slug(&mut self, heading: &str) -> Box<str> {
+        let base: String = heading
+            .chars()
+            .flat_map(char::to_lowercase)
+            .filter_map(|c| match c {
+                ' ' => Some('-'),
+                '-' | '_' => Some(c),
+                c => c.is_alphanumeric().then_some(c),
+            })
+            .collect();
+        let used = self.slugs.entry(base.clone()).or_insert(0);
+        let slug = match *used {
+            0 => base,
+            n => format!("{base}-{n}"),
         };
-        let mut spans = Vec::new();
-        append(&mut spans, &tokenize(text, &options), style);
-        spans
+        *used += 1;
+        slug.into()
     }
 
-    fn literal(&mut self, text: &str, style: Style, gap: f32) {
-        let mut lines = text.split('\n').peekable();
+    fn literal(&mut self, segments: &[Segment], style: Style, gap: f32) {
+        let mut chunks = segments.chunks(CODE_CHUNK_LINES).peekable();
         let (mut gap, mut first) = (gap, true);
         loop {
-            let chunk: Vec<&str> = lines.by_ref().take(CODE_CHUNK_LINES).collect();
-            let spans = vec![Span {
-                text: chunk.join("\n"),
+            let chunk = chunks.next().unwrap_or_default();
+            let last = chunks.peek().is_none();
+            let text = Text::Literal {
+                segments: chunk.into(),
                 style,
-            }];
-            let last = lines.peek().is_none();
-            self.text(spans, Role::Code { first, last }, gap);
+            };
+            self.text(text, Role::Code { first, last }, gap);
             (gap, first) = (0.0, false);
             if last {
                 break;
@@ -203,27 +320,34 @@ impl Builder<'_> {
     }
 
     fn block(&mut self, block: &Block) {
-        let content = block.content(self.source);
+        let inline = |style| Text::Inline {
+            segments: block.text.as_slice().into(),
+            profile: InlineProfile::Inline,
+            style,
+        };
         match &block.kind {
             BlockKind::Document => self.children(block),
             BlockKind::Paragraph => {
-                let spans = self.inline(&content, InlineProfile::Inline, Style::default());
-                self.text(spans, Role::Body, self.gap());
+                self.text(inline(Style::default()), Role::Body, self.gap());
             }
             BlockKind::Heading { level, .. } => {
-                let spans = self.inline(&content, InlineProfile::Inline, Style::BOLD);
-                self.text(spans, Role::Heading(*level), 26.0);
+                let content = block.content(self.source);
+                self.anchor = Some(self.slug(&decode_markdown_string(&strip_markers(&content))));
+                self.text(inline(Style::BOLD), Role::Heading(*level), 26.0);
             }
             BlockKind::ThematicBreak => self.push(ItemKind::Rule, 18.0),
-            BlockKind::CodeBlock { .. } => self.literal(&content, Style::default(), self.gap()),
-            BlockKind::MathBlock | BlockKind::HtmlBlock => {
-                self.literal(&content, Style::MUTED, self.gap());
+            BlockKind::CodeBlock { .. } => {
+                self.literal(&block.text, Style::default(), self.gap());
             }
-            BlockKind::FrontMatter => self.literal(&content, Style::MUTED, 0.0),
+            BlockKind::MathBlock | BlockKind::HtmlBlock => {
+                self.literal(&block.text, Style::MUTED, self.gap());
+            }
+            BlockKind::FrontMatter => self.literal(&block.text, Style::MUTED, 0.0),
             BlockKind::BlockQuote { alert } => self.quote(block, *alert),
             BlockKind::List { start, tight, .. } => self.list(block, *start, *tight),
             BlockKind::FootnoteDefinition { label } => {
                 self.marker = Some(format!("{label}."));
+                self.anchor = Some(format!("fn-{label}").into());
                 self.indent += INDENT;
                 self.children(block);
                 self.indent -= INDENT;
@@ -245,10 +369,7 @@ impl Builder<'_> {
         });
         self.indent += 20.0;
         if let Some(alert) = alert {
-            let title = vec![Span {
-                text: format!("{alert:?}"),
-                style: Style::BOLD,
-            }];
+            let title = Text::Plain(format!("{alert:?}").into(), Style::BOLD);
             self.text(title, Role::Body, self.gap());
         }
         let tight = std::mem::replace(&mut self.tight, false);
@@ -276,7 +397,8 @@ impl Builder<'_> {
             self.children(item);
             // An item without any content still shows its marker.
             if self.marker.is_some() {
-                self.text(Vec::new(), Role::Body, self.gap());
+                let empty = Text::Plain("".into(), Style::default());
+                self.text(empty, Role::Body, self.gap());
             }
             // A tight list still keeps its distance from the text above it.
             if index == 0
@@ -294,7 +416,7 @@ impl Builder<'_> {
 
     fn table(&mut self, table: &Block, aligns: &[Align]) {
         let mut longest = vec![3usize; aligns.len()];
-        let rows: Vec<(bool, Vec<Vec<Span>>)> = table
+        let rows: Vec<(bool, Vec<Text>)> = table
             .children
             .iter()
             .map(|row| {
@@ -304,43 +426,34 @@ impl Builder<'_> {
                 } else {
                     Style::default()
                 };
-                let cells: Vec<Vec<Span>> = row
+                for (width, cell) in longest.iter_mut().zip(&row.children) {
+                    *width = (*width).max(cell.content(self.source).chars().count());
+                }
+                let cells = row
                     .children
                     .iter()
-                    .map(|c| self.inline(&c.content(self.source), InlineProfile::TableCell, style))
+                    .map(|cell| Text::Inline {
+                        segments: cell.text.as_slice().into(),
+                        profile: InlineProfile::TableCell,
+                        style,
+                    })
                     .collect();
-                for (width, cell) in longest.iter_mut().zip(&cells) {
-                    let length = cell.iter().map(|s| s.text.chars().count()).sum();
-                    *width = (*width).max(length);
-                }
                 (header, cells)
             })
             .collect();
-        let weights: Vec<f32> = longest.iter().map(|&n| n.min(40) as f32).collect();
+        let weights: Rc<[f32]> = longest.iter().map(|&n| n.min(40) as f32).collect();
+        let aligns: Rc<[Align]> = aligns.into();
         let mut gap = self.gap();
         for (header, cells) in rows {
             let kind = ItemKind::Row {
                 cells,
-                aligns: aligns.to_vec(),
+                aligns: aligns.clone(),
                 weights: weights.clone(),
                 header,
             };
             self.push(kind, gap);
             gap = 0.0;
         }
-    }
-}
-
-fn push_span(spans: &mut Vec<Span>, text: &str, style: Style) {
-    if text.is_empty() {
-        return;
-    }
-    match spans.last_mut() {
-        Some(last) if last.style == style => last.text.push_str(text),
-        _ => spans.push(Span {
-            text: text.to_owned(),
-            style,
-        }),
     }
 }
 
@@ -358,78 +471,157 @@ fn html_style(tag: &str) -> Style {
     }
 }
 
-/// Appends the visible text of `tokens`; Markdown markers are left out.
-fn append(spans: &mut Vec<Span>, tokens: &[Token], style: Style) {
-    for token in tokens {
-        match token {
-            Token::Text { content, .. } => push_span(spans, &content.replace('\n', " "), style),
-            Token::Strong { children, .. } => append(spans, children, style.with(Style::BOLD)),
-            Token::Em { children, .. } => append(spans, children, style.with(Style::ITALIC)),
-            Token::Del { children, .. } => append(spans, children, style.with(Style::STRIKE)),
-            Token::Mark { children, .. } => append(spans, children, style.with(Style::MARK)),
-            Token::InlineCode { content, .. } => {
-                let code = content.replace('\n', " ");
-                let trimmed = code
-                    .strip_prefix(' ')
-                    .and_then(|c| c.strip_suffix(' '))
-                    .filter(|c| !c.trim().is_empty());
-                push_span(spans, trimmed.unwrap_or(&code), style.with(Style::CODE));
+struct Writer<'a> {
+    labels: &'a Labels,
+    spans: Vec<Span>,
+}
+
+impl Writer<'_> {
+    fn push(&mut self, text: &str, style: Style, link: Option<&Rc<str>>) {
+        if text.is_empty() {
+            return;
+        }
+        match self.spans.last_mut() {
+            Some(last) if last.style == style && last.link.as_ref() == link => {
+                last.text.push_str(text);
             }
-            Token::InlineMath { content, .. } => {
-                push_span(spans, content, style.with(Style::CODE));
-            }
-            Token::InlineDiff { content, .. } => push_span(spans, content, style),
-            Token::Emoji { raw, .. } => push_span(spans, raw, style),
-            Token::SuperSubScript { content, .. } => {
-                push_span(spans, content, style.with(Style::SMALL));
-            }
-            Token::FootnoteIdentifier { content, .. } => {
-                let text = format!("[{content}]");
-                push_span(spans, &text, style.with(Style::SMALL).with(Style::LINK));
-            }
-            Token::Link {
-                children, anchor, ..
-            }
-            | Token::ReferenceLink {
-                children, anchor, ..
-            } => {
-                let style = style.with(Style::LINK);
-                if children.is_empty() {
-                    push_span(spans, anchor, style);
-                } else {
-                    append(spans, children, style);
+            _ => self.spans.push(Span {
+                text: text.to_owned(),
+                style,
+                link: link.cloned(),
+            }),
+        }
+    }
+
+    fn reference(&self, label: &str) -> Option<Rc<str>> {
+        let found = self.labels.get(&normalize_label(label))?;
+        Some(found.href.as_str().into())
+    }
+
+    fn link_text(&mut self, children: &[Token], anchor: &str, style: Style, target: &Rc<str>) {
+        let style = style.with(Style::LINK);
+        if children.is_empty() {
+            self.push(anchor, style, Some(target));
+        } else {
+            self.append(children, style, Some(target));
+        }
+    }
+
+    /// Appends the visible text of `tokens`; Markdown markers are left out.
+    fn append(&mut self, tokens: &[Token], style: Style, link: Option<&Rc<str>>) {
+        for token in tokens {
+            match token {
+                Token::Text { content, .. } => {
+                    self.push(&content.replace('\n', " "), style, link);
                 }
+                Token::Strong { children, .. } => {
+                    self.append(children, style.with(Style::BOLD), link);
+                }
+                Token::Em { children, .. } => {
+                    self.append(children, style.with(Style::ITALIC), link);
+                }
+                Token::Del { children, .. } => {
+                    self.append(children, style.with(Style::STRIKE), link);
+                }
+                Token::Mark { children, .. } => {
+                    self.append(children, style.with(Style::MARK), link);
+                }
+                Token::InlineCode { content, .. } => {
+                    let code = content.replace('\n', " ");
+                    let trimmed = code
+                        .strip_prefix(' ')
+                        .and_then(|c| c.strip_suffix(' '))
+                        .filter(|c| !c.trim().is_empty());
+                    self.push(trimmed.unwrap_or(&code), style.with(Style::CODE), link);
+                }
+                Token::InlineMath { content, .. } => {
+                    self.push(content, style.with(Style::CODE), link);
+                }
+                Token::InlineDiff { content, .. } => self.push(content, style, link),
+                Token::Emoji { raw, .. } => self.push(raw, style, link),
+                Token::SuperSubScript { content, .. } => {
+                    self.push(content, style.with(Style::SMALL), link);
+                }
+                Token::FootnoteIdentifier { content, .. } => {
+                    let target: Rc<str> = format!("#fn-{content}").into();
+                    let style = style.with(Style::SMALL).with(Style::LINK);
+                    self.push(&format!("[{content}]"), style, Some(&target));
+                }
+                Token::Link {
+                    children,
+                    anchor,
+                    href,
+                    ..
+                } => {
+                    let target: Rc<str> = decode_markdown_string(href).into();
+                    self.link_text(children, anchor, style, &target);
+                }
+                Token::ReferenceLink {
+                    children,
+                    anchor,
+                    label,
+                    ..
+                } => match self.reference(label) {
+                    Some(target) => self.link_text(children, anchor, style, &target),
+                    None => self.append(children, style, link),
+                },
+                Token::Image { alt, .. } | Token::ReferenceImage { alt, .. } => {
+                    self.push(&format!("🖼 {alt}"), style.with(Style::MUTED), link);
+                }
+                Token::HtmlEscape { raw, .. } => {
+                    self.push(&decode_character_reference(raw), style, link);
+                }
+                Token::AutoLinkExtension {
+                    raw, www, email, ..
+                } => {
+                    let target: Rc<str> = if www.is_some() {
+                        format!("http://{raw}").into()
+                    } else if email.is_some() {
+                        format!("mailto:{raw}").into()
+                    } else {
+                        raw.as_str().into()
+                    };
+                    self.push(raw, style.with(Style::LINK), Some(&target));
+                }
+                Token::AutoLink { raw, email, .. } => {
+                    let address = raw.trim_start_matches('<').trim_end_matches('>');
+                    let target: Rc<str> = if email.is_some() {
+                        format!("mailto:{address}").into()
+                    } else {
+                        address.into()
+                    };
+                    self.push(address, style.with(Style::LINK), Some(&target));
+                }
+                Token::HtmlTag {
+                    tag,
+                    children,
+                    raw,
+                    attrs,
+                    ..
+                } => match children {
+                    Some(children) => {
+                        let target: Option<Rc<str>> = attrs
+                            .get("href")
+                            .and_then(Option::as_deref)
+                            .filter(|_| tag.eq_ignore_ascii_case("a"))
+                            .map(Into::into);
+                        let style = style.with(html_style(tag));
+                        self.append(children, style, target.as_ref().or(link));
+                    }
+                    None if tag.eq_ignore_ascii_case("br") => self.push("\n", style, link),
+                    None if raw.starts_with("<!--") => {}
+                    None => self.push(raw, style.with(Style::MUTED), link),
+                },
+                Token::SoftLineBreak { .. } => self.push(" ", style, link),
+                Token::HardLineBreak { .. } => self.push("\n", style, link),
+                // The escaped character itself follows as text.
+                Token::Backlash { .. } | Token::TailHeader { .. } => {}
+                Token::Header { raw, .. }
+                | Token::Hr { raw, .. }
+                | Token::CodeFence { raw, .. }
+                | Token::MultipleMath { raw, .. }
+                | Token::ReferenceDefinition { raw, .. } => self.push(raw, style, link),
             }
-            Token::Image { alt, .. } | Token::ReferenceImage { alt, .. } => {
-                push_span(spans, &format!("🖼 {alt}"), style.with(Style::MUTED));
-            }
-            Token::HtmlEscape { raw, .. } => {
-                push_span(spans, &decode_character_reference(raw), style);
-            }
-            Token::AutoLinkExtension { raw, .. } => {
-                push_span(spans, raw, style.with(Style::LINK));
-            }
-            Token::AutoLink { raw, .. } => {
-                let address = raw.trim_start_matches('<').trim_end_matches('>');
-                push_span(spans, address, style.with(Style::LINK));
-            }
-            Token::HtmlTag {
-                tag, children, raw, ..
-            } => match children {
-                Some(children) => append(spans, children, style.with(html_style(tag))),
-                None if tag.eq_ignore_ascii_case("br") => push_span(spans, "\n", style),
-                None if raw.starts_with("<!--") => {}
-                None => push_span(spans, raw, style.with(Style::MUTED)),
-            },
-            Token::SoftLineBreak { .. } => push_span(spans, " ", style),
-            Token::HardLineBreak { .. } => push_span(spans, "\n", style),
-            // The escaped character itself follows as text.
-            Token::Backlash { .. } | Token::TailHeader { .. } => {}
-            Token::Header { raw, .. }
-            | Token::Hr { raw, .. }
-            | Token::CodeFence { raw, .. }
-            | Token::MultipleMath { raw, .. }
-            | Token::ReferenceDefinition { raw, .. } => push_span(spans, raw, style),
         }
     }
 }
@@ -438,51 +630,57 @@ fn append(spans: &mut Vec<Span>, tokens: &[Token], style: Style) {
 mod tests {
     use super::*;
 
-    fn spans(item: &Item) -> Vec<(&str, Style)> {
-        match &item.kind {
-            ItemKind::Text { spans, .. } => {
-                spans.iter().map(|s| (s.text.as_str(), s.style)).collect()
-            }
+    fn spans(document: &Document, index: usize) -> Vec<(String, Style)> {
+        match &document.items[index].kind {
+            ItemKind::Text { text, .. } => document
+                .spans(text)
+                .into_iter()
+                .map(|s| (s.text, s.style))
+                .collect(),
             _ => Vec::new(),
         }
     }
 
+    fn owned(spans: &[(&str, Style)]) -> Vec<(String, Style)> {
+        spans.iter().map(|&(t, s)| (t.to_owned(), s)).collect()
+    }
+
     #[test]
     fn markers_are_hidden() {
-        let items = build("a **b** `c` \\* d\ne [f][x]\n\n[x]: /url\n");
-        assert_eq!(items.len(), 1);
+        let document = build("a **b** `c` \\* d\ne [f][x]\n\n[x]: /url\n".to_owned());
+        assert_eq!(document.items.len(), 1);
         let plain = Style::default();
         assert_eq!(
-            spans(&items[0]),
-            [
+            spans(&document, 0),
+            owned(&[
                 ("a ", plain),
                 ("b", Style::BOLD),
                 (" ", plain),
                 ("c", Style::CODE),
                 (" * d e ", plain),
                 ("f", Style::LINK),
-            ]
+            ])
         );
     }
 
     #[test]
     fn punctuation_after_emphasis_is_plain() {
-        let items = build("**b**, *i*.\n");
+        let document = build("**b**, *i*.\n".to_owned());
         let plain = Style::default();
         assert_eq!(
-            spans(&items[0]),
-            [
+            spans(&document, 0),
+            owned(&[
                 ("b", Style::BOLD),
                 (", ", plain),
                 ("i", Style::ITALIC),
-                (".", plain)
-            ]
+                (".", plain),
+            ])
         );
     }
 
     #[test]
     fn list_markers_and_indent() {
-        let items = build("3. a\n4. b\n   - [x] c\n");
+        let items = build("3. a\n4. b\n   - [x] c\n".to_owned()).items;
         let markers: Vec<_> = items.iter().filter_map(|i| i.marker.as_deref()).collect();
         assert_eq!(markers, ["3.", "4.", "☑"]);
         assert!(items[2].indent > items[1].indent);
@@ -490,13 +688,32 @@ mod tests {
 
     #[test]
     fn long_code_is_split_without_losing_lines() {
-        let source = format!("```\n{}```\n", "x\n".repeat(100));
-        let items = build(&source);
-        assert_eq!(items.len(), 3);
-        let lines: usize = items
-            .iter()
-            .map(|i| spans(i)[0].0.split('\n').count())
+        let document = build(format!("```\n{}```\n", "x\n".repeat(100)));
+        assert_eq!(document.items.len(), 3);
+        let lines: usize = (0..3)
+            .map(|i| spans(&document, i)[0].0.split('\n').count())
             .sum();
         assert_eq!(lines, 100);
+    }
+
+    #[test]
+    fn links_and_heading_names() {
+        let source = "# A *b* [c](d)!\n# A b c\n\n[x](u) <a@b.de> www.e.de note[^1]\n\n[^1]: n\n";
+        let document = build(source.to_owned());
+        let anchors: Vec<_> = document
+            .items
+            .iter()
+            .filter_map(|i| i.anchor.as_deref())
+            .collect();
+        assert_eq!(anchors, ["a-b-c", "a-b-c-1", "fn-1"]);
+        let ItemKind::Text { text, .. } = &document.items[2].kind else {
+            panic!("not text");
+        };
+        let links: Vec<_> = document
+            .spans(text)
+            .into_iter()
+            .filter_map(|s| s.link.map(|l| l.to_string()))
+            .collect();
+        assert_eq!(links, ["u", "mailto:a@b.de", "http://www.e.de", "#fn-1"]);
     }
 }

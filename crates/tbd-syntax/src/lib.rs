@@ -7,7 +7,7 @@ mod line;
 mod parser;
 mod scan;
 
-pub use block::{Alert, Align, Block, BlockKind, Segment};
+pub use block::{Alert, Align, Block, BlockKind, Segment, join};
 pub use parser::parse;
 
 /// Which extensions on top of CommonMark are recognized.

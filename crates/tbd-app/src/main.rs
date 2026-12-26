@@ -4,6 +4,7 @@
 
 mod canvas;
 mod content;
+mod links;
 mod view;
 mod window;
 
@@ -30,7 +31,9 @@ Options:
   -h, --help             show this help
 
 Keys: arrows, Page Up/Down, Space, Home, End scroll; Ctrl +/-/0 zoom;
-F5 reload; Ctrl+D dark theme; Ctrl+Q quit.";
+F5 reload; Alt+Left back; Ctrl+A select all; Esc clear selection;
+Ctrl+D dark theme; Ctrl+Q quit.
+Mouse: drag selects, double click selects a word, click follows links.";
 
 const WELCOME: &str = "# tbd viewer\n\nStart with a file: `tbd-app notes.md`\n";
 
@@ -114,9 +117,8 @@ fn run(started: Instant, args: Args) -> Result<(), Box<dyn Error>> {
         .is_none()
         .then(|| thread::spawn(FontSystem::new));
     let source = load(args.file.as_ref())?;
-    let mut view = View::new(content::build(&source));
+    let mut view = View::new(content::build(source));
     view.dark = args.dark;
-    drop(source);
     match fonts {
         Some(fonts) => window::run(started, args, view, fonts),
         None => {

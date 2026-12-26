@@ -1,6 +1,7 @@
 //! Virtualized layout and painting: only items near the viewport are shaped.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use cosmic_text::{
     Attrs, Buffer, Family, FontSystem, Metrics, Shaping, Stretch, Style as FontStyle, SwashCache,
@@ -9,7 +10,7 @@ use cosmic_text::{
 use tbd_syntax::{Alert, Align};
 
 use crate::canvas::Canvas;
-use crate::content::{Item, ItemKind, Role, Span, Style};
+use crate::content::{Document, Item, ItemKind, Role, Span, Style};
 
 const COLUMN_WIDTH: f32 = 820.0;
 const MARGIN: f32 = 32.0;
@@ -26,6 +27,7 @@ pub struct Theme {
     pub panel: u32,
     pub mark: u32,
     pub line: u32,
+    pub selection: u32,
 }
 
 pub const LIGHT: Theme = Theme {
@@ -36,6 +38,7 @@ pub const LIGHT: Theme = Theme {
     panel: 0x00f3_f4f5,
     mark: 0x00ff_ec8b,
     line: 0x00d8_dbde,
+    selection: 0x00b4_d5fe,
 };
 
 pub const DARK: Theme = Theme {
@@ -46,6 +49,7 @@ pub const DARK: Theme = Theme {
     panel: 0x002b_2d31,
     mark: 0x0066_5a1e,
     line: 0x0044_474c,
+    selection: 0x0026_4f78,
 };
 
 fn color(value: u32) -> cosmic_text::Color {
@@ -72,10 +76,46 @@ fn code_padding(role: Role, scale: f32) -> (f32, f32) {
     }
 }
 
+/// A position in the shown text. Items and parts (table cells) are counted in reading order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Position {
+    pub item: usize,
+    pub part: usize,
+    /// Byte offset in the text of the part.
+    pub offset: usize,
+}
+
 struct Part {
     buffer: Buffer,
-    /// Offset from the left edge of the item.
+    /// Offset from the left and top edge of the item's body.
     x: f32,
+    y: f32,
+    /// Targets of the links; glyph metadata refers to them.
+    links: Vec<Rc<str>>,
+}
+
+impl Part {
+    /// Byte offset of each buffer line within the part's text.
+    fn line_starts(&self) -> Vec<usize> {
+        let mut start = 0;
+        self.buffer
+            .lines
+            .iter()
+            .map(|line| {
+                let this = start;
+                start += line.text().len() + 1;
+                this
+            })
+            .collect()
+    }
+
+    fn length(&self) -> usize {
+        let lines = self.buffer.lines.iter();
+        lines
+            .map(|l| l.text().len() + 1)
+            .sum::<usize>()
+            .saturating_sub(1)
+    }
 }
 
 struct Shaped {
@@ -84,7 +124,9 @@ struct Shaped {
 }
 
 pub struct View {
-    items: Vec<Item>,
+    document: Document,
+    /// Where the selection started and where it ends now.
+    selection: Option<(Position, Position)>,
     /// Exact where `exact` is set, otherwise estimated. Includes the gap above.
     heights: Vec<f32>,
     exact: Vec<bool>,
@@ -100,10 +142,11 @@ pub struct View {
 }
 
 impl View {
-    pub fn new(items: Vec<Item>) -> Self {
-        let count = items.len();
+    pub fn new(document: Document) -> Self {
+        let count = document.items.len();
         View {
-            items,
+            document,
+            selection: None,
             heights: vec![0.0; count],
             exact: vec![false; count],
             cache: HashMap::new(),
@@ -116,11 +159,16 @@ impl View {
         }
     }
 
-    pub fn set_items(&mut self, items: Vec<Item>) {
-        let top = self.top.min(items.len().saturating_sub(1));
+    fn items(&self) -> &[Item] {
+        &self.document.items
+    }
+
+    /// Shows new content, keeping the position (for reloading the same file).
+    pub fn set_document(&mut self, document: Document) {
+        let top = self.top.min(document.items.len().saturating_sub(1));
         let (width, height, scale, dark, offset) =
             (self.width, self.height, self.scale, self.dark, self.offset);
-        *self = View::new(items);
+        *self = View::new(document);
         (self.dark, self.top, self.offset) = (dark, top, offset);
         self.resize(width, height, scale);
     }
@@ -134,7 +182,7 @@ impl View {
         if reflow || unshaped {
             self.cache.clear();
             self.exact.fill(false);
-            for index in 0..self.items.len() {
+            for index in 0..self.items().len() {
                 self.heights[index] = self.estimate(index);
             }
         }
@@ -152,18 +200,17 @@ impl View {
     }
 
     fn estimate(&self, index: usize) -> f32 {
-        let item = &self.items[index];
+        let item = &self.items()[index];
         let gap = item.gap * self.scale;
         match &item.kind {
             ItemKind::Rule => gap + 2.0 * self.scale,
             ItemKind::Row { .. } => gap + BODY_SIZE * 2.2 * self.scale,
-            ItemKind::Text { spans, role } => {
+            ItemKind::Text { text, role } => {
                 let metrics = metrics(*role, self.scale);
                 let per_line = (self.item_width(item) / (metrics.font_size * 0.5)).max(1.0);
-                let lines: f32 = spans
-                    .iter()
-                    .flat_map(|s| s.text.split('\n'))
-                    .map(|line| (line.len() as f32 / per_line).ceil().max(1.0))
+                let lines: f32 = text
+                    .line_lengths()
+                    .map(|length| (length as f32 / per_line).ceil().max(1.0))
                     .sum();
                 gap + lines.max(1.0) * metrics.line_height
             }
@@ -177,10 +224,10 @@ impl View {
         role: Role,
         width: f32,
         align: Option<cosmic_text::Align>,
-    ) -> Buffer {
+    ) -> (Buffer, Vec<Rc<str>>) {
         let theme = self.theme();
         let base = metrics(role, self.scale);
-        let attrs = |style: Style| {
+        let attrs = |style: Style, link: usize| {
             let mono = matches!(role, Role::Code { .. }) || style.has(Style::CODE);
             let mut attrs = Attrs::new()
                 .family(if mono {
@@ -195,7 +242,7 @@ impl View {
                 } else {
                     theme.text
                 }))
-                .metadata(usize::from(style.0));
+                .metadata(usize::from(style.0) | link << 16);
             if style.has(Style::BOLD) {
                 attrs = attrs.weight(Weight::BOLD);
             }
@@ -212,22 +259,31 @@ impl View {
         // Workaround for cosmic-text: text in the default attributes is not recorded as a span,
         // and the fast path for ASCII words then gives "**a**," a bold comma. A default that no
         // real span uses forces every span to be recorded. See docs/known-issues.md.
-        let unused = attrs(Style::default()).stretch(Stretch::UltraCondensed);
-        buffer.set_rich_text(
-            spans.iter().map(|s| (s.text.as_str(), attrs(s.style))),
-            &unused,
-            Shaping::Advanced,
-            align,
-        );
+        let unused = attrs(Style::default(), 0).stretch(Stretch::UltraCondensed);
+        let mut links: Vec<Rc<str>> = Vec::new();
+        let rich: Vec<(&str, Attrs)> = spans
+            .iter()
+            .map(|span| {
+                // Link 0 means none.
+                let link = span.link.as_ref().map_or(0, |target| {
+                    if links.last() != Some(target) {
+                        links.push(target.clone());
+                    }
+                    links.len()
+                });
+                (span.text.as_str(), attrs(span.style, link))
+            })
+            .collect();
+        buffer.set_rich_text(rich, &unused, Shaping::Advanced, align);
         buffer.shape_until_scroll(fonts, false);
-        buffer
+        (buffer, links)
     }
 
     fn shape(&mut self, fonts: &mut FontSystem, index: usize) {
         if self.cache.contains_key(&index) {
             return;
         }
-        let item = &self.items[index];
+        let item = &self.items()[index];
         let width = self.item_width(item);
         let s = self.scale;
         let text_height = |buffer: &Buffer| {
@@ -238,16 +294,24 @@ impl View {
         };
         let (parts, body) = match &item.kind {
             ItemKind::Rule => (Vec::new(), 2.0 * s),
-            ItemKind::Text { spans, role } => {
+            ItemKind::Text { text, role } => {
                 let padding = if matches!(role, Role::Code { .. }) {
                     12.0 * s
                 } else {
                     0.0
                 };
-                let buffer = self.buffer(fonts, spans, *role, width - 2.0 * padding, None);
+                let spans = self.document.spans(text);
+                let (buffer, links) =
+                    self.buffer(fonts, &spans, *role, width - 2.0 * padding, None);
                 let (above, below) = code_padding(*role, s);
                 let height = text_height(&buffer) + above + below;
-                (vec![Part { buffer, x: padding }], height)
+                let part = Part {
+                    buffer,
+                    x: padding,
+                    y: above,
+                    links,
+                };
+                (vec![part], height)
             }
             ItemKind::Row {
                 cells,
@@ -259,7 +323,7 @@ impl View {
                 let mut x = 0.0;
                 let mut parts = Vec::new();
                 let mut height = 0.0f32;
-                for ((cell, align), weight) in cells.iter().zip(aligns).zip(weights) {
+                for ((cell, align), weight) in cells.iter().zip(aligns.iter()).zip(weights.iter()) {
                     let column = width * weight / total.max(1.0);
                     let align = match align {
                         Align::None | Align::Left => None,
@@ -267,11 +331,14 @@ impl View {
                         Align::Right => Some(cosmic_text::Align::Right),
                     };
                     let inner = (column - 16.0 * s).max(10.0);
-                    let buffer = self.buffer(fonts, cell, Role::Body, inner, align);
+                    let spans = self.document.spans(cell);
+                    let (buffer, links) = self.buffer(fonts, &spans, Role::Body, inner, align);
                     height = height.max(text_height(&buffer));
                     parts.push(Part {
                         buffer,
                         x: x + 8.0 * s,
+                        y: 4.0 * s,
+                        links,
                     });
                     x += column;
                 }
@@ -302,10 +369,10 @@ impl View {
     }
 
     fn clamp(&mut self, fonts: &mut FontSystem) {
-        if self.items.is_empty() {
+        if self.items().is_empty() {
             return;
         }
-        while self.top + 1 < self.items.len() {
+        while self.top + 1 < self.items().len() {
             let height = self.height_of(fonts, self.top);
             if self.offset < height {
                 break;
@@ -317,7 +384,7 @@ impl View {
         // Do not leave empty space below the last item.
         let mut below = 2.0 * self.padding() - self.offset;
         let mut index = self.top;
-        while below < self.height && index < self.items.len() {
+        while below < self.height && index < self.items().len() {
             below += self.height_of(fonts, index);
             index += 1;
         }
@@ -344,9 +411,9 @@ impl View {
     }
 
     pub fn end(&mut self, fonts: &mut FontSystem) {
-        self.top = self.items.len().saturating_sub(1);
+        self.top = self.items().len().saturating_sub(1);
         self.offset = f32::from(u16::MAX);
-        if let Some(last) = self.items.len().checked_sub(1) {
+        if let Some(last) = self.items().len().checked_sub(1) {
             self.offset = self.height_of(fonts, last);
         }
         self.clamp(fonts);
@@ -380,12 +447,9 @@ impl View {
         self.cache.clear();
     }
 
-    pub fn draw(&mut self, fonts: &mut FontSystem, swash: &mut SwashCache, canvas: &mut Canvas) {
-        let theme = self.theme();
-        canvas.clear(theme.background);
+    /// The items in the viewport and the y coordinate of each, shaped.
+    fn place(&mut self, fonts: &mut FontSystem) -> Vec<(usize, f32)> {
         self.clamp(fonts);
-        let (left, column) = self.column();
-        let s = self.scale;
         let mut y = self.padding() - self.offset;
         let mut index = self.top;
         // Items above the anchor can reach into the top padding.
@@ -393,28 +457,248 @@ impl View {
             index -= 1;
             y -= self.height_of(fonts, index);
         }
-        let first = index;
-        while index < self.items.len() && y < self.height {
+        let mut placed = Vec::new();
+        while index < self.items().len() && y < self.height {
             self.shape(fonts, index);
-            let item = &self.items[index];
-            let shaped = &self.cache[&index];
-            paint_item(
-                canvas,
-                fonts,
-                swash,
-                theme,
-                item,
-                shaped,
-                (left, y),
-                column,
-                s,
-            );
-            y += shaped.height;
+            placed.push((index, y));
+            y += self.cache[&index].height;
             index += 1;
         }
-        let keep = first.saturating_sub(CACHE_MARGIN)..index + CACHE_MARGIN;
-        self.cache.retain(|i, _| keep.contains(i));
+        placed
+    }
+
+    pub fn draw(&mut self, fonts: &mut FontSystem, swash: &mut SwashCache, canvas: &mut Canvas) {
+        let theme = self.theme();
+        canvas.clear(theme.background);
+        let placed = self.place(fonts);
+        let (left, column) = self.column();
+        let selected = self.ordered_selection();
+        for &(index, y) in &placed {
+            let painter = Painter {
+                theme,
+                item: &self.document.items[index],
+                shaped: &self.cache[&index],
+                origin: (left, y),
+                column,
+                scale: self.scale,
+                selected: selected.map(|range| (index, range)),
+            };
+            painter.paint(canvas, fonts, swash);
+        }
+        if let (Some(&(first, _)), Some(&(last, _))) = (placed.first(), placed.last()) {
+            let keep = first.saturating_sub(CACHE_MARGIN)..=last + CACHE_MARGIN;
+            self.cache.retain(|i, _| keep.contains(i));
+        }
         self.draw_scrollbar(canvas, theme);
+    }
+
+    /// The item at height `y`, or the nearest one, with its y coordinate.
+    fn item_at(&mut self, fonts: &mut FontSystem, y: f32) -> Option<(usize, f32)> {
+        let placed = self.place(fonts);
+        let after = placed.iter().take_while(|&&(_, top)| top <= y).count();
+        placed.get(after.saturating_sub(1)).copied()
+    }
+
+    /// Top left corner of a part on screen.
+    fn part_origin(&self, index: usize, y: f32, part: &Part) -> (f32, f32) {
+        let item = &self.items()[index];
+        let x = self.column().0 + item.indent * self.scale + part.x;
+        (x, y + item.gap * self.scale + part.y)
+    }
+
+    /// The text position closest to a point.
+    pub fn hit(&mut self, fonts: &mut FontSystem, x: f32, y: f32) -> Option<Position> {
+        let (item, top) = self.item_at(fonts, y)?;
+        let parts = &self.cache[&item].parts;
+        let Some(first) = parts.first() else {
+            return Some(Position {
+                item,
+                part: 0,
+                offset: 0,
+            });
+        };
+        let part = parts
+            .iter()
+            .rposition(|p| self.part_origin(item, top, p).0 <= x)
+            .unwrap_or(0);
+        let found = parts.get(part).unwrap_or(first);
+        let (left, above) = self.part_origin(item, top, found);
+        let below = found
+            .buffer
+            .layout_runs()
+            .last()
+            .map_or(0.0, |r| r.line_top + r.line_height);
+        let offset = if y < above {
+            0
+        } else if y >= above + below {
+            found.length()
+        } else {
+            found
+                .buffer
+                .hit(x - left, y - above)
+                .map_or(0, |c| found.line_starts()[c.line] + c.index)
+        };
+        Some(Position { item, part, offset })
+    }
+
+    /// The target of the link under a point.
+    pub fn link_at(&mut self, fonts: &mut FontSystem, x: f32, y: f32) -> Option<Rc<str>> {
+        let (item, top) = self.item_at(fonts, y)?;
+        for part in &self.cache[&item].parts {
+            let (left, above) = self.part_origin(item, top, part);
+            for run in part.buffer.layout_runs() {
+                let line = above + run.line_top;
+                if y < line || y >= line + run.line_height {
+                    continue;
+                }
+                let glyph = run
+                    .glyphs
+                    .iter()
+                    .find(|g| x >= left + g.x && x < left + g.x + g.w);
+                if let Some(glyph) = glyph {
+                    return (glyph.metadata >> 16)
+                        .checked_sub(1)
+                        .and_then(|i| part.links.get(i).cloned());
+                }
+            }
+        }
+        None
+    }
+
+    fn ordered_selection(&self) -> Option<(Position, Position)> {
+        let (a, b) = self.selection?;
+        (a != b).then(|| (a.min(b), a.max(b)))
+    }
+
+    pub fn start_selection(&mut self, at: Position) {
+        self.selection = Some((at, at));
+    }
+
+    pub fn extend_selection(&mut self, to: Position) {
+        let anchor = self.selection.map_or(to, |(anchor, _)| anchor);
+        self.selection = Some((anchor, to));
+    }
+
+    pub fn clear_selection(&mut self) {
+        self.selection = None;
+    }
+
+    /// The texts of the parts of an item, without shaping it.
+    fn texts(&self, index: usize) -> Vec<String> {
+        let join = |spans: Vec<Span>| spans.into_iter().map(|s| s.text).collect::<String>();
+        match &self.items()[index].kind {
+            ItemKind::Text { text, .. } => vec![join(self.document.spans(text))],
+            ItemKind::Row { cells, .. } => {
+                cells.iter().map(|c| join(self.document.spans(c))).collect()
+            }
+            ItemKind::Rule => Vec::new(),
+        }
+    }
+
+    pub fn select_all(&mut self) {
+        let Some(last) = self.items().len().checked_sub(1) else {
+            return;
+        };
+        let texts = self.texts(last);
+        let start = Position {
+            item: 0,
+            part: 0,
+            offset: 0,
+        };
+        let end = Position {
+            item: last,
+            part: texts.len().saturating_sub(1),
+            offset: texts.last().map_or(0, String::len),
+        };
+        self.selection = Some((start, end));
+    }
+
+    /// Selects the word around `at` (a double click).
+    pub fn select_word(&mut self, at: Position) {
+        let Some(text) = self.texts(at.item).into_iter().nth(at.part) else {
+            return;
+        };
+        let offset = at.offset.min(text.len());
+        let Some(before) = text.get(..offset) else {
+            return;
+        };
+        let word = |c: char| c.is_alphanumeric() || c == '_';
+        let start = before.trim_end_matches(word).len();
+        let end = text.len() - text[offset..].trim_start_matches(word).len();
+        self.selection = Some((
+            Position {
+                offset: start,
+                ..at
+            },
+            Position { offset: end, ..at },
+        ));
+    }
+
+    /// The selected text as it is shown, without Markdown markers.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "waits for a clipboard dependency")
+    )]
+    pub fn selected_text(&self) -> Option<String> {
+        let (start, end) = self.ordered_selection()?;
+        let mut out = String::new();
+        for index in start.item..=end.item {
+            let item = &self.items()[index];
+            if index > start.item {
+                out.push('\n');
+                if item.gap >= 14.0 {
+                    out.push('\n');
+                }
+                if let Some(marker) = &item.marker {
+                    out.push_str(marker);
+                    out.push(' ');
+                }
+            }
+            for (part, text) in self.texts(index).iter().enumerate() {
+                let here = |offset| Position {
+                    item: index,
+                    part,
+                    offset,
+                };
+                if here(text.len()) < start || here(0) > end {
+                    continue;
+                }
+                if part > 0 && here(0) > start {
+                    out.push('\t');
+                }
+                let from = if here(0) < start { start.offset } else { 0 };
+                let to = if here(text.len()) > end {
+                    end.offset
+                } else {
+                    text.len()
+                };
+                out.push_str(text.get(from..to).unwrap_or(""));
+            }
+        }
+        Some(out)
+    }
+
+    /// Scrolls to the item named `anchor`; false if there is none.
+    pub fn go_to(&mut self, fonts: &mut FontSystem, anchor: &str) -> bool {
+        let found = self
+            .items()
+            .iter()
+            .position(|i| i.anchor.as_deref() == Some(anchor));
+        if let Some(index) = found {
+            (self.top, self.offset) = (index, 0.0);
+            self.clamp(fonts);
+        }
+        found.is_some()
+    }
+
+    /// Position in the document, to come back to after following a link.
+    pub fn place_marker(&self) -> (usize, f32) {
+        (self.top, self.offset)
+    }
+
+    pub fn restore(&mut self, fonts: &mut FontSystem, (top, offset): (usize, f32)) {
+        (self.top, self.offset) = (top.min(self.items().len().saturating_sub(1)), offset);
+        self.clamp(fonts);
     }
 
     fn draw_scrollbar(&self, canvas: &mut Canvas, theme: &Theme) {
@@ -436,97 +720,129 @@ impl View {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn paint_item(
-    canvas: &mut Canvas,
-    fonts: &mut FontSystem,
-    swash: &mut SwashCache,
-    theme: &Theme,
-    item: &Item,
-    shaped: &Shaped,
-    (left, y): (f32, f32),
+struct Painter<'a> {
+    theme: &'a Theme,
+    item: &'a Item,
+    shaped: &'a Shaped,
+    /// Left edge of the text column and top of the item.
+    origin: (f32, f32),
     column: f32,
-    s: f32,
-) {
-    let x = left + item.indent * s;
-    let width = (column - item.indent * s).max(50.0);
-    let top = y + item.gap * s;
-    let body = shaped.height - item.gap * s;
+    scale: f32,
+    /// The item's number and the selected range, if there is a selection.
+    selected: Option<(usize, (Position, Position))>,
+}
 
-    for bar in &item.bars {
-        let color = match bar.alert {
-            None => theme.line,
-            Some(Alert::Note) => 0x0031_6dca,
-            Some(Alert::Tip) => 0x0034_7d39,
-            Some(Alert::Important) => 0x0082_56d0,
-            Some(Alert::Warning) => 0x00ae_7c14,
-            Some(Alert::Caution) => 0x00c9_3c37,
+impl Painter<'_> {
+    fn paint(&self, canvas: &mut Canvas, fonts: &mut FontSystem, swash: &mut SwashCache) {
+        let (theme, item, shaped, s) = (self.theme, self.item, self.shaped, self.scale);
+        let ((left, y), column) = (self.origin, self.column);
+        let x = left + item.indent * s;
+        let width = (column - item.indent * s).max(50.0);
+        let top = y + item.gap * s;
+        let body = shaped.height - item.gap * s;
+
+        for bar in &item.bars {
+            let color = match bar.alert {
+                None => theme.line,
+                Some(Alert::Note) => 0x0031_6dca,
+                Some(Alert::Tip) => 0x0034_7d39,
+                Some(Alert::Important) => 0x0082_56d0,
+                Some(Alert::Warning) => 0x00ae_7c14,
+                Some(Alert::Caution) => 0x00c9_3c37,
+            };
+            // A bar that starts here does not reach into the space above.
+            let from = if bar.first { top } else { y };
+            canvas.rect(
+                left + bar.x * s,
+                from,
+                4.0 * s,
+                y + shaped.height - from,
+                color,
+            );
+        }
+
+        match &item.kind {
+            ItemKind::Rule => canvas.rect(x, top, width, 2.0 * s, theme.line),
+            ItemKind::Text { role, .. } => {
+                if matches!(role, Role::Code { .. }) {
+                    // Chunks of one code block have no gap, so their panels join.
+                    canvas.rect(x, top, width, body, theme.panel);
+                }
+                if *role == Role::Heading(1) || *role == Role::Heading(2) {
+                    canvas.rect(x, top + body + 2.0 * s, width, 1.0, theme.line);
+                }
+            }
+            ItemKind::Row { header, .. } => {
+                if *header {
+                    canvas.rect(x, top, width, body, theme.panel);
+                    canvas.rect(x, top, width, 1.0, theme.line);
+                }
+                canvas.rect(x, top + body - 1.0, width, 1.0, theme.line);
+            }
+        }
+
+        let inset = match &item.kind {
+            ItemKind::Text { role, .. } => code_padding(*role, s).0,
+            ItemKind::Row { .. } => 4.0 * s,
+            ItemKind::Rule => 0.0,
         };
-        // A bar that starts here does not reach into the space above.
-        let from = if bar.first { top } else { y };
-        canvas.rect(
-            left + bar.x * s,
-            from,
-            4.0 * s,
-            y + shaped.height - from,
-            color,
-        );
-    }
-
-    match &item.kind {
-        ItemKind::Rule => canvas.rect(x, top, width, 2.0 * s, theme.line),
-        ItemKind::Text { role, .. } => {
-            if matches!(role, Role::Code { .. }) {
-                // Chunks of one code block have no gap, so their panels join.
-                canvas.rect(x, top, width, body, theme.panel);
+        for (number, part) in shaped.parts.iter().enumerate() {
+            let origin = (x + part.x, top + part.y);
+            paint_buffer(canvas, fonts, swash, theme, &part.buffer, origin, s, true);
+            if let Some((index, (start, end))) = self.selected {
+                let here = |offset| Position {
+                    item: index,
+                    part: number,
+                    offset,
+                };
+                if here(part.length()) >= start && here(0) <= end {
+                    let from = if here(0) < start { start.offset } else { 0 };
+                    let to = if here(part.length()) > end {
+                        end.offset
+                    } else {
+                        part.length()
+                    };
+                    paint_selection(canvas, theme, part, origin, from..to);
+                }
             }
-            if *role == Role::Heading(1) || *role == Role::Heading(2) {
-                canvas.rect(x, top + body + 2.0 * s, width, 1.0, theme.line);
-            }
+            paint_buffer(canvas, fonts, swash, theme, &part.buffer, origin, s, false);
         }
-        ItemKind::Row { header, .. } => {
-            if *header {
-                canvas.rect(x, top, width, body, theme.panel);
-                canvas.rect(x, top, width, 1.0, theme.line);
-            }
-            canvas.rect(x, top + body - 1.0, width, 1.0, theme.line);
+
+        if let Some(marker) = &item.marker {
+            let mut buffer = Buffer::new_empty(metrics(Role::Body, s));
+            let attrs = Attrs::new()
+                .family(Family::SansSerif)
+                .color(color(theme.muted));
+            buffer.set_text(marker, &attrs, Shaping::Advanced, None);
+            buffer.shape_until_scroll(fonts, false);
+            let marker_width = buffer.layout_runs().next().map_or(0.0, |r| r.line_w);
+            let origin = (x - marker_width - 8.0 * s, top + inset);
+            paint_buffer(canvas, fonts, swash, theme, &buffer, origin, s, false);
         }
-    }
-
-    let inset = if matches!(item.kind, ItemKind::Row { .. }) {
-        4.0 * s
-    } else {
-        0.0
-    };
-    let inset = match &item.kind {
-        ItemKind::Text { role, .. } => code_padding(*role, s).0,
-        _ => inset,
-    };
-    for part in &shaped.parts {
-        paint_buffer(
-            canvas,
-            fonts,
-            swash,
-            theme,
-            &part.buffer,
-            (x + part.x, top + inset),
-            s,
-        );
-    }
-
-    if let Some(marker) = &item.marker {
-        let mut buffer = Buffer::new_empty(metrics(Role::Body, s));
-        let attrs = Attrs::new()
-            .family(Family::SansSerif)
-            .color(color(theme.muted));
-        buffer.set_text(marker, &attrs, Shaping::Advanced, None);
-        buffer.shape_until_scroll(fonts, false);
-        let marker_width = buffer.layout_runs().next().map_or(0.0, |r| r.line_w);
-        let origin = (x - marker_width - 8.0 * s, top + inset);
-        paint_buffer(canvas, fonts, swash, theme, &buffer, origin, s);
     }
 }
 
+fn paint_selection(
+    canvas: &mut Canvas,
+    theme: &Theme,
+    part: &Part,
+    (x, y): (f32, f32),
+    selected: std::ops::Range<usize>,
+) {
+    let starts = part.line_starts();
+    for run in part.buffer.layout_runs() {
+        for glyph in run.glyphs {
+            if selected.contains(&(starts[run.line_i] + glyph.start)) {
+                let top = y + run.line_top;
+                let (left, width) = (x + glyph.x, glyph.w.ceil());
+                canvas.rect(left, top, width, run.line_height, theme.selection);
+            }
+        }
+    }
+}
+
+/// Draws the highlight and code backgrounds (`backgrounds`) or the glyphs of a buffer.
+#[allow(clippy::too_many_arguments)]
 fn paint_buffer(
     canvas: &mut Canvas,
     fonts: &mut FontSystem,
@@ -535,6 +851,7 @@ fn paint_buffer(
     buffer: &Buffer,
     (x, y): (f32, f32),
     s: f32,
+    backgrounds: bool,
 ) {
     for run in buffer.layout_runs() {
         let line_top = y + run.line_top;
@@ -544,6 +861,9 @@ fn paint_buffer(
         let baseline = y + run.line_y;
         for glyph in run.glyphs {
             let style = Style(glyph.metadata as u16);
+            if !backgrounds {
+                break;
+            }
             if style.has(Style::MARK) || style.has(Style::CODE) {
                 let fill = if style.has(Style::MARK) {
                     theme.mark
@@ -556,6 +876,9 @@ fn paint_buffer(
             }
         }
         for glyph in run.glyphs {
+            if backgrounds {
+                break;
+            }
             let style = Style(glyph.metadata as u16);
             let physical = glyph.physical((x, baseline), 1.0);
             let text_color = glyph.color_opt.map_or(theme.text, |c| {
@@ -619,7 +942,7 @@ mod tests {
     fn draws_and_scrolls_within_the_document() {
         let mut fonts = FontSystem::new();
         let source = "# Title\n\ntext\n\n".repeat(2000);
-        let mut view = View::new(build(&source));
+        let mut view = View::new(build(source));
         let first = render(&mut view, &mut fonts);
         assert!(first.iter().any(|&p| p != LIGHT.background));
         // Only the neighbourhood of the viewport is shaped.
@@ -641,7 +964,7 @@ mod tests {
     #[test]
     fn punctuation_after_bold_is_not_bold() {
         let mut fonts = FontSystem::new();
-        let mut view = View::new(build("**a**, b"));
+        let mut view = View::new(build("**a**, b".to_owned()));
         render(&mut view, &mut fonts);
         let weights: Vec<Weight> = view.cache[&0].parts[0]
             .buffer
@@ -652,9 +975,46 @@ mod tests {
     }
 
     #[test]
+    fn selection_copies_shown_text() {
+        let mut fonts = FontSystem::new();
+        let source = "# Head\n\n- **one** two\n\n| a | b |\n|---|---|\n| c | d |\n";
+        let mut view = View::new(build(source.to_owned()));
+        render(&mut view, &mut fonts);
+        assert_eq!(view.selected_text(), None);
+        view.select_all();
+        assert_eq!(
+            view.selected_text().as_deref(),
+            Some("Head\n\n• one two\n\na\tb\nc\td")
+        );
+        view.select_word(Position {
+            item: 1,
+            part: 0,
+            offset: 5,
+        });
+        assert_eq!(view.selected_text().as_deref(), Some("two"));
+        let highlighted = render(&mut view, &mut fonts);
+        assert!(highlighted.contains(&LIGHT.selection));
+    }
+
+    #[test]
+    fn a_click_finds_text_and_links() {
+        let mut fonts = FontSystem::new();
+        let mut view = View::new(build("[link](https://e.de) rest\n".to_owned()));
+        render(&mut view, &mut fonts);
+        let (left, _) = view.column();
+        let line = MARGIN + 10.0;
+        let link = view.link_at(&mut fonts, left + 5.0, line);
+        assert_eq!(link.as_deref(), Some("https://e.de"));
+        assert_eq!(view.link_at(&mut fonts, left + 300.0, line), None);
+        let start = view.hit(&mut fonts, 0.0, line).map(|p| p.offset);
+        let end = view.hit(&mut fonts, 599.0, 399.0).map(|p| p.offset);
+        assert_eq!((start, end), (Some(0), Some("link rest".len())));
+    }
+
+    #[test]
     fn empty_document() {
         let mut fonts = FontSystem::new();
-        let mut view = View::new(build(""));
+        let mut view = View::new(build(String::new()));
         view.end(&mut fonts);
         view.jump(&mut fonts, 0.5);
         assert!(
