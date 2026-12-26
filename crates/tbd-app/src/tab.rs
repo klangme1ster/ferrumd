@@ -1,0 +1,111 @@
+//! One open file: its text, its two presentations and what is known about the disk.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use tbd_editor::Editor;
+
+use crate::content;
+use crate::file::Loaded;
+use crate::source_view::SourceView;
+use crate::view::View;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Mode {
+    View,
+    Source,
+    /// Source on the left, the formatted view of it on the right.
+    Split,
+}
+
+/// What is known about the file on disk.
+pub struct Disk {
+    pub bom: bool,
+    pub read_only: bool,
+    pub stamp: Option<u64>,
+}
+
+pub struct Tab {
+    /// Tells tabs apart even when their positions change.
+    pub id: u64,
+    pub file: Option<PathBuf>,
+    pub editor: Editor,
+    pub source: SourceView,
+    /// The formatted view, built from the editor's text at `view_revision`.
+    pub view: View,
+    pub view_revision: u64,
+    /// View position when it was last entered from the source.
+    pub view_mark: Option<(usize, f32)>,
+    pub disk: Disk,
+}
+
+/// The path in a form in which two names of one file are equal.
+pub fn identity(path: &Path) -> PathBuf {
+    fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+}
+
+impl Tab {
+    pub fn new(id: u64, file: Option<PathBuf>, loaded: Loaded) -> Tab {
+        let mut tab = Tab {
+            id,
+            file,
+            editor: Editor::new(String::new()),
+            source: SourceView::default(),
+            view: View::new(content::build(String::new())),
+            view_revision: 0,
+            view_mark: None,
+            disk: Disk {
+                bom: false,
+                read_only: false,
+                stamp: None,
+            },
+        };
+        tab.take(loaded);
+        tab
+    }
+
+    /// Replaces the text with `loaded`, discarding the undo history.
+    pub fn take(&mut self, loaded: Loaded) {
+        self.disk = Disk {
+            bom: loaded.bom,
+            read_only: loaded.read_only,
+            stamp: loaded.stamp,
+        };
+        self.view.set_document(content::build(loaded.text.clone()));
+        self.editor = Editor::new(loaded.text);
+        self.view_revision = 0;
+        self.view_mark = None;
+        self.source.reset();
+    }
+
+    /// Whether the view shows an older text than the editor has.
+    pub fn view_is_stale(&self) -> bool {
+        self.view_revision != self.editor.revision()
+    }
+
+    pub fn refresh_view(&mut self) {
+        if self.view_is_stale() {
+            let text = self.editor.text().to_owned();
+            self.view.set_document(content::build(text));
+            self.view_revision = self.editor.revision();
+        }
+    }
+
+    pub fn name(&self) -> String {
+        self.file
+            .as_ref()
+            .and_then(|path| path.file_name())
+            .map_or_else(|| "tbd".to_owned(), |n| n.to_string_lossy().into_owned())
+    }
+
+    /// The start screen, which gives way to the first file that is opened.
+    pub fn is_placeholder(&self) -> bool {
+        self.file.is_none() && !self.editor.is_modified()
+    }
+
+    /// Frees the layout while another tab is shown.
+    pub fn release(&mut self) {
+        self.view.release();
+        self.source.restyle();
+    }
+}

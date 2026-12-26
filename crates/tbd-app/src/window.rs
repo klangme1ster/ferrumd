@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use cosmic_text::{Attrs, Buffer, Family, FontSystem, Shaping, SwashCache};
+use cosmic_text::{FontSystem, SwashCache};
 use tbd_editor::Editor;
 use winit::application::ApplicationHandler;
 use winit::dpi::{PhysicalPosition, PhysicalSize};
@@ -16,48 +16,55 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{CursorIcon, Theme as SystemTheme, Window, WindowId};
 
-use crate::canvas::Canvas;
-use crate::content::{self, Role};
+use crate::canvas::{Canvas, Rect};
+use crate::chrome::{self, Action, Hits, Labels, Pen};
 use crate::file::{self, Loaded, SaveError};
 use crate::links::{self, Target};
-use crate::source_view::SourceView;
-use crate::view::{View, color, metrics, paint_buffer};
+use crate::sidebar::Sidebar;
+use crate::tab::{Mode, Tab, identity};
 use crate::{Args, load};
 
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 /// Pointer movement that turns a click into a drag.
 const DRAG_DISTANCE: f64 = 4.0;
-const STATUS_HEIGHT: f32 = 26.0;
+/// Texts up to this size are formatted again with every change in split mode.
+const LIVE_PREVIEW_LIMIT: usize = 200_000;
+/// Longer texts are formatted again after this pause.
+const PREVIEW_PAUSE: Duration = Duration::from_millis(250);
 
 /// What holding the left button does.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Drag {
     None,
-    Scrollbar,
-    /// Pressed at this point; still a click if it does not move.
+    Scrollbar(Pane),
+    /// Pressed on the formatted text; still a click if it does not move.
     Pressed(f64, f64),
-    Selecting,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum Mode {
-    View,
-    Source,
+    Selecting(Pane),
 }
 
 /// An action that loses or overwrites something and needs to be asked for twice.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Confirm {
     Quit,
+    Close,
     Reload,
     Overwrite,
 }
 
-/// What is known about the file on disk.
-struct Disk {
-    bom: bool,
-    read_only: bool,
-    stamp: Option<u64>,
+/// Where the parts of the window are.
+struct Layout {
+    sidebar: Option<Rect>,
+    bar: Rect,
+    source: Option<Rect>,
+    divider: Option<Rect>,
+    view: Option<Rect>,
+    status: Rect,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Pane {
+    Source,
+    View,
 }
 
 struct Screen {
@@ -65,18 +72,20 @@ struct Screen {
     surface: softbuffer::Surface<Rc<Window>, Rc<Window>>,
 }
 
-struct App {
+pub struct App {
     started: Instant,
     args: Args,
+    /// Never empty.
+    tabs: Vec<Tab>,
+    active: usize,
+    next_id: u64,
     mode: Mode,
-    editor: Editor,
-    source: SourceView,
-    /// The formatted view, built from the editor's text at `view_revision`.
-    view: View,
-    view_revision: u64,
-    /// View position when it was last entered from the source.
-    view_mark: Option<(usize, f32)>,
-    disk: Disk,
+    /// The pane that was clicked last; matters in split mode.
+    focus: Pane,
+    sidebar: Sidebar,
+    dark: bool,
+    hits: Hits,
+    labels: Labels,
     message: Option<String>,
     confirm: Option<Confirm>,
     fonts: FontSystem,
@@ -84,6 +93,9 @@ struct App {
     screen: Option<Screen>,
     modifiers: ModifiersState,
     zoom: f32,
+    /// Size and scale factor of the window, or of the image without a window.
+    size: (u32, u32),
+    scale_factor: f32,
     pointer: (f64, f64),
     drag: Drag,
     last_click: Option<(Instant, f64, f64)>,
@@ -93,6 +105,10 @@ struct App {
     clipboard: Option<arboard::Clipboard>,
     /// Files and positions to return to with Alt+Left.
     history: Vec<(Option<PathBuf>, (usize, f32))>,
+    /// When a long text is formatted again in split mode.
+    preview_due: Option<Instant>,
+    /// Where the input method shows its candidates.
+    ime_area: Option<(f32, f32, f32)>,
     error: Option<Box<dyn Error>>,
 }
 
@@ -111,25 +127,37 @@ pub fn run(
 }
 
 impl App {
-    fn new(started: Instant, args: Args, loaded: Loaded, fonts: FontSystem) -> App {
-        let is_new = args.file.is_some() && loaded.stamp.is_none();
-        let edit = args.edit || is_new;
-        let mut view = View::new(content::build(loaded.text.clone()));
-        view.dark = args.dark;
+    /// `loaded` is the content of the first file, or the start screen.
+    pub fn new(started: Instant, args: Args, loaded: Loaded, fonts: FontSystem) -> App {
+        let first = args.files.first().cloned();
+        let is_new = first.is_some() && loaded.stamp.is_none();
+        let mode = if args.split {
+            Mode::Split
+        } else if args.edit || is_new {
+            Mode::Source
+        } else {
+            Mode::View
+        };
+        let mut sidebar = Sidebar::default();
+        sidebar.visible = args.sidebar || args.folder.is_some();
+        let folder = args.folder.clone().or_else(|| {
+            let parent = first.as_deref().and_then(|file| file.parent());
+            parent.filter(|p| !p.as_os_str().is_empty()).map(Into::into)
+        });
+        sidebar.set_root(identity(&folder.unwrap_or_else(|| PathBuf::from("."))));
+        let others: Vec<PathBuf> = args.files.iter().skip(1).cloned().collect();
         let mut app = App {
             started,
-            mode: if edit { Mode::Source } else { Mode::View },
-            editor: Editor::new(loaded.text),
-            source: SourceView::default(),
-            view,
-            view_revision: 0,
-            view_mark: None,
-            disk: Disk {
-                bom: loaded.bom,
-                read_only: loaded.read_only,
-                stamp: loaded.stamp,
-            },
-            message: is_new.then(|| "New file".to_owned()),
+            tabs: vec![Tab::new(0, first, loaded)],
+            active: 0,
+            next_id: 1,
+            mode,
+            focus: Pane::Source,
+            sidebar,
+            dark: args.dark,
+            hits: Hits::default(),
+            labels: Labels::default(),
+            message: None,
             confirm: None,
             args,
             fonts,
@@ -137,6 +165,8 @@ impl App {
             screen: None,
             modifiers: ModifiersState::empty(),
             zoom: 1.0,
+            size: (1000, 800),
+            scale_factor: 1.0,
             pointer: (0.0, 0.0),
             drag: Drag::None,
             last_click: None,
@@ -144,59 +174,210 @@ impl App {
             title: String::new(),
             clipboard: None,
             history: Vec::new(),
+            preview_due: None,
+            ime_area: None,
             error: None,
         };
-        if app.disk.read_only {
-            app.message = Some("Not valid UTF-8: read-only".to_owned());
+        app.size = app.args.size;
+        for file in others {
+            app.add_argument(file);
         }
+        app.activate(0);
+        app.message = if is_new {
+            Some("New file".to_owned())
+        } else if app.tab().disk.read_only {
+            Some("Not valid UTF-8: read-only".to_owned())
+        } else {
+            app.message.take()
+        };
         app
     }
 
-    fn current_title(&self) -> String {
-        let marker = if self.editor.is_modified() {
-            "• "
-        } else {
-            ""
-        };
-        self.args
-            .file
-            .as_ref()
-            .and_then(|p| p.file_name())
-            .map(|n| format!("{marker}{} – tbd", n.to_string_lossy()))
-            .unwrap_or_else(|| format!("{marker}tbd"))
-    }
-
-    fn scale(&self) -> f32 {
-        self.screen
-            .as_ref()
-            .map_or(1.0, |s| s.window.scale_factor() as f32)
-            * self.zoom
-    }
-
-    fn status_height(&self) -> f32 {
-        if self.mode == Mode::Source || self.message.is_some() {
-            (STATUS_HEIGHT * self.scale()).round()
-        } else {
-            0.0
+    /// Another file named on the command line; like the first one it may be a new file.
+    fn add_argument(&mut self, file: PathBuf) {
+        let wanted = Some(identity(&file));
+        if self
+            .tabs
+            .iter()
+            .any(|t| t.file.as_deref().map(identity) == wanted)
+        {
+            return;
+        }
+        match load(Some(&file)) {
+            Ok(loaded) => {
+                self.tabs.push(Tab::new(self.next_id, Some(file), loaded));
+                self.next_id += 1;
+            }
+            Err(message) => self.say(message),
         }
     }
 
-    /// Width and height of the area above the status line.
-    fn area(&self) -> (f32, f32) {
-        let size = self
-            .screen
-            .as_ref()
-            .map_or(PhysicalSize::new(1, 1), |s| s.window.inner_size());
-        let height = (size.height as f32 - self.status_height()).max(1.0);
-        (size.width as f32, height)
+    fn tab(&self) -> &Tab {
+        &self.tabs[self.active]
     }
 
-    /// Brings the layout up to date with the window and the text.
+    fn tab_mut(&mut self) -> &mut Tab {
+        &mut self.tabs[self.active]
+    }
+
+    fn current_title(&self) -> String {
+        let tab = self.tab();
+        let marker = if tab.editor.is_modified() { "• " } else { "" };
+        match &tab.file {
+            Some(_) => format!("{marker}{} – tbd", tab.name()),
+            None => format!("{marker}tbd"),
+        }
+    }
+
+    fn scale(&self) -> f32 {
+        self.scale_factor * self.zoom
+    }
+
+    fn window_size(&self) -> (f32, f32) {
+        let (width, height) = self.size;
+        (width as f32, height as f32)
+    }
+
+    fn layout(&self) -> Layout {
+        let ((width, height), s) = (self.window_size(), self.scale());
+        let status_height = if self.mode != Mode::View || self.message.is_some() {
+            (chrome::STATUS_HEIGHT * s).round()
+        } else {
+            0.0
+        };
+        let side = if self.sidebar.visible {
+            (chrome::SIDEBAR_WIDTH * s).min(width * 0.4).round()
+        } else {
+            0.0
+        };
+        let bar_height = (chrome::BAR_HEIGHT * s).round();
+        let text = Rect {
+            x: side,
+            y: bar_height,
+            width: (width - side).max(0.0),
+            height: (height - bar_height - status_height).max(0.0),
+        };
+        let (source, divider, view) = match self.mode {
+            Mode::View => (None, None, Some(text)),
+            Mode::Source => (Some(text), None, None),
+            Mode::Split => {
+                let line = s.round().max(1.0);
+                let left = ((text.width - line) / 2.0).floor().max(0.0);
+                let source = Rect {
+                    width: left,
+                    ..text
+                };
+                let divider = Rect {
+                    x: text.x + left,
+                    width: line,
+                    ..text
+                };
+                let view = Rect {
+                    x: divider.x + line,
+                    width: (text.width - left - line).max(0.0),
+                    ..text
+                };
+                (Some(source), Some(divider), Some(view))
+            }
+        };
+        Layout {
+            sidebar: (side > 0.0).then_some(Rect {
+                x: 0.0,
+                y: 0.0,
+                width: side,
+                height: height - status_height,
+            }),
+            bar: Rect {
+                x: side,
+                y: 0.0,
+                width: text.width,
+                height: bar_height,
+            },
+            source,
+            divider,
+            view,
+            status: Rect {
+                x: 0.0,
+                y: height - status_height,
+                width,
+                height: status_height,
+            },
+        }
+    }
+
+    /// Brings the layout of the shown panes up to date with the window and the text.
     fn sync(&mut self) {
-        let ((width, height), scale) = (self.area(), self.scale());
-        match self.mode {
-            Mode::View => self.view.resize(width, height, scale),
-            Mode::Source => self.source.sync(&mut self.editor, width, height, scale),
+        let (layout, scale) = (self.layout(), self.scale());
+        let tab = &mut self.tabs[self.active];
+        if let Some(area) = layout.view {
+            tab.view.resize(area.width, area.height, scale);
+        }
+        if let Some(area) = layout.source {
+            tab.source
+                .sync(&mut tab.editor, area.width, area.height, scale);
+        }
+    }
+
+    /// Formats the text again where the formatted text or its headings are on screen.
+    /// Long texts wait for a pause in typing.
+    fn refresh_preview(&mut self) {
+        let shown = self.mode == Mode::Split || (self.sidebar.visible && self.sidebar.outline);
+        let tab = &mut self.tabs[self.active];
+        if !shown || !tab.view_is_stale() {
+            self.preview_due = None;
+            return;
+        }
+        if tab.editor.text().len() > LIVE_PREVIEW_LIMIT {
+            match self.preview_due {
+                Some(due) if Instant::now() >= due => {}
+                Some(_) => return,
+                None => {
+                    self.preview_due = Some(Instant::now() + PREVIEW_PAUSE);
+                    return;
+                }
+            }
+        }
+        tab.refresh_view();
+        self.preview_due = None;
+        if self.mode == Mode::Split {
+            self.follow_cursor();
+        }
+    }
+
+    /// Split mode: shows the text around the cursor in the preview at the height it has in
+    /// the source.
+    fn follow_cursor(&mut self) {
+        self.sync();
+        let theme = self.tab().view.theme();
+        let tab = &mut self.tabs[self.active];
+        let caret = tab.source.caret(&mut self.fonts, &tab.editor, theme);
+        let Some((_, y, _)) = caret else {
+            return self.follow_scroll(Pane::Source);
+        };
+        let lead = tab.source.lead_of(y);
+        let at = tab.editor.cursor();
+        tab.view.follow_source(&mut self.fonts, at, lead);
+    }
+
+    /// Split mode: moves the other pane to where `scrolled` is.
+    fn follow_scroll(&mut self, scrolled: Pane) {
+        if self.mode != Mode::Split {
+            return;
+        }
+        let tab = &mut self.tabs[self.active];
+        match scrolled {
+            Pane::Source if tab.source.at_bottom() => tab.view.end(&mut self.fonts),
+            Pane::Source => {
+                let line = tab.source.top_line().min(tab.editor.line_count() - 1);
+                let at = tab.editor.line_range(line).start;
+                let lead = tab.source.top_lead();
+                tab.view.follow_source(&mut self.fonts, at, lead);
+            }
+            Pane::View => {
+                // A preview that lags behind the text must not point beyond its end.
+                let at = tab.view.top_source().min(tab.editor.text().len());
+                tab.source.show_line(tab.editor.line_of(at));
+            }
         }
     }
 
@@ -206,10 +387,10 @@ impl App {
             .with_title(self.title.clone())
             .with_inner_size(PhysicalSize::new(self.args.size.0, self.args.size.1));
         let window = Rc::new(events.create_window(attributes)?);
-        if window.theme() == Some(SystemTheme::Dark) && !self.view.dark {
-            self.view.toggle_theme();
+        if window.theme() == Some(SystemTheme::Dark) && !self.dark {
+            self.toggle_theme();
         }
-        window.set_ime_allowed(self.mode == Mode::Source);
+        window.set_ime_allowed(self.mode != Mode::View);
         let context = softbuffer::Context::new(window.clone())?;
         let surface = softbuffer::Surface::new(&context, window.clone())?;
         window.request_redraw();
@@ -220,94 +401,128 @@ impl App {
         if let Some(message) = &self.message {
             return message.clone();
         }
-        let cursor = self.editor.cursor();
-        let line = self.editor.line_of(cursor);
-        let start = self.editor.line_range(line).start;
-        let column = self.editor.text()[start..cursor.max(start)].chars().count();
-        let modified = if self.editor.is_modified() {
+        let editor = &self.tab().editor;
+        let cursor = editor.cursor();
+        let line = editor.line_of(cursor);
+        let start = editor.line_range(line).start;
+        let column = editor.text()[start..cursor.max(start)].chars().count();
+        let modified = if editor.is_modified() {
             "  •  modified"
         } else {
             ""
         };
+        let mode = if self.mode == Mode::Split {
+            "Split"
+        } else {
+            "Source"
+        };
         format!(
-            "Source  •  line {}, column {}{modified}  •  Ctrl+E view",
+            "{mode}  •  line {}, column {}{modified}  •  Ctrl+E view",
             line + 1,
             column + 1
         )
     }
 
-    fn redraw(&mut self) -> Result<(), Box<dyn Error>> {
+    /// Draws the whole window.
+    pub fn render(&mut self, canvas: &mut Canvas) {
+        self.refresh_preview();
         self.sync();
-        let (status, scale) = (self.status_height(), self.scale());
-        let text = self.status_text();
-        let theme = self.view.theme();
-        let Some(screen) = &mut self.screen else {
+        let (layout, scale) = (self.layout(), self.scale());
+        let status = self.status_text();
+        let theme = self.tab().view.theme();
+        if self.sidebar.visible && self.sidebar.outline {
+            let tab = &self.tabs[self.active];
+            let key = Some((tab.id, tab.view_revision));
+            if self.sidebar.headings_of != key {
+                self.sidebar.headings = tab.view.headings();
+                self.sidebar.headings_of = key;
+            }
+        }
+        self.hits.clear();
+        self.ime_area = None;
+        let tab = &mut self.tabs[self.active];
+        if let Some(area) = layout.view {
+            let mut pane = canvas.pane(area);
+            tab.view.draw(&mut self.fonts, &mut self.swash, &mut pane);
+        }
+        if let Some(area) = layout.source {
+            let mut pane = canvas.pane(area);
+            pane.clear(theme.background);
+            let (fonts, swash) = (&mut self.fonts, &mut self.swash);
+            tab.source.draw(fonts, swash, &mut pane, theme, &tab.editor);
+            self.ime_area = tab
+                .source
+                .caret(fonts, &tab.editor, theme)
+                .map(|(x, y, height)| (area.x + x, area.y + y, height));
+        }
+        if let Some(area) = layout.divider {
+            canvas.rect(area.x, area.y, area.width, area.height, theme.line);
+        }
+        let mut pen = Pen {
+            fonts: &mut self.fonts,
+            swash: &mut self.swash,
+            labels: &mut self.labels,
+            theme,
+            scale,
+        };
+        chrome::tab_bar(
+            canvas,
+            &mut pen,
+            &mut self.hits,
+            layout.bar,
+            &self.tabs,
+            self.active,
+            self.mode,
+        );
+        if let Some(area) = layout.sidebar {
+            chrome::sidebar(
+                canvas,
+                &mut pen,
+                &mut self.hits,
+                area,
+                &mut self.sidebar,
+                self.tabs[self.active].file.as_deref(),
+            );
+        }
+        if layout.status.height > 0.0 {
+            chrome::status_line(canvas, &mut pen, layout.status, &status);
+        }
+    }
+
+    fn redraw(&mut self) -> Result<(), Box<dyn Error>> {
+        // Taken out so that rendering can borrow the whole application.
+        let Some(mut screen) = self.screen.take() else {
             return Ok(());
         };
+        let result = self.present(&mut screen);
+        self.screen = Some(screen);
+        result
+    }
+
+    fn resized(&mut self, screen: &Screen) {
+        let size = screen.window.inner_size();
+        self.size = (size.width, size.height);
+        self.scale_factor = screen.window.scale_factor() as f32;
+    }
+
+    fn present(&mut self, screen: &mut Screen) -> Result<(), Box<dyn Error>> {
         let size = screen.window.inner_size();
         let (Some(width), Some(height)) =
             (NonZeroU32::new(size.width), NonZeroU32::new(size.height))
         else {
+            // Nothing to draw, so nothing to wait for either (a minimized window).
+            self.preview_due = None;
             return Ok(());
         };
         screen.surface.resize(width, height)?;
+        self.resized(screen);
         let mut buffer = screen.surface.buffer_mut()?;
-        let (width, height) = (size.width as usize, size.height as usize);
-        let area = height.saturating_sub(status as usize);
-        let mut canvas = Canvas {
-            pixels: &mut buffer[..width * area],
-            width,
-            height: area,
-        };
-        match self.mode {
-            Mode::View => self
-                .view
-                .draw(&mut self.fonts, &mut self.swash, &mut canvas),
-            Mode::Source => {
-                canvas.clear(theme.background);
-                let (fonts, swash) = (&mut self.fonts, &mut self.swash);
-                self.source
-                    .draw(fonts, swash, &mut canvas, theme, &self.editor);
-                // Where the input method shows its candidates.
-                if let Some((x, y, line)) = self.source.caret(fonts, &self.editor, theme) {
-                    screen.window.set_ime_cursor_area(
-                        PhysicalPosition::new(x, y),
-                        PhysicalSize::new(2.0, line),
-                    );
-                }
-            }
-        }
-        if status > 0.0 {
-            let mut canvas = Canvas {
-                pixels: &mut buffer[width * area..],
-                width,
-                height: height - area,
-            };
-            canvas.clear(theme.panel);
-            let mut line = Buffer::new_empty(metrics(
-                Role::Code {
-                    first: false,
-                    last: false,
-                },
-                scale * 0.9,
-            ));
-            let attrs = Attrs::new()
-                .family(Family::SansSerif)
-                .color(color(theme.muted));
-            line.set_text(&text, &attrs, Shaping::Advanced, None);
-            line.shape_until_scroll(&mut self.fonts, false);
-            let origin = (12.0 * scale, 3.0 * scale);
-            let (fonts, swash) = (&mut self.fonts, &mut self.swash);
-            paint_buffer(
-                &mut canvas,
-                fonts,
-                swash,
-                theme,
-                &line,
-                origin,
-                scale,
-                false,
-            );
+        let mut canvas = Canvas::new(&mut buffer, size.width as usize, size.height as usize);
+        self.render(&mut canvas);
+        if let Some((x, y, line)) = self.ime_area {
+            screen
+                .window
+                .set_ime_cursor_area(PhysicalPosition::new(x, y), PhysicalSize::new(2.0, line));
         }
         screen.window.pre_present_notify();
         buffer.present()?;
@@ -347,12 +562,19 @@ impl App {
 
     /// Whether the window may close now.
     fn may_quit(&mut self, previous: Option<Confirm>) -> bool {
-        !self.editor.is_modified()
-            || self.confirmed(
-                previous,
-                Confirm::Quit,
-                "Unsaved changes! Ctrl+S saves; close again to discard them.",
-            )
+        let Some(unsaved) = self.tabs.iter().position(|t| t.editor.is_modified()) else {
+            return true;
+        };
+        if previous == Some(Confirm::Quit) {
+            return true;
+        }
+        // Show what would be lost.
+        self.activate(unsaved);
+        self.confirmed(
+            previous,
+            Confirm::Quit,
+            "Unsaved changes! Ctrl+S saves; close again to discard them.",
+        )
     }
 
     fn quit(&mut self, events: &ActiveEventLoop, previous: Option<Confirm>) {
@@ -361,27 +583,126 @@ impl App {
         }
     }
 
+    /// Shows the tab at `index`.
+    fn activate(&mut self, index: usize) {
+        if index >= self.tabs.len() {
+            return;
+        }
+        if index != self.active {
+            if let Some(tab) = self.tabs.get_mut(self.active) {
+                tab.source.preedit.clear();
+                tab.release();
+            }
+            self.active = index;
+            self.confirm = None;
+        }
+        self.drag = Drag::None;
+        self.preview_due = None;
+        let (dark, mode) = (self.dark, self.mode);
+        let tab = self.tab_mut();
+        tab.view.set_dark(dark);
+        tab.source.restyle();
+        if mode != Mode::Source {
+            tab.refresh_view();
+        }
+        self.sync();
+        if self.mode == Mode::Split {
+            self.follow_scroll(Pane::Source);
+        }
+    }
+
+    /// Closes a tab; true if that was the last one and the program should end.
+    fn close(&mut self, index: usize, previous: Option<Confirm>) -> bool {
+        let Some(tab) = self.tabs.get(index) else {
+            return false;
+        };
+        if tab.editor.is_modified() {
+            // Only a second request for the tab that is shown counts.
+            let again = previous.filter(|_| index == self.active);
+            self.activate(index);
+            if !self.confirmed(
+                again,
+                Confirm::Close,
+                "Unsaved changes! Ctrl+S saves; close again to discard them.",
+            ) {
+                return false;
+            }
+        }
+        if self.tabs.len() == 1 {
+            return true;
+        }
+        self.tabs.remove(index);
+        let next = if self.active > index {
+            self.active - 1
+        } else {
+            self.active.min(self.tabs.len() - 1)
+        };
+        // Nothing to hide or release: the old position may now be another tab.
+        self.active = next;
+        self.activate(next);
+        false
+    }
+
+    /// Shows a file in its tab, opening one if needed; false if that is not possible.
+    fn open_file(&mut self, path: PathBuf) -> bool {
+        let wanted = identity(&path);
+        let open = self
+            .tabs
+            .iter()
+            .position(|t| t.file.as_deref().map(identity) == Some(wanted.clone()));
+        if let Some(index) = open {
+            self.activate(index);
+            return true;
+        }
+        match load(Some(&path)) {
+            Ok(loaded) if loaded.stamp.is_none() => self.say("That file does not exist"),
+            Ok(loaded) => {
+                let read_only = loaded.read_only;
+                let tab = Tab::new(self.next_id, Some(path), loaded);
+                self.next_id += 1;
+                if self.tab().is_placeholder() {
+                    self.tabs[self.active] = tab;
+                    self.activate(self.active);
+                } else {
+                    self.tabs.insert(self.active + 1, tab);
+                    self.activate(self.active + 1);
+                }
+                if read_only {
+                    self.say("Not valid UTF-8: read-only");
+                }
+                return true;
+            }
+            Err(message) => self.say(message),
+        }
+        false
+    }
+
     fn save(&mut self, previous: Option<Confirm>) {
-        let Some(path) = self.args.file.clone() else {
+        let tab = &mut self.tabs[self.active];
+        let Some(path) = tab.file.clone() else {
             return self.say("No file name. Start with: tbd-app NAME.md");
         };
-        if self.disk.read_only {
+        if tab.disk.read_only {
             return self.say("Not saved: the file is not valid UTF-8.");
         }
-        if !self.editor.is_modified() && self.disk.stamp.is_some() {
+        if !tab.editor.is_modified() && tab.disk.stamp.is_some() {
             return self.say("No changes to save");
         }
         let force = previous == Some(Confirm::Overwrite);
+        let new = tab.disk.stamp.is_none();
         match file::save(
             &path,
-            self.editor.text(),
-            self.disk.bom,
-            self.disk.stamp,
+            tab.editor.text(),
+            tab.disk.bom,
+            tab.disk.stamp,
             force,
         ) {
             Ok(stamp) => {
-                self.disk.stamp = Some(stamp);
-                self.editor.mark_saved();
+                tab.disk.stamp = Some(stamp);
+                tab.editor.mark_saved();
+                if new {
+                    self.sidebar.refresh();
+                }
                 self.say("Saved");
             }
             Err(SaveError::Changed) => {
@@ -392,25 +713,9 @@ impl App {
         }
     }
 
-    /// Replaces the text with `loaded`, discarding the undo history.
-    fn take(&mut self, loaded: Loaded) {
-        self.disk = Disk {
-            bom: loaded.bom,
-            read_only: loaded.read_only,
-            stamp: loaded.stamp,
-        };
-        self.view.set_document(content::build(loaded.text.clone()));
-        self.editor = Editor::new(loaded.text);
-        self.view_revision = 0;
-        self.view_mark = None;
-        self.source.reset();
-        if self.disk.read_only {
-            self.say("Not valid UTF-8: read-only");
-        }
-    }
-
     fn reload(&mut self, previous: Option<Confirm>) {
-        if self.editor.is_modified()
+        self.sidebar.refresh();
+        if self.tab().editor.is_modified()
             && !self.confirmed(
                 previous,
                 Confirm::Reload,
@@ -419,45 +724,30 @@ impl App {
         {
             return;
         }
-        match load(self.args.file.as_ref()) {
+        let file = self.tab().file.clone();
+        match load(file.as_ref()) {
             // The old content stays, for example while another program replaces the file.
-            Ok(loaded) if self.args.file.is_some() && loaded.stamp.is_none() => {
+            Ok(loaded) if file.is_some() && loaded.stamp.is_none() => {
                 self.say("The file no longer exists");
             }
-            Ok(loaded) => self.take(loaded),
+            Ok(loaded) => {
+                let read_only = loaded.read_only;
+                self.tab_mut().take(loaded);
+                self.sidebar.headings_of = None;
+                if read_only {
+                    self.say("Not valid UTF-8: read-only");
+                }
+            }
             Err(message) => self.say(message),
         }
     }
 
-    /// Shows another file; false (and nothing changes) if that is not possible.
-    fn show(&mut self, file: Option<PathBuf>) -> bool {
-        if self.editor.is_modified() {
-            self.say("Unsaved changes: save with Ctrl+S first.");
-            return false;
-        }
-        match load(file.as_ref()) {
-            Ok(loaded) if file.is_some() && loaded.stamp.is_none() => {
-                self.say("That file does not exist");
-                false
-            }
-            Ok(loaded) => {
-                self.args.file = file;
-                self.take(loaded);
-                self.view.home();
-                true
-            }
-            Err(message) => {
-                self.say(message);
-                false
-            }
-        }
-    }
-
     fn follow(&mut self, link: &str) {
-        let here = (self.args.file.clone(), self.view.place_marker());
-        match links::classify(link, self.args.file.as_deref()) {
+        let tab = self.tab();
+        let here = (tab.file.clone(), tab.view.place_marker());
+        match links::classify(link, tab.file.as_deref()) {
             Target::Anchor(anchor) => {
-                if self.view.go_to(&mut self.fonts, &anchor) {
+                if self.go_to(&anchor) {
                     self.history.push(here);
                 }
             }
@@ -467,10 +757,10 @@ impl App {
                 }
             }
             Target::Document { path, anchor } => {
-                if self.show(Some(path)) {
+                if self.open_file(path) {
                     self.history.push(here);
                     if let Some(anchor) = anchor {
-                        self.view.go_to(&mut self.fonts, &anchor);
+                        self.go_to(&anchor);
                     }
                 }
             }
@@ -478,48 +768,101 @@ impl App {
         }
     }
 
+    fn go_to(&mut self, anchor: &str) -> bool {
+        let tab = &mut self.tabs[self.active];
+        let found = tab.view.go_to(&mut self.fonts, anchor);
+        if found {
+            self.follow_scroll(Pane::View);
+        }
+        found
+    }
+
     fn back(&mut self) {
         let Some((file, position)) = self.history.last().cloned() else {
             return;
         };
-        if file == self.args.file || self.show(file) {
+        let there = match file {
+            Some(file) if Some(&file) != self.tab().file.as_ref() => self.open_file(file),
+            _ => true,
+        };
+        if there {
             self.history.pop();
-            self.view.restore(&mut self.fonts, position);
+            let tab = &mut self.tabs[self.active];
+            tab.view.restore(&mut self.fonts, position);
+            self.follow_scroll(Pane::View);
         }
     }
 
-    /// Switches between source and formatted view, staying at the same place.
+    /// Switches between source and formatted view.
     fn toggle_mode(&mut self) {
-        self.source.preedit.clear();
-        self.drag = Drag::None;
-        match self.mode {
-            Mode::View => {
-                let top = self.view.top_source();
-                let moved = self.view_mark != Some(self.view.place_marker());
-                self.mode = Mode::Source;
-                self.sync();
-                if moved {
-                    self.editor.set_cursor(top, false);
-                    self.source.show_line(self.editor.line_of(top));
-                }
-                self.source.forget_column();
-            }
-            Mode::Source => {
-                let line = self.source.top_line().min(self.editor.line_count() - 1);
-                let top = self.editor.line_range(line).start;
-                if self.editor.revision() != self.view_revision {
-                    let text = self.editor.text().to_owned();
-                    self.view.set_document(content::build(text));
-                    self.view_revision = self.editor.revision();
-                }
-                self.mode = Mode::View;
-                self.view.show_source(top);
-                self.sync();
-                self.view_mark = Some(self.view.place_marker());
-            }
+        self.set_mode(match self.mode {
+            Mode::View => Mode::Source,
+            Mode::Source | Mode::Split => Mode::View,
+        });
+    }
+
+    /// Changes the panes, staying at the same place in the text.
+    fn set_mode(&mut self, mode: Mode) {
+        if mode == self.mode {
+            return;
         }
+        let old = self.mode;
+        self.drag = Drag::None;
+        self.tab_mut().source.preedit.clear();
+        if old == Mode::View {
+            let tab = self.tab();
+            let top = tab.view.top_source();
+            let moved = tab.view_mark != Some(tab.view.place_marker());
+            self.mode = mode;
+            self.sync();
+            let tab = self.tab_mut();
+            if moved {
+                tab.editor.set_cursor(top, false);
+                let line = tab.editor.line_of(top);
+                tab.source.show_line(line);
+            }
+            tab.source.forget_column();
+            self.focus = Pane::Source;
+        } else if mode == Mode::View {
+            let tab = self.tab_mut();
+            let line = tab.source.top_line().min(tab.editor.line_count() - 1);
+            let top = tab.editor.line_range(line).start;
+            tab.refresh_view();
+            self.mode = mode;
+            let tab = self.tab_mut();
+            tab.view.show_source(top);
+            self.sync();
+            let tab = self.tab_mut();
+            tab.view_mark = Some(tab.view.place_marker());
+        } else {
+            self.mode = mode;
+            self.focus = Pane::Source;
+        }
+        if mode == Mode::Split {
+            self.tab_mut().refresh_view();
+            self.sync();
+            self.follow_scroll(Pane::Source);
+        }
+        self.sync();
         if let Some(screen) = &self.screen {
-            screen.window.set_ime_allowed(self.mode == Mode::Source);
+            screen.window.set_ime_allowed(self.mode != Mode::View);
+        }
+    }
+
+    fn toggle_theme(&mut self) {
+        self.dark = !self.dark;
+        let dark = self.dark;
+        let tab = self.tab_mut();
+        tab.view.set_dark(dark);
+        tab.source.restyle();
+    }
+
+    /// Whether keys like Ctrl+C and Ctrl+A act on the formatted text.
+    fn view_has_focus(&self) -> bool {
+        match self.mode {
+            Mode::View => true,
+            Mode::Source => false,
+            Mode::Split => self.focus == Pane::View,
         }
     }
 
@@ -535,9 +878,10 @@ impl App {
 
     /// False if the text did not reach the clipboard.
     fn copy(&mut self) -> bool {
-        let text = match self.mode {
-            Mode::View => self.view.selected_text(),
-            Mode::Source => Some(self.editor.selected().to_owned()).filter(|t| !t.is_empty()),
+        let text = if self.view_has_focus() {
+            self.tab().view.selected_text()
+        } else {
+            Some(self.tab().editor.selected().to_owned()).filter(|t| !t.is_empty())
         };
         let Some(text) = text else {
             return false;
@@ -566,178 +910,310 @@ impl App {
 
     /// Runs a change of the text and keeps the cursor visible.
     fn edit(&mut self, change: impl FnOnce(&mut Editor)) {
-        if self.disk.read_only {
+        if self.tab().disk.read_only {
             return self.say("Not valid UTF-8: read-only");
         }
-        change(&mut self.editor);
-        self.source.forget_column();
+        self.focus = Pane::Source;
+        change(&mut self.tab_mut().editor);
+        // A long text is formatted when typing pauses, not between keys.
+        self.preview_due = None;
+        self.tab_mut().source.forget_column();
         self.reveal();
     }
 
     fn reveal(&mut self) {
         self.sync();
-        let theme = self.view.theme();
-        self.source
-            .reveal_cursor(&mut self.fonts, &self.editor, theme);
+        let theme = self.tab().view.theme();
+        let tab = &mut self.tabs[self.active];
+        tab.source
+            .reveal_cursor(&mut self.fonts, &tab.editor, theme);
+        if self.mode == Mode::Split {
+            self.follow_cursor();
+        }
     }
 
     /// Moves the cursor horizontally or by words.
     fn travel(&mut self, motion: impl FnOnce(&mut Editor)) {
-        motion(&mut self.editor);
-        self.source.forget_column();
+        self.focus = Pane::Source;
+        motion(&mut self.tab_mut().editor);
+        self.tab_mut().source.forget_column();
         self.reveal();
     }
 
     fn vertical(&mut self, steps: isize, extend: bool) {
+        self.focus = Pane::Source;
         self.sync();
-        let theme = self.view.theme();
-        self.source
-            .move_vertical(&mut self.fonts, &mut self.editor, theme, steps, extend);
+        let theme = self.tab().view.theme();
+        let tab = &mut self.tabs[self.active];
+        tab.source
+            .move_vertical(&mut self.fonts, &mut tab.editor, theme, steps, extend);
         self.reveal();
     }
 
     fn line_end(&mut self, to_end: bool, extend: bool) {
+        self.focus = Pane::Source;
         self.sync();
-        let theme = self.view.theme();
-        self.source
-            .move_in_line(&mut self.fonts, &mut self.editor, theme, to_end, extend);
+        let theme = self.tab().view.theme();
+        let tab = &mut self.tabs[self.active];
+        tab.source
+            .move_in_line(&mut self.fonts, &mut tab.editor, theme, to_end, extend);
         self.reveal();
     }
 
-    fn scroll(&mut self, pixels: f32) {
+    fn scroll(&mut self, pane: Pane, pixels: f32) {
         self.sync();
-        match self.mode {
-            Mode::View => self.view.scroll(&mut self.fonts, pixels),
-            Mode::Source => {
-                let theme = self.view.theme();
-                self.source
-                    .scroll(&mut self.fonts, &self.editor, theme, pixels);
-            }
+        let theme = self.tab().view.theme();
+        let tab = &mut self.tabs[self.active];
+        match pane {
+            Pane::View => tab.view.scroll(&mut self.fonts, pixels),
+            Pane::Source => tab
+                .source
+                .scroll(&mut self.fonts, &tab.editor, theme, pixels),
+        }
+        self.follow_scroll(pane);
+    }
+
+    /// The pane under the pointer, or the one a drag started in.
+    fn pane_area(&self, pane: Pane) -> Rect {
+        let layout = self.layout();
+        match pane {
+            Pane::Source => layout.source,
+            Pane::View => layout.view,
+        }
+        .unwrap_or_default()
+    }
+
+    fn pane_at(&self, x: f32, y: f32) -> Option<Pane> {
+        let layout = self.layout();
+        let inside = |area: Option<Rect>| area.is_some_and(|a| a.contains(x, y));
+        if inside(layout.source) {
+            Some(Pane::Source)
+        } else if inside(layout.view) {
+            Some(Pane::View)
+        } else {
+            None
         }
     }
 
-    fn scroll_to(&mut self, y: f64) {
+    /// The pointer relative to a pane.
+    fn local(&self, pane: Pane) -> (f32, f32) {
+        let area = self.pane_area(pane);
+        (
+            self.pointer.0 as f32 - area.x,
+            self.pointer.1 as f32 - area.y,
+        )
+    }
+
+    fn scroll_to(&mut self, pane: Pane) {
         self.sync();
-        let fraction = y as f32 / self.area().1;
-        match self.mode {
-            Mode::View => self.view.jump(&mut self.fonts, fraction),
-            Mode::Source => {
-                let theme = self.view.theme();
-                self.source
-                    .jump(&mut self.fonts, &self.editor, theme, fraction);
-            }
+        let fraction = self.local(pane).1 / self.pane_area(pane).height.max(1.0);
+        let theme = self.tab().view.theme();
+        let tab = &mut self.tabs[self.active];
+        match pane {
+            Pane::View => tab.view.jump(&mut self.fonts, fraction),
+            Pane::Source => tab
+                .source
+                .jump(&mut self.fonts, &tab.editor, theme, fraction),
         }
+        self.follow_scroll(pane);
         self.redraw_later();
     }
 
     fn source_hit(&mut self) -> usize {
-        let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        let (x, y) = self.local(Pane::Source);
         self.sync();
-        let theme = self.view.theme();
-        self.source.hit(&mut self.fonts, &self.editor, theme, x, y)
+        let theme = self.tab().view.theme();
+        let tab = &mut self.tabs[self.active];
+        tab.source.hit(&mut self.fonts, &tab.editor, theme, x, y)
     }
 
-    fn press(&mut self) {
-        let (x, y) = self.pointer;
-        let on_scrollbar = match self.mode {
-            Mode::View => self.view.on_scrollbar(x as f32),
-            Mode::Source => self.source.on_scrollbar(x as f32),
-        };
-        if y as f32 >= self.area().1 {
+    /// A click on the tab bar or the sidebar; true if the program should end.
+    fn act(&mut self, action: Action, previous: Option<Confirm>) -> bool {
+        match action {
+            Action::Sidebar => self.sidebar.visible = !self.sidebar.visible,
+            Action::Show(mode) => self.set_mode(mode),
+            Action::Tab(index) => self.activate(index),
+            Action::Close(index) => return self.close(index, previous),
+            Action::Files => self.sidebar.outline = false,
+            Action::Outline => {
+                self.sidebar.outline = true;
+                self.tab_mut().refresh_view();
+            }
+            Action::Entry(index) => {
+                let Some(entry) = self.sidebar.entries.get(index) else {
+                    return false;
+                };
+                if entry.folder {
+                    self.sidebar.toggle(index);
+                } else {
+                    self.open_file(entry.path.clone());
+                }
+            }
+            Action::Heading(index) => {
+                if let Some(&(_, _, at)) = self.sidebar.headings.get(index) {
+                    self.show_heading(at);
+                }
+            }
+        }
+        false
+    }
+
+    fn show_heading(&mut self, at: usize) {
+        let tab = &mut self.tabs[self.active];
+        let at = at.min(tab.editor.text().len());
+        if self.mode == Mode::View {
+            tab.view.show_source(at);
             return;
         }
+        tab.editor.set_cursor(at, false);
+        tab.source.show_line(tab.editor.line_of(at));
+        tab.source.forget_column();
+        self.focus = Pane::Source;
+        self.follow_scroll(Pane::Source);
+    }
+
+    fn press(&mut self, events: &ActiveEventLoop) {
+        let (x, y) = self.pointer;
+        if let Some(action) = self.hits.at(x as f32, y as f32) {
+            let previous = self.confirm.take();
+            self.message = None;
+            if self.act(action, previous) {
+                events.exit();
+            }
+            return self.redraw_later();
+        }
+        let Some(pane) = self.pane_at(x as f32, y as f32) else {
+            return;
+        };
+        self.focus = pane;
+        let (px, py) = self.local(pane);
+        let on_scrollbar = match pane {
+            Pane::View => self.tab().view.on_scrollbar(px),
+            Pane::Source => self.tab().source.on_scrollbar(px),
+        };
         if on_scrollbar {
-            self.drag = Drag::Scrollbar;
-            return self.scroll_to(y);
+            self.drag = Drag::Scrollbar(pane);
+            return self.scroll_to(pane);
         }
         let double = self.last_click.is_some_and(|(time, cx, cy)| {
             time.elapsed() < DOUBLE_CLICK && (cx - x).hypot(cy - y) < DRAG_DISTANCE
         });
         self.last_click = Some((Instant::now(), x, y));
         let extend = self.modifiers.shift_key();
-        match self.mode {
-            Mode::View => {
-                let Some(at) = self.view.hit(&mut self.fonts, x as f32, y as f32) else {
+        match pane {
+            Pane::View => {
+                let tab = &mut self.tabs[self.active];
+                let Some(at) = tab.view.hit(&mut self.fonts, px, py) else {
                     return;
                 };
                 if extend {
-                    self.view.extend_selection(at);
-                    self.drag = Drag::Selecting;
+                    tab.view.extend_selection(at);
+                    self.drag = Drag::Selecting(pane);
                 } else if double {
-                    self.view.select_word(at);
+                    tab.view.select_word(at);
                     self.drag = Drag::None;
                 } else {
-                    self.view.start_selection(at);
+                    tab.view.start_selection(at);
                     self.drag = Drag::Pressed(x, y);
                 }
             }
-            Mode::Source => {
+            Pane::Source => {
                 let at = self.source_hit();
+                let tab = self.tab_mut();
                 if double && !extend {
-                    self.editor.select_word(at);
+                    tab.editor.select_word(at);
+                    tab.source.forget_column();
                     self.drag = Drag::None;
                 } else {
-                    self.editor.set_cursor(at, extend);
-                    self.drag = Drag::Selecting;
+                    tab.editor.set_cursor(at, extend);
+                    tab.source.forget_column();
+                    self.drag = Drag::Selecting(pane);
                 }
-                self.source.forget_column();
             }
         }
         self.redraw_later();
     }
 
-    fn release(&mut self) {
-        if let Drag::Pressed(x, y) = self.drag
-            && self.mode == Mode::View
-            && let Some(link) = self.view.link_at(&mut self.fonts, x as f32, y as f32)
-        {
-            self.follow(&link);
+    /// A middle click closes the tab under the pointer.
+    fn middle_press(&mut self, events: &ActiveEventLoop) {
+        let (x, y) = self.pointer;
+        let previous = self.confirm.take();
+        if let Some(Action::Tab(index) | Action::Close(index)) = self.hits.at(x as f32, y as f32) {
+            self.message = None;
+            if self.close(index, previous) {
+                events.exit();
+            }
             self.redraw_later();
+        }
+    }
+
+    fn release(&mut self) {
+        // Only the formatted text has links.
+        if let Drag::Pressed(x, y) = self.drag {
+            let area = self.pane_area(Pane::View);
+            let (x, y) = (x as f32 - area.x, y as f32 - area.y);
+            let tab = &mut self.tabs[self.active];
+            if let Some(link) = tab.view.link_at(&mut self.fonts, x, y) {
+                self.follow(&link);
+                self.redraw_later();
+            }
         }
         self.drag = Drag::None;
     }
 
     fn moved(&mut self) {
         let (x, y) = self.pointer;
-        match self.drag {
-            Drag::Scrollbar => self.scroll_to(y),
-            Drag::Pressed(px, py) if (px - x).hypot(py - y) < DRAG_DISTANCE => {}
-            Drag::Pressed(..) | Drag::Selecting => {
-                self.drag = Drag::Selecting;
-                // Dragging beyond the text area scrolls along.
-                let height = f64::from(self.area().1);
-                let beyond = y.min(0.0) + (y - height).max(0.0);
-                self.scroll(beyond as f32);
-                match self.mode {
-                    Mode::View => {
-                        if let Some(at) = self.view.hit(&mut self.fonts, x as f32, y as f32) {
-                            self.view.extend_selection(at);
-                        }
-                    }
-                    Mode::Source => {
-                        let at = self.source_hit();
-                        self.editor.set_cursor(at, true);
-                    }
-                }
-                self.redraw_later();
-            }
-            Drag::None => self.update_cursor(),
+        let pane = match self.drag {
+            Drag::Scrollbar(pane) => return self.scroll_to(pane),
+            Drag::Pressed(px, py) if (px - x).hypot(py - y) < DRAG_DISTANCE => return,
+            Drag::Pressed(..) => Pane::View,
+            Drag::Selecting(pane) => pane,
+            Drag::None => return self.update_cursor(),
+        };
+        self.drag = Drag::Selecting(pane);
+        // Dragging beyond the text area scrolls along.
+        let height = self.pane_area(pane).height;
+        let (_, py) = self.local(pane);
+        let beyond = py.min(0.0) + (py - height).max(0.0);
+        if beyond != 0.0 {
+            self.scroll(pane, beyond);
         }
+        match pane {
+            Pane::View => {
+                let (px, py) = self.local(pane);
+                let tab = &mut self.tabs[self.active];
+                if let Some(at) = tab.view.hit(&mut self.fonts, px, py) {
+                    tab.view.extend_selection(at);
+                }
+            }
+            Pane::Source => {
+                let at = self.source_hit();
+                self.tab_mut().editor.set_cursor(at, true);
+            }
+        }
+        self.redraw_later();
     }
 
     fn update_cursor(&mut self) {
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
-        let cursor = if y >= self.area().1 {
-            CursorIcon::Default
-        } else {
-            match self.mode {
-                Mode::View if self.view.on_scrollbar(x) => CursorIcon::Default,
-                Mode::Source if self.source.on_scrollbar(x) => CursorIcon::Default,
-                Mode::View if self.view.link_at(&mut self.fonts, x, y).is_some() => {
+        let cursor = if let Some(action) = self.hits.at(x, y) {
+            match action {
+                Action::Sidebar | Action::Files | Action::Outline => CursorIcon::Default,
+                _ => CursorIcon::Pointer,
+            }
+        } else if let Some(pane) = self.pane_at(x, y) {
+            let (px, py) = self.local(pane);
+            let tab = &mut self.tabs[self.active];
+            match pane {
+                Pane::View if tab.view.on_scrollbar(px) => CursorIcon::Default,
+                Pane::Source if tab.source.on_scrollbar(px) => CursorIcon::Default,
+                Pane::View if tab.view.link_at(&mut self.fonts, px, py).is_some() => {
                     CursorIcon::Pointer
                 }
                 _ => CursorIcon::Text,
             }
+        } else {
+            CursorIcon::Default
         };
         if cursor != self.cursor
             && let Some(screen) = &self.screen
@@ -745,6 +1221,68 @@ impl App {
             screen.window.set_cursor(cursor);
             self.cursor = cursor;
         }
+    }
+
+    fn wheel(&mut self, pixels: f32) {
+        let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
+        let layout = self.layout();
+        if layout.sidebar.is_some_and(|a| a.contains(x, y)) {
+            // Clamped when drawn.
+            self.sidebar.scroll[usize::from(self.sidebar.outline)] += pixels;
+        } else if let Some(pane) = self.pane_at(x, y) {
+            self.scroll(pane, pixels);
+        }
+        self.redraw_later();
+    }
+
+    /// Shortcuts that work everywhere. False if the key is none of them.
+    fn shortcut(
+        &mut self,
+        events: &ActiveEventLoop,
+        key: &Key,
+        letter: &str,
+        previous: Option<Confirm>,
+    ) -> bool {
+        // Ctrl+Alt is AltGr on Windows: that types characters and is no shortcut.
+        let command = self.modifiers.control_key() && !self.modifiers.alt_key();
+        let shift = self.modifiers.shift_key();
+        if *key == Key::Named(NamedKey::F5) {
+            self.reload(previous);
+            return true;
+        }
+        if !command {
+            return false;
+        }
+        let tabs = self.tabs.len();
+        match (key, letter) {
+            (Key::Named(NamedKey::Tab), _) if shift => {
+                self.activate((self.active + tabs - 1) % tabs);
+            }
+            (Key::Named(NamedKey::Tab | NamedKey::PageDown), _) => {
+                self.activate((self.active + 1) % tabs);
+            }
+            (Key::Named(NamedKey::PageUp), _) => self.activate((self.active + tabs - 1) % tabs),
+            (_, "q") => self.quit(events, previous),
+            (_, "w") => {
+                if self.close(self.active, previous) {
+                    events.exit();
+                }
+            }
+            (_, "s") => self.save(previous),
+            (_, "e") => self.toggle_mode(),
+            (_, "p") => self.set_mode(if self.mode == Mode::Split {
+                Mode::Source
+            } else {
+                Mode::Split
+            }),
+            (_, "b") => self.sidebar.visible = !self.sidebar.visible,
+            (_, "d") => self.toggle_theme(),
+            (_, "+" | "=") => self.set_zoom(self.zoom * 1.1),
+            (_, "-") => self.set_zoom(self.zoom / 1.1),
+            (_, "0") => self.set_zoom(1.0),
+            _ => return false,
+        }
+        true
     }
 
     fn key(&mut self, events: &ActiveEventLoop, event: &KeyEvent) {
@@ -756,53 +1294,16 @@ impl App {
         }
         let previous = self.confirm.take();
         self.message = None;
-        let (ctrl, alt) = (self.modifiers.control_key(), self.modifiers.alt_key());
         let letter = match event.logical_key.as_ref() {
             Key::Character(c) => c.to_lowercase(),
             _ => String::new(),
         };
-        // Ctrl+Alt is AltGr on Windows: that types characters and is no shortcut.
-        let command = ctrl && !alt;
-        let handled = match letter.as_str() {
-            "q" | "w" if command => {
-                self.quit(events, previous);
-                true
-            }
-            "s" if command => {
-                self.save(previous);
-                true
-            }
-            "e" if command => {
-                self.toggle_mode();
-                true
-            }
-            "d" if command => {
-                self.view.toggle_theme();
-                self.source.restyle();
-                true
-            }
-            "+" | "=" if command => {
-                self.set_zoom(self.zoom * 1.1);
-                true
-            }
-            "-" if command => {
-                self.set_zoom(self.zoom / 1.1);
-                true
-            }
-            "0" if command => {
-                self.set_zoom(1.0);
-                true
-            }
-            _ if event.logical_key == Key::Named(NamedKey::F5) => {
-                self.reload(previous);
-                true
-            }
-            _ => false,
-        };
-        if !handled {
-            match self.mode {
-                Mode::View => self.view_key(&event.logical_key, &letter, command),
-                Mode::Source => self.source_key(event, &letter, command),
+        let command = self.modifiers.control_key() && !self.modifiers.alt_key();
+        if !self.shortcut(events, &event.logical_key, &letter, previous) {
+            if self.mode == Mode::View {
+                self.view_key(&event.logical_key, &letter, command);
+            } else {
+                self.source_key(event, &letter, command);
             }
         }
         self.redraw_later();
@@ -811,35 +1312,41 @@ impl App {
     fn view_key(&mut self, key: &Key, letter: &str, command: bool) {
         self.sync();
         let line = 48.0 * self.zoom;
-        let page = self.view.page();
+        let page = self.tab().view.page();
         let shift = self.modifiers.shift_key();
         if self.modifiers.alt_key() && *key == Key::Named(NamedKey::ArrowLeft) {
             return self.back();
         }
         match key.as_ref() {
-            _ if command && letter == "a" => self.view.select_all(),
+            _ if command && letter == "a" => self.tab_mut().view.select_all(),
             _ if command && (letter == "c" || *key == Key::Named(NamedKey::Insert)) => {
                 self.copy();
             }
             _ if command => {}
-            Key::Named(NamedKey::ArrowDown) => self.scroll(line),
-            Key::Named(NamedKey::ArrowUp) => self.scroll(-line),
-            Key::Named(NamedKey::PageDown) => self.scroll(page),
-            Key::Named(NamedKey::PageUp) => self.scroll(-page),
-            Key::Named(NamedKey::Space) => self.scroll(if shift { -page } else { page }),
-            Key::Named(NamedKey::Home) => self.view.home(),
-            Key::Named(NamedKey::End) => self.view.end(&mut self.fonts),
-            Key::Named(NamedKey::Escape) => self.view.clear_selection(),
+            Key::Named(NamedKey::ArrowDown) => self.scroll(Pane::View, line),
+            Key::Named(NamedKey::ArrowUp) => self.scroll(Pane::View, -line),
+            Key::Named(NamedKey::PageDown) => self.scroll(Pane::View, page),
+            Key::Named(NamedKey::PageUp) => self.scroll(Pane::View, -page),
+            Key::Named(NamedKey::Space) => {
+                self.scroll(Pane::View, if shift { -page } else { page });
+            }
+            Key::Named(NamedKey::Home) => self.tab_mut().view.home(),
+            Key::Named(NamedKey::End) => {
+                let tab = &mut self.tabs[self.active];
+                tab.view.end(&mut self.fonts);
+            }
+            Key::Named(NamedKey::Escape) => self.tab_mut().view.clear_selection(),
             _ => {}
         }
     }
 
     fn source_key(&mut self, event: &KeyEvent, letter: &str, command: bool) {
         // Keys belong to the input method while it is composing.
-        if !self.source.preedit.is_empty() {
+        if !self.tab().source.preedit.is_empty() {
             return;
         }
         let shift = self.modifiers.shift_key();
+        let page = self.tab().source.page_lines();
         if let Key::Named(key) = event.logical_key {
             match key {
                 NamedKey::ArrowLeft if command => return self.travel(|e| e.word_left(shift)),
@@ -848,8 +1355,8 @@ impl App {
                 NamedKey::ArrowRight => return self.travel(|e| e.right(shift)),
                 NamedKey::ArrowUp => return self.vertical(-1, shift),
                 NamedKey::ArrowDown => return self.vertical(1, shift),
-                NamedKey::PageUp => return self.vertical(-self.source.page_lines(), shift),
-                NamedKey::PageDown => return self.vertical(self.source.page_lines(), shift),
+                NamedKey::PageUp => return self.vertical(-page, shift),
+                NamedKey::PageDown => return self.vertical(page, shift),
                 NamedKey::Home if command => return self.travel(|e| e.set_cursor(0, shift)),
                 NamedKey::End if command => {
                     return self.travel(|e| e.set_cursor(e.text().len(), shift));
@@ -871,12 +1378,15 @@ impl App {
         }
         if command {
             match letter {
+                "a" if self.view_has_focus() => self.tab_mut().view.select_all(),
                 "a" => self.travel(Editor::select_all),
                 "c" => {
                     self.copy();
                 }
                 // Cut only what has safely reached the clipboard.
-                "x" if !self.disk.read_only && self.copy() => self.edit(Editor::delete_selection),
+                "x" if !self.tab().disk.read_only && !self.view_has_focus() && self.copy() => {
+                    self.edit(Editor::delete_selection);
+                }
                 "v" => self.paste(),
                 "z" if shift => self.edit(Editor::redo),
                 "z" => self.edit(Editor::undo),
@@ -892,21 +1402,23 @@ impl App {
     }
 
     fn input_method(&mut self, ime: Ime) {
-        if self.mode != Mode::Source {
+        if self.mode == Mode::View {
             return;
         }
         match ime {
-            Ime::Preedit(text, _) => self.source.preedit = text,
+            Ime::Preedit(text, _) => self.tab_mut().source.preedit = text,
             Ime::Commit(text) => {
-                self.source.preedit.clear();
+                self.tab_mut().source.preedit.clear();
                 self.message = None;
+                self.confirm = None;
                 self.edit(|e| e.type_text(&text));
             }
             Ime::Enabled => {}
-            Ime::Disabled => self.source.preedit.clear(),
+            Ime::Disabled => self.tab_mut().source.preedit.clear(),
         }
-        self.source
-            .invalidate(self.editor.line_of(self.editor.cursor()));
+        let tab = self.tab_mut();
+        let line = tab.editor.line_of(tab.editor.cursor());
+        tab.source.invalidate(line);
         self.redraw_later();
     }
 
@@ -937,6 +1449,19 @@ impl ApplicationHandler for App {
         }
     }
 
+    fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        match self.preview_due {
+            Some(due) if Instant::now() < due => {
+                events.set_control_flow(ControlFlow::WaitUntil(due));
+            }
+            Some(_) => {
+                events.set_control_flow(ControlFlow::Wait);
+                self.redraw_later();
+            }
+            None => events.set_control_flow(ControlFlow::Wait),
+        }
+    }
+
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => {
@@ -954,6 +1479,10 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
+                if let Some(screen) = self.screen.take() {
+                    self.resized(&screen);
+                    self.screen = Some(screen);
+                }
                 self.redraw_later();
             }
             WindowEvent::ModifiersChanged(modifiers) => self.modifiers = modifiers.state(),
@@ -966,8 +1495,7 @@ impl ApplicationHandler for App {
                     MouseScrollDelta::LineDelta(_, lines) => -lines * 56.0 * self.zoom,
                     MouseScrollDelta::PixelDelta(position) => -position.y as f32,
                 };
-                self.scroll(pixels);
-                self.redraw_later();
+                self.wheel(pixels);
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.pointer = (position.x, position.y);
@@ -978,9 +1506,14 @@ impl ApplicationHandler for App {
                 button: MouseButton::Left,
                 ..
             } => match state {
-                ElementState::Pressed => self.press(),
+                ElementState::Pressed => self.press(events),
                 ElementState::Released => self.release(),
             },
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Middle,
+                ..
+            } => self.middle_press(events),
             _ => {}
         }
     }
@@ -998,14 +1531,17 @@ mod tests {
         let path = folder.join("a.md");
         fs::write(&path, content).expect("write");
         let args = Args {
-            file: Some(path.clone()),
+            files: vec![path.clone()],
+            folder: None,
+            split: false,
+            sidebar: false,
             edit: true,
             dark: false,
             timing: false,
             screenshot: None,
             size: (800, 600),
         };
-        let loaded = load(args.file.as_ref()).expect("load");
+        let loaded = load(args.files.first()).expect("load");
         (
             App::new(Instant::now(), args, loaded, FontSystem::new()),
             path,
@@ -1026,12 +1562,12 @@ mod tests {
         assert!(app.may_quit(previous));
 
         // Neither another file nor a reload replaces the text just like that.
-        assert!(!app.show(Some(path.with_file_name("b.md"))));
+        assert!(!app.open_file(path.with_file_name("b.md")));
         app.reload(None);
-        assert_eq!(app.editor.text(), "new text\n");
+        assert_eq!(app.tab_mut().editor.text(), "new text\n");
         let previous = app.confirm.take();
         app.reload(previous);
-        assert_eq!(app.editor.text(), "text\n");
+        assert_eq!(app.tab_mut().editor.text(), "text\n");
         assert_eq!(read(&path), "text\n");
     }
 
@@ -1041,13 +1577,13 @@ mod tests {
         app.edit(Editor::enter);
         app.save(None);
         assert_eq!(read(&path), "\r\none\r\n");
-        assert!(!app.editor.is_modified());
+        assert!(!app.tab_mut().editor.is_modified());
 
         fs::write(&path, "theirs").expect("write");
         app.edit(|e| e.type_text("x"));
         app.save(None);
         assert_eq!(read(&path), "theirs");
-        assert!(app.editor.is_modified());
+        assert!(app.tab_mut().editor.is_modified());
         let previous = app.confirm.take();
         app.save(previous);
         assert_eq!(read(&path), "\r\nxone\r\n");
@@ -1057,7 +1593,7 @@ mod tests {
     fn a_file_that_is_not_utf8_cannot_be_changed() {
         let (mut app, path) = app("latin1", b"gr\xfcn");
         app.edit(|e| e.type_text("x"));
-        assert!(!app.editor.is_modified());
+        assert!(!app.tab_mut().editor.is_modified());
         app.save(None);
         assert_eq!(fs::read(&path).expect("read"), b"gr\xfcn");
     }
@@ -1067,14 +1603,121 @@ mod tests {
         let source = "# Title\n\ntext\n\n".repeat(200);
         let (mut app, _) = app("modes", source.as_bytes());
         app.toggle_mode();
-        app.view.show_source(source.len() / 2);
-        let top = app.view.top_source();
+        app.tab_mut().view.show_source(source.len() / 2);
+        let top = app.tab_mut().view.top_source();
         app.toggle_mode();
-        assert_eq!(app.editor.cursor(), top);
+        assert_eq!(app.tab_mut().editor.cursor(), top);
         app.edit(|e| e.type_text("## New\n\n"));
         app.toggle_mode();
-        assert_eq!(app.view_revision, app.editor.revision());
-        app.view.select_all();
-        assert!(app.view.selected_text().expect("text").contains("New"));
+        assert_eq!(app.tab().view_revision, app.tab().editor.revision());
+        app.tab_mut().view.select_all();
+        assert!(
+            app.tab_mut()
+                .view
+                .selected_text()
+                .expect("text")
+                .contains("New")
+        );
+    }
+
+    #[test]
+    fn every_file_keeps_its_own_unsaved_text() {
+        let (mut app, path) = app("tabs", b"first\n");
+        let other = path.with_file_name("b.md");
+        fs::write(&other, "second\n").expect("write");
+        app.edit(|e| e.type_text("new "));
+        assert!(app.open_file(other.clone()));
+        assert_eq!((app.tabs.len(), app.active), (2, 1));
+        assert_eq!(app.tab().editor.text(), "second\n");
+        // Opening it again shows the same tab.
+        assert!(app.open_file(path.clone()));
+        assert_eq!((app.tabs.len(), app.active), (2, 0));
+        assert_eq!(app.tab().editor.text(), "new first\n");
+
+        // Quitting asks and shows the text at risk, even from another tab.
+        app.activate(1);
+        assert!(!app.may_quit(None));
+        assert_eq!(app.active, 0);
+
+        // Closing it needs a second request.
+        app.confirm = None;
+        app.activate(1);
+        assert!(!app.close(0, None));
+        assert_eq!((app.tabs.len(), app.active), (2, 0));
+        let previous = app.confirm.take();
+        assert!(!app.close(0, previous));
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.tab().editor.text(), "second\n");
+        assert_eq!(read(&path), "first\n");
+        // Closing the last tab ends the program.
+        assert!(app.close(0, None));
+    }
+
+    #[test]
+    fn a_confirmation_does_not_carry_over_to_another_tab() {
+        let (mut app, path) = app("confirm", b"first\n");
+        let other = path.with_file_name("b.md");
+        fs::write(&other, "second\n").expect("write");
+        app.edit(|e| e.type_text("a"));
+        assert!(app.open_file(other));
+        app.edit(|e| e.type_text("b"));
+        assert!(!app.close(1, None));
+        let previous = app.confirm.take();
+        // Asked for the second tab, the first one is not closed by it.
+        assert!(!app.close(0, previous));
+        assert_eq!(app.tabs.len(), 2);
+    }
+
+    #[test]
+    fn the_preview_follows_the_source_in_split_mode() {
+        let source = "# Title\n\ntext\n\n".repeat(200);
+        let (mut app, _) = app("split", source.as_bytes());
+        app.set_mode(Mode::Split);
+        let mut pixels = vec![0; 800 * 600];
+        app.travel(|e| e.set_cursor(e.text().len() / 2, false));
+        app.edit(|e| e.type_text("## Middle\n\n"));
+        app.render(&mut Canvas::new(&mut pixels, 800, 600));
+        assert!(!app.tab().view_is_stale());
+        // The preview is at the same place as the source.
+        let top = app.tab().view.top_source();
+        assert!(top.abs_diff(app.tab().editor.cursor()) < 800, "{top}");
+
+        // Scrolling either side moves the other one.
+        app.scroll(Pane::Source, -100_000.0);
+        assert_eq!(app.tab().view.top_source(), 0);
+        app.scroll(Pane::View, 3000.0);
+        assert!(app.tab().source.top_line() > 0);
+    }
+
+    #[test]
+    fn a_long_text_is_formatted_after_a_pause() {
+        let source = "text\n\n".repeat(LIVE_PREVIEW_LIMIT / 5);
+        let (mut app, _) = app("pause", source.as_bytes());
+        app.set_mode(Mode::Split);
+        app.edit(|e| e.type_text("x"));
+        app.refresh_preview();
+        assert!(app.tab().view_is_stale());
+        std::thread::sleep(PREVIEW_PAUSE);
+        app.refresh_preview();
+        assert!(!app.tab().view_is_stale());
+    }
+
+    #[test]
+    fn every_mode_draws_in_any_window_size() {
+        let (mut app, _) = app("sizes", b"# Head\n\n## Sub\n\ntext [a](#head)\n");
+        app.sidebar.visible = true;
+        for (width, height) in [(1, 1), (60, 40), (800, 600)] {
+            app.size = (width, height);
+            for mode in [Mode::View, Mode::Split, Mode::Source] {
+                app.set_mode(mode);
+                for outline in [false, true] {
+                    app.sidebar.outline = outline;
+                    let mut pixels = vec![0; width as usize * height as usize];
+                    let mut canvas = Canvas::new(&mut pixels, width as usize, height as usize);
+                    app.render(&mut canvas);
+                }
+            }
+        }
+        assert_eq!(app.sidebar.headings.len(), 2);
     }
 }

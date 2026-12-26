@@ -3,10 +3,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod canvas;
+mod chrome;
 mod content;
 mod file;
 mod links;
+mod sidebar;
 mod source_view;
+mod tab;
 mod view;
 mod window;
 
@@ -17,36 +20,42 @@ use std::process::ExitCode;
 use std::thread;
 use std::time::Instant;
 
-use cosmic_text::{FontSystem, SwashCache};
-use tbd_editor::Editor;
+use cosmic_text::FontSystem;
 
 use crate::canvas::Canvas;
 use crate::file::Loaded;
-use crate::source_view::SourceView;
-use crate::view::View;
 
 const USAGE: &str = "\
-Usage: tbd-app [OPTIONS] [FILE]
+Usage: tbd-app [OPTIONS] [FILE...] [FOLDER]
+
+Each file opens in its own tab. A folder is shown in the sidebar.
 
 Options:
   --edit                 start in source mode (implied for a file that does not exist)
+  --split                start with source and formatted view side by side
+  --sidebar              start with the sidebar (implied by a folder)
   --dark                 start with the dark theme
   --timing               print the time to the first frame and the memory use, then exit
-  --screenshot OUT.ppm   render the first page to an image without opening a window
+  --screenshot OUT.ppm   render the window to an image without opening it
   --size WxH             window or image size in pixels (default 1000x800)
   -h, --help             show this help
 
-Keys: Ctrl+E switches between the formatted view and the source; Ctrl+S saves;
-F5 reloads; Ctrl +/-/0 zoom; Ctrl+D dark theme; Ctrl+Q quits.
+Keys: Ctrl+E view/source; Ctrl+P split view; Ctrl+B sidebar; Ctrl+S save; F5 reload;
+Ctrl+Tab and Ctrl+Shift+Tab next and previous tab; Ctrl+W close tab; Ctrl+Q quit;
+Ctrl +/-/0 zoom; Ctrl+D dark theme.
 View: arrows, Page Up/Down, Space, Home, End scroll; Alt+Left back.
 Source: Ctrl+Z/Ctrl+Y undo and redo; Ctrl+X/C/V clipboard; Tab/Shift+Tab indent.
-Both: drag selects, double click selects a word; Ctrl+A all. Click follows links in the view.";
+Both: drag selects, double click selects a word; Ctrl+A all. Click follows links in the view;
+middle click closes a tab.";
 
 const WELCOME: &str = "# tbd viewer\n\nStart with a file: `tbd-app notes.md`\n";
 
 pub struct Args {
-    pub file: Option<PathBuf>,
+    pub files: Vec<PathBuf>,
+    pub folder: Option<PathBuf>,
     pub edit: bool,
+    pub split: bool,
+    pub sidebar: bool,
     pub dark: bool,
     pub timing: bool,
     pub screenshot: Option<PathBuf>,
@@ -55,8 +64,11 @@ pub struct Args {
 
 fn parse_args() -> Result<Option<Args>, String> {
     let mut args = Args {
-        file: None,
+        files: Vec::new(),
+        folder: None,
         edit: false,
+        split: false,
+        sidebar: false,
         dark: false,
         timing: false,
         screenshot: None,
@@ -67,6 +79,8 @@ fn parse_args() -> Result<Option<Args>, String> {
         match argument.to_str() {
             Some("-h" | "--help") => return Ok(None),
             Some("--edit") => args.edit = true,
+            Some("--split") => args.split = true,
+            Some("--sidebar") => args.sidebar = true,
             Some("--dark") => args.dark = true,
             Some("--timing") => args.timing = true,
             Some("--screenshot") => {
@@ -85,7 +99,14 @@ fn parse_args() -> Result<Option<Args>, String> {
             Some(option) if option.starts_with('-') => {
                 return Err(format!("unknown option {option}"));
             }
-            _ => args.file = Some(argument.into()),
+            _ => {
+                let path = PathBuf::from(argument);
+                if path.is_dir() {
+                    args.folder = Some(path);
+                } else {
+                    args.files.push(path);
+                }
+            }
         }
     }
     Ok(Some(args))
@@ -104,27 +125,11 @@ pub fn load(path: Option<&PathBuf>) -> Result<Loaded, String> {
     }
 }
 
-fn screenshot(args: &Args, text: String, out: &PathBuf) -> Result<(), Box<dyn Error>> {
+fn screenshot(args: Args, loaded: Loaded, out: &PathBuf) -> Result<(), Box<dyn Error>> {
     let (width, height) = (args.size.0 as usize, args.size.1 as usize);
     let mut pixels = vec![0; width * height];
-    let mut canvas = Canvas {
-        pixels: &mut pixels,
-        width,
-        height,
-    };
-    let (mut fonts, mut swash) = (FontSystem::new(), SwashCache::new());
-    let mut view = View::new(content::build(text.clone()));
-    view.dark = args.dark;
-    if args.edit {
-        let mut editor = Editor::new(text);
-        let mut source = SourceView::default();
-        source.sync(&mut editor, width as f32, height as f32, 1.0);
-        canvas.clear(view.theme().background);
-        source.draw(&mut fonts, &mut swash, &mut canvas, view.theme(), &editor);
-    } else {
-        view.resize(width as f32, height as f32, 1.0);
-        view.draw(&mut fonts, &mut swash, &mut canvas);
-    }
+    let mut app = window::App::new(Instant::now(), args, loaded, FontSystem::new());
+    app.render(&mut Canvas::new(&mut pixels, width, height));
     let mut file = std::io::BufWriter::new(std::fs::File::create(out)?);
     write!(file, "P6\n{width} {height}\n255\n")?;
     for pixel in pixels {
@@ -140,12 +145,12 @@ fn run(started: Instant, args: Args) -> Result<(), Box<dyn Error>> {
         .screenshot
         .is_none()
         .then(|| thread::spawn(FontSystem::new));
-    let loaded = load(args.file.as_ref())?;
+    let loaded = load(args.files.first())?;
     match fonts {
         Some(fonts) => window::run(started, args, loaded, fonts),
         None => {
             let out = args.screenshot.clone().unwrap_or_default();
-            screenshot(&args, loaded.text, &out)
+            screenshot(args, loaded, &out)
         }
     }
 }

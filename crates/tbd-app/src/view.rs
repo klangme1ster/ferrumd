@@ -255,6 +255,7 @@ impl View {
             attrs
         };
         let mut buffer = Buffer::new_empty(base);
+        buffer.set_tab_width(4);
         buffer.set_size(Some(width), None);
         // Workaround for cosmic-text: text in the default attributes is not recorded as a span,
         // and the fast path for ASCII words then gives "**a**," a bold comma. A default that no
@@ -439,6 +440,54 @@ impl View {
 
     pub fn theme(&self) -> &'static Theme {
         if self.dark { &DARK } else { &LIGHT }
+    }
+
+    pub fn set_dark(&mut self, dark: bool) {
+        if self.dark != dark {
+            self.toggle_theme();
+        }
+    }
+
+    /// Frees the shaped text, for a document that is not shown.
+    pub fn release(&mut self) {
+        self.cache.clear();
+    }
+
+    /// Level, shown text and source position of every heading.
+    pub fn headings(&self) -> Vec<(u8, String, usize)> {
+        let heading = |(index, item): (usize, &Item)| match item.kind {
+            ItemKind::Text {
+                role: Role::Heading(level),
+                ..
+            } => Some((level, self.texts(index).concat(), item.source)),
+            _ => None,
+        };
+        self.items()
+            .iter()
+            .enumerate()
+            .filter_map(heading)
+            .collect()
+    }
+
+    /// Scrolls so that the source position `at` is `lead` pixels below the first line of the
+    /// viewport, as far as that is possible.
+    pub fn follow_source(&mut self, fonts: &mut FontSystem, at: usize, lead: f32) {
+        let after = self.items().partition_point(|item| item.source <= at);
+        let index = after.saturating_sub(1);
+        let Some(item) = self.items().get(index) else {
+            return;
+        };
+        let (start, gap) = (item.source, item.gap * self.scale);
+        let end = self.items().get(after).map_or(start, |next| next.source);
+        // How far into the item the position is, judged by its share of the source.
+        let part = if end > start {
+            (at.saturating_sub(start) as f32 / (end - start) as f32).min(1.0)
+        } else {
+            0.0
+        };
+        let height = self.height_of(fonts, index);
+        (self.top, self.offset) = (index, gap + part * (height - gap) - lead);
+        self.clamp(fonts);
     }
 
     pub fn toggle_theme(&mut self) {
@@ -936,11 +985,7 @@ mod tests {
         let (width, height) = (600, 400);
         view.resize(width as f32, height as f32, 1.0);
         let mut pixels = vec![0; width * height];
-        let mut canvas = Canvas {
-            pixels: &mut pixels,
-            width,
-            height,
-        };
+        let mut canvas = Canvas::new(&mut pixels, width, height);
         view.draw(fonts, &mut SwashCache::new(), &mut canvas);
         pixels
     }

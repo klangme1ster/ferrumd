@@ -291,6 +291,23 @@ impl SourceView {
         self.top
     }
 
+    /// Where the top line starts relative to the first line of the viewport (zero or less).
+    pub fn top_lead(&self) -> f32 {
+        -self.offset
+    }
+
+    /// The height of the cursor line's position below the first line of the viewport.
+    pub fn lead_of(&self, caret_y: f32) -> f32 {
+        caret_y - self.padding()
+    }
+
+    /// Scrolled as far down as possible, and not merely because the text is short.
+    pub fn at_bottom(&self) -> bool {
+        let below: f32 = self.heights[self.top..].iter().sum();
+        (self.top > 0 || self.offset > 0.0)
+            && below - self.offset + 2.0 * self.padding() <= self.height + 1.0
+    }
+
     pub fn show_line(&mut self, line: usize) {
         (self.top, self.offset) = (line.min(self.heights.len().saturating_sub(1)), 0.0);
     }
@@ -622,11 +639,7 @@ mod tests {
                 editor.type_text("x");
                 view.sync(&mut editor, 1000.0, 800.0, 1.0);
                 view.reveal_cursor(&mut fonts, &editor, &LIGHT);
-                let mut canvas = Canvas {
-                    pixels: &mut pixels,
-                    width,
-                    height,
-                };
+                let mut canvas = Canvas::new(&mut pixels, width, height);
                 canvas.clear(LIGHT.background);
                 view.draw(&mut fonts, &mut swash, &mut canvas, &LIGHT, &editor);
                 times.push(started.elapsed());

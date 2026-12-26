@@ -1,0 +1,337 @@
+//! Tab bar, sidebar and status line. Drawing them records what can be clicked.
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping, SwashCache, Weight};
+
+use crate::canvas::{Canvas, Rect};
+use crate::sidebar::Sidebar;
+use crate::tab::{Mode, Tab, identity};
+use crate::view::{Theme, color, paint_buffer};
+
+pub const BAR_HEIGHT: f32 = 32.0;
+pub const STATUS_HEIGHT: f32 = 26.0;
+pub const SIDEBAR_WIDTH: f32 = 240.0;
+pub const ROW_HEIGHT: f32 = 24.0;
+const TEXT_SIZE: f32 = 13.5;
+const TAB_MAX: f32 = 220.0;
+const CACHE_LIMIT: usize = 1000;
+
+/// What a click on a part of the frame does.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Action {
+    Sidebar,
+    Show(Mode),
+    Tab(usize),
+    Close(usize),
+    Files,
+    Outline,
+    Entry(usize),
+    Heading(usize),
+}
+
+/// The clickable areas of the last frame; later ones lie on top.
+#[derive(Default)]
+pub struct Hits(Vec<(Rect, Action)>);
+
+impl Hits {
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+
+    pub fn at(&self, x: f32, y: f32) -> Option<Action> {
+        let found = self.0.iter().rev().find(|(area, _)| area.contains(x, y));
+        found.map(|&(_, action)| action)
+    }
+}
+
+/// Shaped single-line labels.
+#[derive(Default)]
+pub struct Labels(HashMap<(String, u32, u32, bool), Buffer>);
+
+/// Everything needed to draw text of the frame.
+pub struct Pen<'a> {
+    pub fonts: &'a mut FontSystem,
+    pub swash: &'a mut SwashCache,
+    pub labels: &'a mut Labels,
+    pub theme: &'static Theme,
+    pub scale: f32,
+}
+
+impl Pen<'_> {
+    fn label(&mut self, text: &str, ink: u32, bold: bool) -> (&Buffer, f32) {
+        if self.labels.0.len() > CACHE_LIMIT {
+            self.labels.0.clear();
+        }
+        let size = TEXT_SIZE * self.scale;
+        let key = (text.to_owned(), ink, size.to_bits(), bold);
+        let fonts = &mut *self.fonts;
+        let buffer = self.labels.0.entry(key).or_insert_with(|| {
+            let mut buffer = Buffer::new_empty(Metrics::new(size, (size * 1.4).round()));
+            let mut attrs = Attrs::new().family(Family::SansSerif).color(color(ink));
+            if bold {
+                attrs = attrs.weight(Weight::BOLD);
+            }
+            buffer.set_text(text, &attrs, Shaping::Advanced, None);
+            buffer.shape_until_scroll(fonts, false);
+            buffer
+        });
+        let width = buffer.layout_runs().next().map_or(0.0, |r| r.line_w);
+        (buffer, width)
+    }
+
+    pub fn width(&mut self, text: &str) -> f32 {
+        self.label(text, self.theme.text, false).1
+    }
+
+    /// Draws `text` vertically centered in `area`, starting `indent` from its left edge and
+    /// cut off at its right edge.
+    pub fn text(
+        &mut self,
+        canvas: &mut Canvas,
+        text: &str,
+        area: Rect,
+        indent: f32,
+        ink: u32,
+        bold: bool,
+    ) {
+        let mut pane = canvas.pane(area);
+        let (theme, scale) = (self.theme, self.scale);
+        self.label(text, ink, bold);
+        let size = TEXT_SIZE * scale;
+        let key = (text.to_owned(), ink, size.to_bits(), bold);
+        let Some(buffer) = self.labels.0.get(&key) else {
+            return;
+        };
+        let y = ((area.height - buffer.metrics().line_height) / 2.0).round();
+        paint_buffer(
+            &mut pane,
+            self.fonts,
+            self.swash,
+            theme,
+            buffer,
+            (indent, y),
+            scale,
+            false,
+        );
+    }
+}
+
+/// A button with centered text; returns nothing but records the click area.
+fn button(
+    canvas: &mut Canvas,
+    pen: &mut Pen,
+    hits: &mut Hits,
+    area: Rect,
+    text: &str,
+    active: bool,
+    action: Action,
+) {
+    let theme = pen.theme;
+    if active {
+        canvas.rect(area.x, area.y, area.width, area.height, theme.background);
+    }
+    let indent = ((area.width - pen.width(text)) / 2.0).max(0.0);
+    let ink = if active { theme.text } else { theme.muted };
+    pen.text(canvas, text, area, indent, ink, false);
+    hits.0.push((area, action));
+}
+
+/// The bar above the text: sidebar switch, one tab per file, and the three modes.
+pub fn tab_bar(
+    canvas: &mut Canvas,
+    pen: &mut Pen,
+    hits: &mut Hits,
+    bar: Rect,
+    tabs: &[Tab],
+    active: usize,
+    mode: Mode,
+) {
+    let (theme, s) = (pen.theme, pen.scale);
+    canvas.rect(bar.x, bar.y, bar.width, bar.height, theme.panel);
+    canvas.rect(bar.x, bar.y + bar.height - 1.0, bar.width, 1.0, theme.line);
+    let inner = |x: f32, width: f32| Rect {
+        x,
+        y: bar.y,
+        width,
+        height: bar.height - 1.0,
+    };
+
+    let switch = inner(bar.x, 36.0 * s);
+    button(canvas, pen, hits, switch, "☰", false, Action::Sidebar);
+
+    let modes = [
+        ("View", Mode::View),
+        ("Split", Mode::Split),
+        ("Source", Mode::Source),
+    ];
+    let mode_width = 60.0 * s;
+    let modes_left = bar.x + bar.width - mode_width * modes.len() as f32;
+    for (number, (name, wanted)) in modes.into_iter().enumerate() {
+        let area = inner(modes_left + number as f32 * mode_width, mode_width);
+        let action = Action::Show(wanted);
+        button(canvas, pen, hits, area, name, mode == wanted, action);
+    }
+
+    let left = switch.x + switch.width;
+    let room = (modes_left - left - 8.0 * s).max(0.0);
+    let close = 24.0 * s;
+    let labels: Vec<(String, f32)> = tabs
+        .iter()
+        .map(|tab| {
+            let mark = if tab.editor.is_modified() { "• " } else { "" };
+            let label = format!("{mark}{}", tab.name());
+            let width = (pen.width(&label) + 14.0 * s + close).min(TAB_MAX * s);
+            (label, width)
+        })
+        .collect();
+    let wanted: f32 = labels.iter().map(|(_, width)| width).sum();
+    // Too many tabs share the room evenly.
+    let share = (wanted > room).then(|| room / tabs.len().max(1) as f32);
+    let mut x = left;
+    for (index, (label, width)) in labels.into_iter().enumerate() {
+        let width = share.unwrap_or(width).floor();
+        let area = inner(x, width);
+        if index == active {
+            canvas.rect(area.x, area.y, width, bar.height, theme.background);
+            canvas.rect(area.x, area.y, width, 2.0 * s, theme.link);
+        }
+        let ink = if index == active {
+            theme.text
+        } else {
+            theme.muted
+        };
+        let title = Rect {
+            width: (width - close).max(0.0),
+            ..area
+        };
+        pen.text(canvas, &label, title, 10.0 * s, ink, false);
+        hits.0.push((area, Action::Tab(index)));
+        // A very narrow tab has no room for a close button; middle click still works.
+        if width > 2.0 * close {
+            let cross = Rect {
+                x: x + width - close,
+                width: close,
+                ..area
+            };
+            let indent = (close - pen.width("×")) / 2.0;
+            pen.text(canvas, "×", cross, indent, theme.muted, false);
+            hits.0.push((cross, Action::Close(index)));
+        }
+        canvas.rect(x + width - 1.0, area.y, 1.0, area.height, theme.line);
+        x += width;
+    }
+}
+
+/// The sidebar with its two lists. `current` is the file of the shown tab.
+pub fn sidebar(
+    canvas: &mut Canvas,
+    pen: &mut Pen,
+    hits: &mut Hits,
+    area: Rect,
+    sidebar: &mut Sidebar,
+    current: Option<&Path>,
+) {
+    let (theme, s) = (pen.theme, pen.scale);
+    canvas.rect(area.x, area.y, area.width, area.height, theme.panel);
+    let header = (BAR_HEIGHT * s).round().min(area.height);
+    let row = (ROW_HEIGHT * s).round();
+    let list = Rect {
+        y: area.y + header,
+        height: area.height - header,
+        ..area
+    };
+    let outline = sidebar.outline;
+    let count = if outline {
+        sidebar.headings.len()
+    } else {
+        sidebar.entries.len()
+    };
+    let slot = usize::from(outline);
+    let limit = (count as f32 * row - list.height + row).max(0.0);
+    sidebar.scroll[slot] = sidebar.scroll[slot].clamp(0.0, limit);
+    let scroll = sidebar.scroll[slot].round();
+
+    let current = current.map(identity);
+    let first = (scroll / row) as usize;
+    let visible = (list.height / row) as usize + 2;
+    let mut pane = canvas.pane(list);
+    for index in (first..count).take(visible) {
+        let y = index as f32 * row - scroll;
+        let line = Rect {
+            x: 0.0,
+            y,
+            width: (list.width - 1.0).max(0.0),
+            height: row,
+        };
+        // A row can reach above the list; the click area must not.
+        let shown = Rect {
+            x: area.x,
+            y: list.y + y.max(0.0),
+            width: line.width,
+            height: row + y.min(0.0),
+        };
+        if outline {
+            let (level, text, _) = &sidebar.headings[index];
+            let indent = 10.0 * s + f32::from(level.saturating_sub(1)) * 14.0 * s;
+            pen.text(&mut pane, text, line, indent, theme.text, *level == 1);
+            hits.0.push((shown, Action::Heading(index)));
+        } else {
+            let entry = &sidebar.entries[index];
+            if !entry.folder && current.as_deref() == Some(entry.path.as_path()) {
+                pane.rect(0.0, y, line.width, row, theme.selection);
+            }
+            let indent = 10.0 * s + entry.depth as f32 * 14.0 * s;
+            if entry.folder {
+                let arrow = if entry.open { "▾" } else { "▸" };
+                pen.text(&mut pane, arrow, line, indent, theme.muted, false);
+            }
+            let name = indent + 14.0 * s;
+            pen.text(&mut pane, &entry.name, line, name, theme.text, false);
+            hits.0.push((shown, Action::Entry(index)));
+        }
+    }
+
+    // The header lies over the list.
+    let half = (area.width / 2.0).floor();
+    let tab = |x: f32| Rect {
+        x,
+        y: area.y,
+        width: half,
+        height: header,
+    };
+    button(
+        canvas,
+        pen,
+        hits,
+        tab(area.x),
+        "Files",
+        !outline,
+        Action::Files,
+    );
+    let second = tab(area.x + half);
+    button(
+        canvas,
+        pen,
+        hits,
+        second,
+        "Outline",
+        outline,
+        Action::Outline,
+    );
+    canvas.rect(
+        area.x + area.width - 1.0,
+        area.y,
+        1.0,
+        area.height,
+        theme.line,
+    );
+}
+
+pub fn status_line(canvas: &mut Canvas, pen: &mut Pen, area: Rect, text: &str) {
+    let theme = pen.theme;
+    canvas.rect(area.x, area.y, area.width, area.height, theme.panel);
+    canvas.rect(area.x, area.y, area.width, 1.0, theme.line);
+    pen.text(canvas, text, area, 12.0 * pen.scale, theme.muted, false);
+}

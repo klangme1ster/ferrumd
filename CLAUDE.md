@@ -6,8 +6,8 @@ Architecture and decisions: docs/adr/0001-native-rust-text-first.md.
 ## Layout
 - `crates/tbd-syntax`: block parser, no dependencies. Describes the source, never copies it.
 - `crates/tbd-inline`: inline lexer, ported from MarkText.
-- `crates/tbd-editor`: text, cursor and undo without user interface, no dependencies.
-- `crates/tbd-app`: viewer and editor (winit, softbuffer, cosmic-text, arboard).
+- `crates/tbd-editor`: text, cursor and undo without user interface (only unicode-segmentation).
+- `crates/tbd-app`: viewer and editor (winit, softbuffer, cosmic-text, arboard); `window.rs` input and layout, `tab.rs` one open file, `chrome.rs` tab bar, sidebar and status line.
 - `upstream/marktext`: read-only reference (submodule). `fixtures/golden`: upstream inline tokens.
 
 ## Checks
