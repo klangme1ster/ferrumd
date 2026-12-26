@@ -118,6 +118,8 @@ pub fn spans(line: &str, kind: LineKind) -> Vec<(Range<usize>, Ink)> {
     let mut at = start;
     // Where the text of a possible link began.
     let mut bracket = None;
+    // Searching the rest of a long line again for every bracket would take ages.
+    let last_close = line.rfind(')').unwrap_or(0);
     while at < bytes.len() {
         match bytes[at] {
             b'\\' => at += 1,
@@ -133,7 +135,7 @@ pub fn spans(line: &str, kind: LineKind) -> Vec<(Range<usize>, Ink)> {
                 at += run - 1;
             }
             b'[' => bracket = Some(at),
-            b']' if bytes.get(at + 1) == Some(&b'(') => {
+            b']' if bytes.get(at + 1) == Some(&b'(') && at < last_close => {
                 if let (Some(open), Some(close)) = (bracket, line[at..].find(')')) {
                     special.push((open..at + 1, Ink::Accent));
                     special.push((at + 1..at + close + 1, Ink::Muted));

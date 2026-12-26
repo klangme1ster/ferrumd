@@ -1,14 +1,13 @@
 //! Keeping up with the disk: changes made by other programs, and copies of unsaved texts.
 
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use super::App;
 use crate::file::{self, Loaded};
 use crate::recovery::{Copy, Recovery};
 use crate::sidebar::Panel;
-use crate::tab::{Foreign, Mode, Tab, identity};
+use crate::tab::{Foreign, Mode, Tab};
 
 /// Unsaved changes reach their copy this long after the first of them.
 const COPY_DELAY: Duration = Duration::from_secs(2);
@@ -20,32 +19,29 @@ const WATCH_INTERVAL: Duration = Duration::from_secs(1);
 /// New files are less urgent than changes to the text on screen.
 const TREE_INTERVAL: Duration = Duration::from_secs(5);
 
-fn absolute(path: &Path) -> PathBuf {
-    identity(&std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()))
-}
-
 impl App {
     /// Looks whether another program changed the file of the shown tab. An unchanged text is
     /// loaded again; unsaved changes stay, and saving will ask.
     pub(super) fn check_disk(&mut self) {
-        let tab = self.tab();
+        let tab = self.tab_mut();
         let Some(path) = tab.file.clone() else {
             return;
         };
+        tab.disk.seen = file::look(&path);
         let Ok(stamp) = file::read_stamp(&path) else {
             return;
         };
         if stamp == tab.disk.stamp {
-            self.tab_mut().foreign = None;
+            tab.foreign = None;
             return;
         }
         // The notice stays until the difference is resolved.
         if stamp.is_none() {
-            self.tab_mut().foreign = Some(Foreign::Removed);
+            tab.foreign = Some(Foreign::Removed);
             return;
         }
         if tab.editor.is_modified() {
-            self.tab_mut().foreign = Some(Foreign::Changed);
+            tab.foreign = Some(Foreign::Changed);
             return;
         }
         match crate::load(Some(&path)) {
@@ -64,14 +60,9 @@ impl App {
         let Some(path) = &tab.file else {
             return false;
         };
-        let seen = fs::metadata(path)
-            .ok()
-            .and_then(|m| Some((m.len(), m.modified().ok()?)));
-        let now = Some((tab.id, seen));
-        if self.watched == now {
+        if file::look(path) == tab.disk.seen {
             return false;
         }
-        self.watched = now;
         self.check_disk();
         true
     }
@@ -111,14 +102,11 @@ impl App {
             tab.take(loaded);
             self.finder.forget_matches();
         } else {
-            let (cursor, top) = (tab.editor.cursor(), tab.source.top_line());
-            if loaded.text != tab.editor.text() {
-                let whole = 0..tab.editor.text().len();
-                tab.editor.replace(whole, &loaded.text);
-                tab.editor.set_cursor(cursor, false);
-            }
+            let top = tab.source.top_line();
+            tab.editor.set_text(&loaded.text);
             tab.editor.mark_saved();
-            (tab.disk.bom, tab.disk.stamp) = (loaded.bom, loaded.stamp);
+            let disk = &mut tab.disk;
+            (disk.bom, disk.stamp, disk.seen) = (loaded.bom, loaded.stamp, loaded.seen);
             if self.mode != Mode::View {
                 self.sync();
                 self.tab_mut().source.show_line(top);
@@ -172,7 +160,7 @@ impl App {
                 continue;
             }
             let copy = Copy {
-                file: tab.file.as_deref().map(absolute),
+                file: tab.place.clone(),
                 stamp: tab.disk.stamp,
                 bom: tab.disk.bom,
                 text: tab.editor.text().to_owned(),
@@ -237,32 +225,25 @@ impl App {
 
     /// Puts an unsaved text into a tab; false if the file already has that content.
     fn restore(&mut self, copy: &Copy) -> bool {
-        let existing = copy.file.as_deref().filter(|p| p.is_file());
-        if let Some(path) = existing
-            && !self.open_file(path.to_path_buf())
-        {
-            return false;
-        }
-        // A file that is gone, a text without a name, or a second copy of one file.
-        if existing.is_none() || self.tab().editor.is_modified() {
+        let existing = copy.file.as_deref().filter(|p| p.exists());
+        let usable = existing.is_some_and(|path| self.open_file(path.to_path_buf()))
+            && !self.tab().disk.read_only
+            && !self.tab().editor.is_modified();
+        // A file that is gone or cannot be used any more, a text without a name, or a second
+        // copy of one file. The copy is deleted after this, so its text must end up in a tab.
+        if !usable {
             let file = copy.file.clone().filter(|_| existing.is_none());
-            let empty = Loaded {
-                text: String::new(),
-                bom: copy.bom,
-                read_only: false,
-                stamp: None,
-            };
-            self.add_tab(Tab::new(self.next_id, file, empty));
+            self.add_tab(Tab::new(self.next_id, file, Loaded::default()));
         }
         let tab = self.tab_mut();
-        if tab.disk.read_only || tab.editor.text() == copy.text {
+        if tab.editor.text() == copy.text {
             return false;
         }
-        let whole = 0..tab.editor.text().len();
-        tab.editor.replace(whole, &copy.text);
+        tab.editor.set_text(&copy.text);
         tab.editor.set_cursor(0, false);
         // Saving compares with the version the changes were made to.
         (tab.disk.stamp, tab.disk.bom) = (copy.stamp, copy.bom);
+        self.check_disk();
         if self.mode != Mode::Source {
             self.tab_mut().refresh_view();
         }

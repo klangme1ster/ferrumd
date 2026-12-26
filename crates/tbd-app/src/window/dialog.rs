@@ -373,11 +373,7 @@ impl App {
     /// Gives the current text a file name. An existing file is only replaced when `agreed`
     /// names it, which the message of the error asks for.
     fn save_as(&mut self, path: &Path, agreed: Option<&PathBuf>) -> Result<(), String> {
-        let wanted = Some(identity(path));
-        let taken = self.tabs.iter().enumerate().any(|(index, tab)| {
-            index != self.active && tab.file.as_deref().map(identity) == wanted
-        });
-        if taken {
+        if self.tab_of(path).is_some_and(|index| index != self.active) {
             return Err("That file is open in another tab".to_owned());
         }
         let tab = &mut self.tabs[self.active];
@@ -390,10 +386,8 @@ impl App {
         }
         match file::save(path, tab.editor.text(), tab.disk.bom, None, force) {
             Ok(stamp) => {
-                tab.disk.stamp = Some(stamp);
-                tab.foreign = None;
-                tab.file = Some(path.to_path_buf());
-                tab.editor.mark_saved();
+                tab.set_file(path.to_path_buf());
+                tab.saved(stamp);
                 self.remember(path);
                 self.sidebar.refresh();
                 self.say("Saved");

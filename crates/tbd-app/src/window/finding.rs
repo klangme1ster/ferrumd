@@ -329,11 +329,11 @@ impl App {
                 let open: Vec<_> = self
                     .tabs
                     .iter()
-                    .filter_map(|t| Some((identity(t.file.as_deref()?), t.editor.text())))
+                    .filter_map(|t| Some((t.place.as_ref()?, t.editor.text())))
                     .collect();
                 let results = folder::search(self.sidebar.root(), &search, |path| {
                     let wanted = identity(path);
-                    let found = open.iter().find(|(file, _)| *file == wanted);
+                    let found = open.iter().find(|(place, _)| **place == wanted);
                     found.map(|&(_, text)| text)
                 });
                 self.sidebar.results = Some(results);

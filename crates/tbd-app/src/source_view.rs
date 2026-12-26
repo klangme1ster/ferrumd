@@ -4,6 +4,7 @@
 //! reshapes just the line that changed.
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::ops::Range;
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Shaping, Stretch, SwashCache, Weight};
@@ -12,19 +13,30 @@ use tbd_editor::{Editor, LineChange};
 use crate::canvas::Canvas;
 use crate::content::Role;
 use crate::highlight::{self, Ink, LineKind};
+use crate::scroll::{self, MARGIN};
 use crate::view::{Theme, color, metrics, paint_buffer};
 
 const COLUMN_WIDTH: f32 = 900.0;
-const MARGIN: f32 = 32.0;
-const SCROLLBAR: f32 = 10.0;
-const CACHE_LIMIT: usize = 2000;
+/// Shaped lines and bytes of their text that are kept. Shaped text takes many times the memory
+/// of the text itself, and every key pressed in a long line leaves another version of it.
+const CACHE_LINES: usize = 2000;
+const CACHE_BYTES: usize = if cfg!(test) { 20_000 } else { 200_000 };
+/// The source looks like the code in the formatted view.
+const CODE: Role = Role::Code {
+    first: false,
+    last: false,
+};
 
 #[derive(Default)]
 pub struct SourceView {
     /// Height of each line, exact where `exact` is set.
     heights: Vec<f32>,
     exact: Vec<bool>,
-    cache: HashMap<(LineKind, String), Buffer>,
+    /// Shaped lines with the number of the frame that last used them.
+    cache: HashMap<(LineKind, String), (Buffer, u64)>,
+    /// Bytes of text in `cache`.
+    cached: usize,
+    frame: u64,
     /// The kind of every line, for coloring.
     kinds: Vec<LineKind>,
     width: f32,
@@ -112,21 +124,12 @@ impl SourceView {
     }
 
     fn line_height(&self) -> f32 {
-        metrics(
-            Role::Code {
-                first: false,
-                last: false,
-            },
-            self.scale,
-        )
-        .line_height
+        metrics(CODE, self.scale).line_height
     }
 
+    /// Left edge and width of the text column.
     fn column(&self) -> (f32, f32) {
-        let width = (self.width - 2.0 * MARGIN * self.scale)
-            .min(COLUMN_WIDTH * self.scale)
-            .max(50.0);
-        (((self.width - width) / 2.0).max(0.0).floor(), width)
+        scroll::column(self.width, self.scale, COLUMN_WIDTH)
     }
 
     fn estimate(&self, length: usize) -> f32 {
@@ -137,6 +140,7 @@ impl SourceView {
     /// Drops the shaped lines, after a change of colors.
     pub fn restyle(&mut self) {
         self.cache.clear();
+        self.cached = 0;
     }
 
     /// Measures a line again, after its composed text changed.
@@ -184,7 +188,7 @@ impl SourceView {
         let reflow = width != self.width || scale != self.scale;
         (self.width, self.height, self.scale) = (width, height, scale);
         if reflow {
-            self.cache.clear();
+            self.restyle();
         }
         let changes = editor.take_changes();
         if self.heights.is_empty() || !self.update_kinds(editor, &changes) {
@@ -222,47 +226,55 @@ impl SourceView {
         text: &str,
         theme: &Theme,
     ) -> &Buffer {
-        if self.cache.len() > CACHE_LIMIT {
-            self.cache.clear();
-        }
         let kind = self.kinds.get(line).copied().unwrap_or(LineKind::Text);
-        let key = (kind, text.to_owned());
-        if !self.cache.contains_key(&key) {
-            let role = Role::Code {
-                first: false,
-                last: false,
+        let (size, width, frame) = (metrics(CODE, self.scale), self.column().1, self.frame);
+        let entry = match self.cache.entry((kind, text.to_owned())) {
+            Entry::Occupied(entry) => {
+                let (buffer, used) = entry.into_mut();
+                *used = frame;
+                return buffer;
+            }
+            Entry::Vacant(entry) => entry,
+        };
+        let attrs = |ink: Ink| {
+            let ink_color = match ink {
+                Ink::Text => theme.text,
+                Ink::Accent => theme.link,
+                Ink::Code => theme.code,
+                Ink::Muted => theme.muted,
             };
-            let mut buffer = Buffer::new_empty(metrics(role, self.scale));
-            buffer.set_tab_width(4);
-            buffer.set_size(Some(self.column().1), None);
-            let attrs = |ink: Ink| {
-                let ink_color = match ink {
-                    Ink::Text => theme.text,
-                    Ink::Accent => theme.link,
-                    Ink::Code => theme.code,
-                    Ink::Muted => theme.muted,
-                };
-                let attrs = Attrs::new()
-                    .family(Family::Monospace)
-                    .color(color(ink_color));
-                if kind == LineKind::Heading {
-                    attrs.weight(Weight::BOLD)
-                } else {
-                    attrs
-                }
-            };
-            let spans: Vec<(&str, Attrs)> = highlight::spans(text, kind)
-                .into_iter()
-                .map(|(range, ink)| (&text[range], attrs(ink)))
-                .collect();
-            // Default attributes that no span uses, or cosmic-text drops span styles on its
-            // fast path for ASCII words. See docs/known-issues.md.
-            let unused = attrs(Ink::Text).stretch(Stretch::UltraCondensed);
-            buffer.set_rich_text(spans, &unused, Shaping::Advanced, None);
-            buffer.shape_until_scroll(fonts, false);
-            self.cache.insert(key.clone(), buffer);
+            let attrs = Attrs::new()
+                .family(Family::Monospace)
+                .color(color(ink_color));
+            if kind == LineKind::Heading {
+                attrs.weight(Weight::BOLD)
+            } else {
+                attrs
+            }
+        };
+        let spans: Vec<(&str, Attrs)> = highlight::spans(text, kind)
+            .into_iter()
+            .map(|(range, ink)| (&text[range], attrs(ink)))
+            .collect();
+        let mut buffer = Buffer::new_empty(size);
+        buffer.set_tab_width(4);
+        buffer.set_size(Some(width), None);
+        // Default attributes that no span uses, or cosmic-text drops span styles on its
+        // fast path for ASCII words. See docs/known-issues.md.
+        let unused = attrs(Ink::Text).stretch(Stretch::UltraCondensed);
+        buffer.set_rich_text(spans, &unused, Shaping::Advanced, None);
+        buffer.shape_until_scroll(fonts, false);
+        self.cached += text.len();
+        &entry.insert((buffer, frame)).0
+    }
+
+    /// Drops the lines the last frame did not use once there are too many.
+    fn trim_cache(&mut self) {
+        if self.cache.len() > CACHE_LINES || self.cached > CACHE_BYTES {
+            let frame = self.frame;
+            self.cache.retain(|_, (_, used)| *used == frame);
+            self.cached = self.cache.keys().map(|(_, text)| text.len()).sum();
         }
-        &self.cache[&key]
     }
 
     /// The shown text of a line (with composed text) and the cursor position in it.
@@ -301,34 +313,13 @@ impl SourceView {
         MARGIN / 2.0 * self.scale
     }
 
+    /// Keeps the position inside the text.
     fn clamp(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme) {
-        while self.top + 1 < self.heights.len() {
-            let height = self.height_of(fonts, editor, self.top, theme);
-            if self.offset < height {
-                break;
-            }
-            self.offset -= height;
-            self.top += 1;
-        }
-        self.walk_up(fonts, editor, theme);
-        let mut below = 2.0 * self.padding() - self.offset;
-        let mut line = self.top;
-        while below < self.height && line < self.heights.len() {
-            below += self.height_of(fonts, editor, line, theme);
-            line += 1;
-        }
-        if below < self.height {
-            self.offset -= self.height - below;
-            self.walk_up(fonts, editor, theme);
-        }
-    }
-
-    fn walk_up(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme) {
-        while self.offset < 0.0 && self.top > 0 {
-            self.top -= 1;
-            self.offset += self.height_of(fonts, editor, self.top, theme);
-        }
-        self.offset = self.offset.max(0.0);
+        let (count, height, padding) = (self.heights.len(), self.height, self.padding());
+        let at = (self.top, self.offset);
+        (self.top, self.offset) = scroll::settle(at, count, height, padding, |line| {
+            self.height_of(fonts, editor, line, theme)
+        });
     }
 
     pub fn scroll(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme, delta: f32) {
@@ -338,19 +329,12 @@ impl SourceView {
 
     /// Scrolls to the relative position `fraction` of the text.
     pub fn jump(&mut self, fonts: &mut FontSystem, editor: &Editor, theme: &Theme, fraction: f32) {
-        let total: f32 = self.heights.iter().sum();
-        let mut target = fraction.clamp(0.0, 1.0) * (total - self.height).max(0.0);
-        let mut line = 0;
-        while line + 1 < self.heights.len() && target >= self.heights[line] {
-            target -= self.heights[line];
-            line += 1;
-        }
-        (self.top, self.offset) = (line, target);
+        (self.top, self.offset) = scroll::jump(&self.heights, self.height, fraction);
         self.clamp(fonts, editor, theme);
     }
 
     pub fn on_scrollbar(&self, x: f32) -> bool {
-        x >= self.width - SCROLLBAR * self.scale
+        scroll::on_scrollbar(x, self.width, self.scale)
     }
 
     pub fn top_line(&self) -> usize {
@@ -542,6 +526,7 @@ impl SourceView {
         theme: &Theme,
         editor: &Editor,
     ) {
+        self.frame += 1;
         self.clamp(fonts, editor, theme);
         let (left, width) = self.column();
         let s = self.scale;
@@ -597,24 +582,15 @@ impl SourceView {
             line += 1;
         }
         self.highlights = highlights;
-        self.draw_scrollbar(canvas, theme);
-    }
-
-    fn draw_scrollbar(&self, canvas: &mut Canvas, theme: &Theme) {
-        let total: f32 = self.heights.iter().sum::<f32>() + 2.0 * self.padding();
-        if total <= self.height {
-            return;
-        }
-        let above: f32 = self.heights[..self.top].iter().sum::<f32>() + self.offset;
-        let length = (self.height * self.height / total).max(24.0 * self.scale);
-        let position = (above / (total - self.height)).clamp(0.0, 1.0) * (self.height - length);
-        let width = SCROLLBAR * self.scale;
-        canvas.rect(
-            self.width - width + 2.0,
-            position,
-            width - 4.0,
-            length,
-            theme.line,
+        self.trim_cache();
+        scroll::draw_scrollbar(
+            canvas,
+            theme,
+            &self.heights,
+            (self.top, self.offset),
+            (self.width, self.height),
+            self.padding(),
+            self.scale,
         );
     }
 }
@@ -692,6 +668,22 @@ mod tests {
         editor.set_cursor(0, false);
         view.reveal_cursor(&mut fonts, &editor, &LIGHT);
         assert_eq!(view.top_line(), 0);
+    }
+
+    #[test]
+    fn typing_in_a_long_line_does_not_pile_up_versions_of_it() {
+        let (mut fonts, mut editor, mut view) = setup(&"word ".repeat(600));
+        let mut swash = SwashCache::new();
+        let mut pixels = vec![0; 400 * 300];
+        for _ in 0..12 {
+            editor.type_text("x");
+            view.sync(&mut editor, 400.0, 300.0, 1.0);
+            let mut canvas = Canvas::new(&mut pixels, 400, 300);
+            view.draw(&mut fonts, &mut swash, &mut canvas, &LIGHT, &editor);
+        }
+        let held: usize = view.cache.keys().map(|(_, text)| text.len()).sum();
+        assert!(held <= CACHE_BYTES + 3_100, "{held}");
+        assert_eq!(held, view.cached);
     }
 
     /// `cargo test --release -p tbd-app keystroke -- --ignored --nocapture`

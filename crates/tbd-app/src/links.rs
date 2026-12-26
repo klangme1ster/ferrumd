@@ -4,6 +4,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use crate::sidebar::is_text;
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Target {
     /// A place in the current document.
@@ -65,14 +67,7 @@ pub fn classify(link: &str, current: Option<&Path>) -> Target {
     if path.contains(':') || path.replace('\\', "/").starts_with("//") {
         return Target::Refused;
     }
-    let text_document = Path::new(&path)
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| {
-            ["md", "markdown", "mdown", "mkd", "txt"]
-                .iter()
-                .any(|known| e.eq_ignore_ascii_case(known))
-        });
+    let text_document = is_text(Path::new(&path));
     match current.and_then(Path::parent) {
         Some(folder) if text_document => Target::Document {
             path: folder.join(path),

@@ -9,7 +9,7 @@ use tbd_editor::Editor;
 use crate::canvas::{Canvas, Rect};
 use crate::folder::Row;
 use crate::sidebar::{Panel, Sidebar};
-use crate::tab::{Mode, Tab, identity};
+use crate::tab::{Mode, Tab};
 use crate::view::{Theme, color, paint_buffer};
 use crate::window::{Command, Input, Toggle};
 
@@ -332,7 +332,7 @@ pub fn tab_bar(
     }
 }
 
-/// The sidebar with its two lists. `current` is the file of the shown tab.
+/// The sidebar with its two lists. `current` is the identity of the shown file.
 pub fn sidebar(
     canvas: &mut Canvas,
     pen: &mut Pen,
@@ -361,7 +361,6 @@ pub fn sidebar(
     sidebar.scroll[slot] = sidebar.scroll[slot].clamp(0.0, limit);
     let scroll = sidebar.scroll[slot].round();
 
-    let current = current.map(identity);
     let first = (scroll / row) as usize;
     let visible = (list.height / row) as usize + 2;
     let mut pane = canvas.pane(list);
@@ -389,7 +388,7 @@ pub fn sidebar(
             }
             Panel::Files => {
                 let entry = &sidebar.entries[index];
-                if !entry.folder && current.as_deref() == Some(entry.path.as_path()) {
+                if !entry.folder && current == Some(entry.path.as_path()) {
                     pane.rect(0.0, y, line.width, row, theme.selection);
                 }
                 let indent = 10.0 * s + entry.depth as f32 * 14.0 * s;

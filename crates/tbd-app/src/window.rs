@@ -1,17 +1,25 @@
-//! Window, input and presentation. Redraws only on events and on changes of the shown file
-//! or the file tree, which are looked for every second or few seconds; an idle app uses next to no CPU.
+//! The window: input, layout and presentation.
+//!
+//! [`App`] holds the whole state of the program. Input changes it, `render` draws it, and
+//! nothing is drawn unless something happened. Without input the program wakes up only to look
+//! whether the shown file or the file tree changed, so that it uses next to no CPU.
+//!
+//! The submodules extend `App` by one topic each: menus, dialogs, finding, and keeping up with
+//! the disk.
 
 mod dialog;
 mod finding;
 mod menu;
 mod safety;
+#[cfg(test)]
+mod tests;
 
 use std::error::Error;
 use std::num::NonZeroU32;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use cosmic_text::{FontSystem, SwashCache};
 use tbd_editor::Editor;
@@ -135,6 +143,14 @@ struct Screen {
     surface: softbuffer::Surface<Rc<Window>, Rc<Window>>,
 }
 
+/// Where a link was followed: the tab, its file in case the tab is closed, and the position.
+struct Place {
+    tab: u64,
+    file: Option<PathBuf>,
+    position: (usize, f32),
+}
+
+/// The program: all open files, the parts of the window and what the user is doing.
 pub struct App {
     started: Instant,
     args: Args,
@@ -158,8 +174,7 @@ pub struct App {
     /// Copies of unsaved texts; not kept in tests and for screenshots.
     recovery: Option<Recovery>,
     copy_due: Option<Instant>,
-    /// The tab whose file is watched and its size and time of change when last looked at.
-    watched: Option<(u64, Option<(u64, SystemTime)>)>,
+    /// When to look at the shown file and at the file tree again.
     watch_due: Instant,
     tree_due: Instant,
     dark: bool,
@@ -186,8 +201,8 @@ pub struct App {
     title: String,
     /// Opened on the first use and kept, because on X11 the copying program serves the text.
     clipboard: Option<arboard::Clipboard>,
-    /// Files and positions to return to with Alt+Left.
-    history: Vec<(Option<PathBuf>, (usize, f32))>,
+    /// Where to return to with Alt+Left, newest last.
+    history: Vec<Place>,
     /// When a long text is formatted again in split mode.
     preview_due: Option<Instant>,
     /// Where the input method shows its candidates.
@@ -261,7 +276,6 @@ impl App {
             memory_path: None,
             recovery: None,
             copy_due: None,
-            watched: None,
             watch_due: Instant::now(),
             tree_due: Instant::now(),
             dark: args.dark,
@@ -308,12 +322,7 @@ impl App {
 
     /// Another file named on the command line; like the first one it may be a new file.
     fn add_argument(&mut self, file: PathBuf) {
-        let wanted = Some(identity(&file));
-        if self
-            .tabs
-            .iter()
-            .any(|t| t.file.as_deref().map(identity) == wanted)
-        {
+        if self.tab_of(&file).is_some() {
             return;
         }
         match load(Some(&file)) {
@@ -339,9 +348,9 @@ impl App {
         self.memory = memory;
         let dark = self.dark;
         self.tab_mut().view.set_dark(dark);
-        for file in self.tabs.iter().filter_map(|t| t.file.as_deref()) {
-            if file.exists() {
-                self.memory.remember(identity(file));
+        for tab in self.tabs.iter().filter(|t| t.disk.stamp.is_some()) {
+            if let Some(place) = &tab.place {
+                self.memory.remember(place.clone());
             }
         }
     }
@@ -359,9 +368,17 @@ impl App {
     }
 
     /// Notes a file that was opened or saved.
-    fn remember(&mut self, file: &std::path::Path) {
+    fn remember(&mut self, file: &Path) {
         self.memory.remember(identity(file));
         self.store_memory();
+    }
+
+    /// The position of the tab that shows this file.
+    fn tab_of(&self, file: &Path) -> Option<usize> {
+        let wanted = identity(file);
+        self.tabs
+            .iter()
+            .position(|t| t.place.as_ref() == Some(&wanted))
     }
 
     fn tab(&self) -> &Tab {
@@ -610,6 +627,8 @@ impl App {
                 self.sidebar.headings_of = key;
             }
         }
+        let (preview, current) = (self.view_has_focus(), self.current_match());
+        let checked = self.checked();
         self.hits.clear();
         self.ime_area = None;
         let tab = &mut self.tabs[self.active];
@@ -659,22 +678,13 @@ impl App {
                 &mut self.hits,
                 area,
                 &mut self.sidebar,
-                self.tabs[self.active].file.as_deref(),
+                self.tabs[self.active].place.as_deref(),
             );
         }
         if layout.status.height > 0.0 {
             chrome::status_line(canvas, &mut pen, layout.status, &status);
         }
         if self.finder.open {
-            let preview = self.view_has_focus();
-            let current = self.current_match();
-            let mut pen = Pen {
-                fonts: &mut self.fonts,
-                swash: &mut self.swash,
-                labels: &mut self.labels,
-                theme,
-                scale,
-            };
             self.finder.draw(
                 canvas,
                 &mut pen,
@@ -686,14 +696,6 @@ impl App {
             );
         }
         // Menus and dialogs lie over everything else.
-        let checked = self.checked();
-        let mut pen = Pen {
-            fonts: &mut self.fonts,
-            swash: &mut self.swash,
-            labels: &mut self.labels,
-            theme,
-            scale,
-        };
         let button = Rect {
             x: 0.0,
             y: 0.0,
@@ -853,7 +855,7 @@ impl App {
         if self.mode == Mode::Split {
             self.follow_scroll(Pane::Source);
         }
-        self.check_disk();
+        self.poll_disk();
     }
 
     /// Closes a tab; true if that was the last one and the program should end.
@@ -890,12 +892,7 @@ impl App {
 
     /// Shows a file in its tab, opening one if needed; false if that is not possible.
     fn open_file(&mut self, path: PathBuf) -> bool {
-        let wanted = identity(&path);
-        let open = self
-            .tabs
-            .iter()
-            .position(|t| t.file.as_deref().map(identity) == Some(wanted.clone()));
-        if let Some(index) = open {
+        if let Some(index) = self.tab_of(&path) {
             self.activate(index);
             self.remember(&path);
             return true;
@@ -925,7 +922,8 @@ impl App {
         if tab.disk.read_only {
             return self.say("Not saved: the file is not valid UTF-8.");
         }
-        if !tab.editor.is_modified() && tab.disk.stamp.is_some() {
+        // A file that was deleted is written again even if the text did not change.
+        if !tab.editor.is_modified() && tab.disk.stamp.is_some() && tab.foreign.is_none() {
             return self.say("No changes to save");
         }
         let force = previous == Some(Confirm::Overwrite);
@@ -938,9 +936,11 @@ impl App {
             force,
         ) {
             Ok(stamp) => {
-                tab.disk.stamp = Some(stamp);
-                tab.foreign = None;
-                tab.editor.mark_saved();
+                if new {
+                    // Only now links on the way to it can be resolved.
+                    tab.set_file(path);
+                }
+                tab.saved(stamp);
                 if new {
                     self.sidebar.refresh();
                 }
@@ -987,7 +987,11 @@ impl App {
 
     fn follow(&mut self, link: &str) {
         let tab = self.tab();
-        let here = (tab.file.clone(), tab.view.place_marker());
+        let here = Place {
+            tab: tab.id,
+            file: tab.file.clone(),
+            position: tab.view.place_marker(),
+        };
         match links::classify(link, tab.file.as_deref()) {
             Target::Anchor(anchor) => {
                 if self.go_to(&anchor) {
@@ -1020,19 +1024,24 @@ impl App {
         found
     }
 
+    /// Returns to where the last link was followed; places that are gone are skipped.
     fn back(&mut self) {
-        let Some((file, position)) = self.history.last().cloned() else {
-            return;
-        };
-        let there = match file {
-            Some(file) if Some(&file) != self.tab().file.as_ref() => self.open_file(file),
-            _ => true,
-        };
-        if there {
-            self.history.pop();
-            let tab = &mut self.tabs[self.active];
-            tab.view.restore(&mut self.fonts, position);
-            self.follow_scroll(Pane::View);
+        while let Some(place) = self.history.pop() {
+            let open = self.tabs.iter().position(|t| t.id == place.tab);
+            let there = match (open, place.file) {
+                (Some(index), _) => {
+                    self.activate(index);
+                    true
+                }
+                (None, Some(file)) => self.open_file(file),
+                // A closed text without a file is gone.
+                (None, None) => false,
+            };
+            if there {
+                let tab = &mut self.tabs[self.active];
+                tab.view.restore(&mut self.fonts, place.position);
+                return self.follow_scroll(Pane::View);
+            }
         }
     }
 
@@ -1716,13 +1725,7 @@ impl App {
     }
 
     fn new_tab(&mut self) {
-        let empty = Loaded {
-            text: String::new(),
-            bom: false,
-            read_only: false,
-            stamp: None,
-        };
-        self.add_tab(Tab::new(self.next_id, None, empty));
+        self.add_tab(Tab::new(self.next_id, None, Loaded::default()));
         if self.mode == Mode::View {
             self.set_mode(Mode::Source);
         }
@@ -2205,598 +2208,5 @@ impl ApplicationHandler for App {
         if self.exit {
             events.exit();
         }
-    }
-}
-
-/// The flows in which text could get lost, run without a window.
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::tab::Foreign;
-    use std::fs;
-
-    fn app(name: &str, content: &[u8]) -> (App, PathBuf) {
-        let folder = std::env::temp_dir().join(format!("tbd-app-{name}-{}", std::process::id()));
-        fs::create_dir_all(&folder).expect("temp folder");
-        let path = folder.join("a.md");
-        fs::write(&path, content).expect("write");
-        let args = Args {
-            files: vec![path.clone()],
-            folder: None,
-            split: false,
-            sidebar: false,
-            edit: true,
-            dark: false,
-            timing: false,
-            screenshot: None,
-            size: (800, 600),
-        };
-        let loaded = load(args.files.first()).expect("load");
-        (
-            App::new(Instant::now(), args, loaded, FontSystem::new()),
-            path,
-        )
-    }
-
-    fn read(path: &PathBuf) -> String {
-        fs::read_to_string(path).expect("read")
-    }
-
-    #[test]
-    fn unsaved_changes_need_a_second_request_to_be_dropped() {
-        let (mut app, path) = app("quit", b"text\n");
-        assert!(app.may_quit(None));
-        app.edit(|e| e.type_text("new "));
-        assert!(!app.may_quit(None));
-        let previous = app.confirm.take();
-        assert!(app.may_quit(previous));
-
-        // Neither another file nor a reload replaces the text just like that.
-        assert!(!app.open_file(path.with_file_name("b.md")));
-        app.reload(None);
-        assert_eq!(app.tab_mut().editor.text(), "new text\n");
-        let previous = app.confirm.take();
-        app.reload(previous);
-        assert_eq!(app.tab_mut().editor.text(), "text\n");
-        assert_eq!(read(&path), "text\n");
-    }
-
-    #[test]
-    fn saving_asks_before_overwriting_foreign_changes() {
-        let (mut app, path) = app("save", b"one\r\n");
-        app.edit(Editor::enter);
-        app.save(None);
-        assert_eq!(read(&path), "\r\none\r\n");
-        assert!(!app.tab_mut().editor.is_modified());
-
-        fs::write(&path, "theirs").expect("write");
-        app.edit(|e| e.type_text("x"));
-        app.save(None);
-        assert_eq!(read(&path), "theirs");
-        assert!(app.tab_mut().editor.is_modified());
-        let previous = app.confirm.take();
-        app.save(previous);
-        assert_eq!(read(&path), "\r\nxone\r\n");
-    }
-
-    #[test]
-    fn a_file_that_is_not_utf8_cannot_be_changed() {
-        let (mut app, path) = app("latin1", b"gr\xfcn");
-        app.edit(|e| e.type_text("x"));
-        assert!(!app.tab_mut().editor.is_modified());
-        app.save(None);
-        assert_eq!(fs::read(&path).expect("read"), b"gr\xfcn");
-    }
-
-    #[test]
-    fn the_view_shows_edits_and_the_place_is_kept() {
-        let source = "# Title\n\ntext\n\n".repeat(200);
-        let (mut app, _) = app("modes", source.as_bytes());
-        app.toggle_mode();
-        app.tab_mut().view.show_source(source.len() / 2);
-        let top = app.tab_mut().view.top_source();
-        app.toggle_mode();
-        assert_eq!(app.tab_mut().editor.cursor(), top);
-        app.edit(|e| e.type_text("## New\n\n"));
-        app.toggle_mode();
-        assert_eq!(app.tab().view_revision, app.tab().editor.revision());
-        app.tab_mut().view.select_all();
-        assert!(
-            app.tab_mut()
-                .view
-                .selected_text()
-                .expect("text")
-                .contains("New")
-        );
-    }
-
-    #[test]
-    fn every_file_keeps_its_own_unsaved_text() {
-        let (mut app, path) = app("tabs", b"first\n");
-        let other = path.with_file_name("b.md");
-        fs::write(&other, "second\n").expect("write");
-        app.edit(|e| e.type_text("new "));
-        assert!(app.open_file(other.clone()));
-        assert_eq!((app.tabs.len(), app.active), (2, 1));
-        assert_eq!(app.tab().editor.text(), "second\n");
-        // Opening it again shows the same tab.
-        assert!(app.open_file(path.clone()));
-        assert_eq!((app.tabs.len(), app.active), (2, 0));
-        assert_eq!(app.tab().editor.text(), "new first\n");
-
-        // Quitting asks and shows the text at risk, even from another tab.
-        app.activate(1);
-        assert!(!app.may_quit(None));
-        assert_eq!(app.active, 0);
-
-        // Closing it needs a second request.
-        app.confirm = None;
-        app.activate(1);
-        assert!(!app.close(0, None));
-        assert_eq!((app.tabs.len(), app.active), (2, 0));
-        let previous = app.confirm.take();
-        assert!(!app.close(0, previous));
-        assert_eq!(app.tabs.len(), 1);
-        assert_eq!(app.tab().editor.text(), "second\n");
-        assert_eq!(read(&path), "first\n");
-        // Closing the last tab ends the program.
-        assert!(app.close(0, None));
-    }
-
-    #[test]
-    fn a_confirmation_does_not_carry_over_to_another_tab() {
-        let (mut app, path) = app("confirm", b"first\n");
-        let other = path.with_file_name("b.md");
-        fs::write(&other, "second\n").expect("write");
-        app.edit(|e| e.type_text("a"));
-        assert!(app.open_file(other));
-        app.edit(|e| e.type_text("b"));
-        assert!(!app.close(1, None));
-        let previous = app.confirm.take();
-        // Asked for the second tab, the first one is not closed by it.
-        assert!(!app.close(0, previous));
-        assert_eq!(app.tabs.len(), 2);
-    }
-
-    #[test]
-    fn the_preview_follows_the_source_in_split_mode() {
-        let source = "# Title\n\ntext\n\n".repeat(200);
-        let (mut app, _) = app("split", source.as_bytes());
-        app.set_mode(Mode::Split);
-        let mut pixels = vec![0; 800 * 600];
-        app.travel(|e| e.set_cursor(e.text().len() / 2, false));
-        app.edit(|e| e.type_text("## Middle\n\n"));
-        app.render(&mut Canvas::new(&mut pixels, 800, 600));
-        assert!(!app.tab().view_is_stale());
-        // The preview is at the same place as the source.
-        let top = app.tab().view.top_source();
-        assert!(top.abs_diff(app.tab().editor.cursor()) < 800, "{top}");
-
-        // Scrolling either side moves the other one.
-        app.scroll(Pane::Source, -100_000.0);
-        assert_eq!(app.tab().view.top_source(), 0);
-        app.scroll(Pane::View, 3000.0);
-        assert!(app.tab().source.top_line() > 0);
-    }
-
-    #[test]
-    fn a_long_text_is_formatted_after_a_pause() {
-        let source = "text\n\n".repeat(LIVE_PREVIEW_LIMIT / 5);
-        let (mut app, _) = app("pause", source.as_bytes());
-        app.set_mode(Mode::Split);
-        app.edit(|e| e.type_text("x"));
-        app.refresh_preview();
-        assert!(app.tab().view_is_stale());
-        std::thread::sleep(PREVIEW_PAUSE);
-        app.refresh_preview();
-        assert!(!app.tab().view_is_stale());
-    }
-
-    #[test]
-    fn every_mode_draws_in_any_window_size() {
-        let (mut app, _) = app("sizes", b"# Head\n\n## Sub\n\ntext [a](#head)\n");
-        app.sidebar.visible = true;
-        for (width, height) in [(1, 1), (60, 40), (800, 600)] {
-            app.size = (width, height);
-            for mode in [Mode::View, Mode::Split, Mode::Source] {
-                app.set_mode(mode);
-                for panel in [Panel::Files, Panel::Outline] {
-                    app.sidebar.panel = panel;
-                    let mut pixels = vec![0; width as usize * height as usize];
-                    let mut canvas = Canvas::new(&mut pixels, width as usize, height as usize);
-                    app.render(&mut canvas);
-                }
-            }
-        }
-        assert_eq!(app.sidebar.headings.len(), 2);
-    }
-
-    fn press_keys(app: &mut App, ctrl: bool, keys: &[Key]) {
-        app.modifiers = if ctrl {
-            ModifiersState::CONTROL
-        } else {
-            ModifiersState::empty()
-        };
-        for key in keys {
-            let text = match key {
-                Key::Character(c) if !ctrl => Some(c.as_str()),
-                _ => None,
-            };
-            app.key(key, text);
-        }
-        app.modifiers = ModifiersState::empty();
-    }
-
-    fn typed(app: &mut App, text: &str) {
-        for c in text.chars() {
-            press_keys(app, false, &[Key::Character(c.to_string().as_str().into())]);
-        }
-    }
-
-    fn ctrl(app: &mut App, letter: &str) {
-        press_keys(app, true, &[Key::Character(letter.into())]);
-    }
-
-    fn named(app: &mut App, key: NamedKey) {
-        press_keys(app, false, &[Key::Named(key)]);
-    }
-
-    fn draw(app: &mut App) {
-        let mut pixels = vec![0; 1000 * 800];
-        app.size = (1000, 800);
-        app.render(&mut Canvas::new(&mut pixels, 1000, 800));
-    }
-
-    #[test]
-    fn find_walks_through_the_matches_and_replaces_them() {
-        let (mut app, _) = app("find", b"one two\nTwo one two\n");
-        ctrl(&mut app, "f");
-        typed(&mut app, "two");
-        draw(&mut app);
-        assert_eq!(app.tab().editor.selection(), 4..7);
-        assert_eq!((app.current_match(), app.finder.open), (Some(0), true));
-        named(&mut app, NamedKey::Enter);
-        named(&mut app, NamedKey::Enter);
-        assert_eq!(app.tab().editor.selection(), 16..19);
-        // Around the end, and backwards again.
-        named(&mut app, NamedKey::F3);
-        assert_eq!(app.tab().editor.selection(), 4..7);
-        press_keys(&mut app, false, &[Key::Named(NamedKey::F3)]);
-        app.find_step(false);
-        assert_eq!(app.tab().editor.selection(), 4..7);
-        // The text was never typed into.
-        assert!(!app.tab().editor.is_modified());
-
-        ctrl(&mut app, "h");
-        named(&mut app, NamedKey::Tab);
-        typed(&mut app, "2");
-        named(&mut app, NamedKey::Enter);
-        assert_eq!(app.tab().editor.text(), "one 2\nTwo one two\n");
-        assert_eq!(app.tab().editor.selected(), "Two");
-        app.replace_all();
-        assert_eq!(app.tab().editor.text(), "one 2\n2 one 2\n");
-        named(&mut app, NamedKey::Escape);
-        assert!(!app.finder.open && app.tab().source.highlights.is_empty());
-        ctrl(&mut app, "z");
-        assert_eq!(app.tab().editor.text(), "one 2\nTwo one two\n");
-    }
-
-    #[test]
-    fn find_in_the_preview_selects_shown_text() {
-        let (mut app, _) = app("findview", b"**bo**ld\n\ntext\n\nbold\n");
-        app.set_mode(Mode::View);
-        draw(&mut app);
-        ctrl(&mut app, "f");
-        typed(&mut app, "bold");
-        // The markers are not part of the shown text.
-        assert_eq!(app.tab().view.selected_text().as_deref(), Some("bold"));
-        let first = app.tab().view.place_marker();
-        named(&mut app, NamedKey::Enter);
-        assert_eq!(app.tab().view.selected_text().as_deref(), Some("bold"));
-        assert_eq!(app.tab().view.place_marker(), first);
-        typed(&mut app, "x");
-        assert_eq!(app.tab().view.selected_text(), None);
-        assert_eq!(app.mode, Mode::View);
-    }
-
-    #[test]
-    fn an_invalid_expression_changes_nothing() {
-        let (mut app, _) = app("regex", b"a(b\n");
-        ctrl(&mut app, "h");
-        app.toggle_option(Toggle::Regex);
-        typed(&mut app, "(");
-        draw(&mut app);
-        app.replace_all();
-        assert!(!app.tab().editor.is_modified());
-    }
-
-    #[test]
-    fn a_new_text_is_saved_under_a_name_without_overwriting_by_accident() {
-        let (mut app, path) = app("saveas", b"existing\n");
-        ctrl(&mut app, "n");
-        typed(&mut app, "fresh");
-        ctrl(&mut app, "s");
-        assert!(app.dialog.is_some());
-        typed(&mut app, "a.md");
-        // The file is open in the other tab.
-        named(&mut app, NamedKey::Enter);
-        assert!(app.dialog.is_some());
-        assert!(!app.close(0, None));
-        typed(&mut app, "x");
-        press_keys(&mut app, false, &[Key::Named(NamedKey::Backspace)]);
-        named(&mut app, NamedKey::Enter);
-        // Now it only exists: the first request asks, the second one overwrites.
-        assert_eq!(read(&path), "existing\n");
-        assert!(app.dialog.is_some());
-        named(&mut app, NamedKey::Enter);
-        assert!(app.dialog.is_none());
-        assert_eq!(read(&path), "fresh");
-        assert!(!app.tab().editor.is_modified());
-        assert_eq!(
-            app.tab().file.as_deref().map(identity),
-            Some(identity(&path))
-        );
-    }
-
-    #[test]
-    fn the_dialog_opens_files_and_folders() {
-        let (mut app, path) = app("open", b"first\n");
-        let folder = path.with_file_name("notes");
-        fs::create_dir_all(&folder).expect("folder");
-        fs::write(folder.join("deep.md"), "deep\n").expect("write");
-        ctrl(&mut app, "o");
-        // Enter takes the best match: first the folder, then the file in it.
-        typed(&mut app, "not");
-        named(&mut app, NamedKey::Enter);
-        typed(&mut app, "dee");
-        draw(&mut app);
-        named(&mut app, NamedKey::Enter);
-        assert!(app.dialog.is_none());
-        assert_eq!(app.tab().editor.text(), "deep\n");
-
-        app.open_dialog(Purpose::OpenFolder);
-        draw(&mut app);
-        named(&mut app, NamedKey::Enter);
-        assert!(app.dialog.is_none() && app.sidebar.visible);
-        assert_eq!(app.sidebar.root(), identity(&folder));
-
-        app.open_dialog(Purpose::OpenFile);
-        typed(&mut app, "missing.md");
-        named(&mut app, NamedKey::Enter);
-        assert!(app.dialog.is_some());
-        named(&mut app, NamedKey::Escape);
-        assert!(app.dialog.is_none());
-    }
-
-    #[test]
-    fn menus_run_commands_and_keep_confirmations() {
-        let (mut app, _) = app("menu", b"text\n");
-        app.edit(|e| e.type_text("x"));
-        // File > Close Tab, twice, with the keyboard.
-        for expected in [false, true] {
-            named(&mut app, NamedKey::F10);
-            draw(&mut app);
-            for _ in 0..7 {
-                named(&mut app, NamedKey::ArrowDown);
-            }
-            assert_eq!(
-                app.menu.and_then(|open| open.command()),
-                Some(Command::CloseTab)
-            );
-            named(&mut app, NamedKey::Enter);
-            assert_eq!(app.exit, expected);
-        }
-    }
-
-    fn click(app: &mut App, x: f32, y: f32) {
-        app.pointer = (f64::from(x), f64::from(y));
-        app.last_click = None;
-        app.press();
-    }
-
-    fn drag_to(app: &mut App, x: f32, y: f32) {
-        app.pointer = (f64::from(x), f64::from(y));
-        app.moved();
-        app.release();
-    }
-
-    #[test]
-    fn the_edges_of_the_panes_can_be_dragged() {
-        let (mut app, _) = app("edges", b"text\n");
-        app.set_mode(Mode::Split);
-        app.sidebar.visible = true;
-        draw(&mut app);
-        click(&mut app, 240.0, 300.0);
-        drag_to(&mut app, 300.0, 300.0);
-        assert_eq!(app.layout().bar.x, 300.0);
-        draw(&mut app);
-        let line = app.layout().divider.expect("divider");
-        click(&mut app, line.x + 2.0, 300.0);
-        drag_to(&mut app, 900.0, 300.0);
-        let source = app.layout().source.expect("source");
-        assert!(source.width > 500.0 && app.layout().view.expect("view").width > 90.0);
-    }
-
-    #[test]
-    fn the_menu_button_stays_in_the_corner_and_its_sections_switch() {
-        let (mut app, _) = app("hamburger", b"text\n");
-        for sidebar in [false, true] {
-            app.sidebar.visible = sidebar;
-            draw(&mut app);
-            click(&mut app, 10.0, 10.0);
-            assert!(app.menu.is_some());
-            draw(&mut app);
-            // The third section, "View".
-            click(&mut app, 30.0, 32.0 + 4.0 + 2.5 * 24.0);
-            assert_eq!(app.menu.map(|open| open.menu), Some(2));
-            draw(&mut app);
-            click(&mut app, 10.0, 10.0);
-            assert!(app.menu.is_none());
-        }
-    }
-
-    #[test]
-    fn dragging_in_a_field_selects() {
-        let (mut app, _) = app("fielddrag", b"some text\n");
-        ctrl(&mut app, "f");
-        typed(&mut app, "text");
-        draw(&mut app);
-        // Behind the label of the find field.
-        click(&mut app, 70.0, 48.0);
-        drag_to(&mut app, 400.0, 48.0);
-        assert_eq!(app.finder.find.selected(), "text");
-    }
-
-    #[test]
-    fn recent_files_and_settings_come_back() {
-        let (mut app, path) = app("recent", b"first\n");
-        let other = path.with_file_name("b.md");
-        fs::write(&other, "second\n").expect("write");
-        let store = path.with_file_name("state");
-        let _ = fs::remove_file(&store);
-        app.restore_memory(store.clone());
-        assert!(app.open_file(other.clone()));
-        app.split = 0.3;
-        app.store_memory();
-
-        let kept = State::load(&store);
-        assert_eq!(kept.recent, [identity(&other), identity(&path)]);
-        assert_eq!(kept.split, Some(0.3));
-
-        assert!(!app.close(app.active, None));
-        ctrl(&mut app, "r");
-        typed(&mut app, "b.md");
-        draw(&mut app);
-        named(&mut app, NamedKey::Enter);
-        assert_eq!(app.tab().editor.text(), "second\n");
-    }
-
-    #[test]
-    fn foreign_changes_are_loaded_only_into_an_unchanged_text() {
-        let (mut app, path) = app("focus", b"one\n");
-        fs::write(&path, "two\n").expect("write");
-        app.check_disk();
-        assert_eq!(app.tab().editor.text(), "two\n");
-        app.edit(|e| e.type_text("mine "));
-        fs::write(&path, "three\n").expect("write");
-        app.check_disk();
-        assert_eq!(app.tab().editor.text(), "mine two\n");
-        // And saving still asks.
-        app.save(None);
-        assert_eq!(read(&path), "three\n");
-    }
-
-    #[test]
-    fn hits_in_the_folder_open_their_file_at_the_match() {
-        let (mut app, path) = app("folderfind", b"nothing here\n");
-        fs::write(path.with_file_name("b.md"), "one\ntwo needle\n").expect("write");
-        app.sidebar
-            .set_root(identity(path.parent().expect("folder")));
-        press_keys(&mut app, false, &[]);
-        app.open_folder_find();
-        typed(&mut app, "needle");
-        named(&mut app, NamedKey::Enter);
-        draw(&mut app);
-        let results = app.sidebar.results.as_ref().expect("results");
-        assert_eq!((results.hits, app.sidebar.panel), (1, Panel::Results));
-        app.act(Action::Hit(1), None);
-        assert_eq!(app.tab().editor.selected(), "needle");
-        assert_eq!(app.tabs.len(), 2);
-    }
-
-    #[test]
-    fn a_tab_in_the_background_is_checked_when_shown_and_reloading_can_be_undone() {
-        let (mut app, path) = app("background", b"one\n");
-        let other = path.with_file_name("b.md");
-        fs::write(&other, "second\n").expect("write");
-        assert!(app.open_file(other));
-        fs::write(&path, "changed elsewhere\n").expect("write");
-        app.activate(0);
-        assert_eq!(app.tab().editor.text(), "changed elsewhere\n");
-        assert!(!app.tab().editor.is_modified());
-        ctrl(&mut app, "z");
-        assert_eq!(app.tab().editor.text(), "one\n");
-        assert!(app.tab().editor.is_modified());
-        // The old text can be saved again without a question: its base is what is on disk.
-        app.save(None);
-        assert_eq!(read(&path), "one\n");
-    }
-
-    #[test]
-    fn unsaved_texts_come_back_after_an_unexpected_end() {
-        let (mut first, path) = app("crash", b"on disk\n");
-        let copies = path.with_file_name("recovery");
-        let _ = fs::remove_dir_all(&copies);
-        first.recover(copies.clone());
-        first.edit(|e| e.type_text("unsaved "));
-        ctrl(&mut first, "n");
-        typed(&mut first, "nameless");
-        first.write_copies();
-        // Gone without saving or cleaning up.
-        drop(first);
-
-        let args = Args {
-            files: Vec::new(),
-            folder: None,
-            split: false,
-            sidebar: false,
-            edit: false,
-            dark: false,
-            timing: false,
-            screenshot: None,
-            size: (800, 600),
-        };
-        let start = || {
-            let loaded = load(None).expect("welcome");
-            App::new(Instant::now(), args.clone(), loaded, FontSystem::new())
-        };
-        let mut second = start();
-        second.recover(copies.clone());
-        let texts: Vec<&str> = second.tabs.iter().map(|t| t.editor.text()).collect();
-        assert_eq!(texts, ["unsaved on disk\n", "nameless"]);
-        assert!(second.tabs.iter().all(|t| t.editor.is_modified()));
-        assert_eq!(read(&path), "on disk\n");
-
-        // Saving removes the copy; ending on purpose removes the rest.
-        second.activate(0);
-        second.save(None);
-        assert_eq!(read(&path), "unsaved on disk\n");
-        second.tend_copies();
-        second.recovery.as_mut().expect("recovery").discard();
-        let mut third = start();
-        third.recover(copies);
-        assert_eq!(third.tabs.len(), 1);
-        assert!(!third.tab().editor.is_modified());
-    }
-
-    #[test]
-    fn changes_to_the_shown_file_are_noticed_without_any_input() {
-        let (mut app, path) = app("watch", b"one\n");
-        app.set_mode(Mode::View);
-        app.poll_disk();
-        assert!(!app.poll_disk());
-        // Unchanged here: taken over at once.
-        fs::write(&path, "from outside\n").expect("write");
-        assert!(app.poll_disk());
-        assert_eq!(app.tab().editor.text(), "from outside\n");
-
-        // With unsaved changes: a notice that stays, until it is resolved.
-        app.edit(|e| e.type_text("mine "));
-        fs::write(&path, "again from outside\n").expect("write");
-        assert!(app.poll_disk());
-        assert_eq!(app.tab().editor.text(), "mine from outside\n");
-        named(&mut app, NamedKey::ArrowDown);
-        draw(&mut app);
-        assert_eq!(app.tab().foreign, Some(Foreign::Changed));
-        assert!(app.status_text().contains("Changed on disk"));
-        assert!(app.layout().status.height > 0.0);
-        ctrl(&mut app, "s");
-        ctrl(&mut app, "s");
-        assert_eq!(app.tab().foreign, None);
-        assert_eq!(read(&path), "mine from outside\n");
-
-        fs::remove_file(&path).expect("remove");
-        app.poll_disk();
-        assert_eq!(app.tab().foreign, Some(Foreign::Removed));
     }
 }

@@ -13,11 +13,10 @@ use tbd_syntax::{Alert, Align};
 
 use crate::canvas::Canvas;
 use crate::content::{Document, Item, ItemKind, Role, Span, Style};
+use crate::scroll::{self, MARGIN};
 
 const COLUMN_WIDTH: f32 = 820.0;
-const MARGIN: f32 = 32.0;
 const BODY_SIZE: f32 = 16.0;
-const SCROLLBAR: f32 = 10.0;
 /// Shaped items kept on each side of the viewport.
 const CACHE_MARGIN: usize = 100;
 
@@ -194,11 +193,9 @@ impl View {
         }
     }
 
+    /// Left edge and width of the text column.
     fn column(&self) -> (f32, f32) {
-        let width = (self.width - 2.0 * MARGIN * self.scale)
-            .min(COLUMN_WIDTH * self.scale)
-            .max(50.0);
-        (((self.width - width) / 2.0).max(0.0).floor(), width)
+        scroll::column(self.width, self.scale, COLUMN_WIDTH)
     }
 
     fn item_width(&self, item: &Item) -> f32 {
@@ -375,38 +372,12 @@ impl View {
         self.clamp(fonts);
     }
 
+    /// Keeps the position inside the document.
     fn clamp(&mut self, fonts: &mut FontSystem) {
-        if self.items().is_empty() {
-            return;
-        }
-        while self.top + 1 < self.items().len() {
-            let height = self.height_of(fonts, self.top);
-            if self.offset < height {
-                break;
-            }
-            self.offset -= height;
-            self.top += 1;
-        }
-        self.walk_up(fonts);
-        // Do not leave empty space below the last item.
-        let mut below = 2.0 * self.padding() - self.offset;
-        let mut index = self.top;
-        while below < self.height && index < self.items().len() {
-            below += self.height_of(fonts, index);
-            index += 1;
-        }
-        if below < self.height {
-            self.offset -= self.height - below;
-            self.walk_up(fonts);
-        }
-    }
-
-    fn walk_up(&mut self, fonts: &mut FontSystem) {
-        while self.offset < 0.0 && self.top > 0 {
-            self.top -= 1;
-            self.offset += self.height_of(fonts, self.top);
-        }
-        self.offset = self.offset.max(0.0);
+        let (count, height, padding) = (self.items().len(), self.height, self.padding());
+        let at = (self.top, self.offset);
+        (self.top, self.offset) =
+            scroll::settle(at, count, height, padding, |i| self.height_of(fonts, i));
     }
 
     pub fn page(&self) -> f32 {
@@ -418,30 +389,21 @@ impl View {
     }
 
     pub fn end(&mut self, fonts: &mut FontSystem) {
-        self.top = self.items().len().saturating_sub(1);
-        self.offset = f32::from(u16::MAX);
         if let Some(last) = self.items().len().checked_sub(1) {
-            self.offset = self.height_of(fonts, last);
+            (self.top, self.offset) = (last, self.height_of(fonts, last));
+            self.clamp(fonts);
         }
-        self.clamp(fonts);
     }
 
     /// Jumps to the relative position `fraction` (0 to 1) of the document.
     pub fn jump(&mut self, fonts: &mut FontSystem, fraction: f32) {
-        let total: f32 = self.heights.iter().sum();
-        let mut target = fraction.clamp(0.0, 1.0) * (total - self.height).max(0.0);
-        let mut index = 0;
-        while index + 1 < self.heights.len() && target >= self.heights[index] {
-            target -= self.heights[index];
-            index += 1;
-        }
-        (self.top, self.offset) = (index, target);
+        (self.top, self.offset) = scroll::jump(&self.heights, self.height, fraction);
         self.clamp(fonts);
     }
 
     /// Whether `x` is on the scrollbar.
     pub fn on_scrollbar(&self, x: f32) -> bool {
-        x >= self.width - SCROLLBAR * self.scale
+        scroll::on_scrollbar(x, self.width, self.scale)
     }
 
     pub fn theme(&self) -> &'static Theme {
@@ -450,7 +412,9 @@ impl View {
 
     pub fn set_dark(&mut self, dark: bool) {
         if self.dark != dark {
-            self.toggle_theme();
+            self.dark = dark;
+            // Text colors are baked into the shaped buffers.
+            self.cache.clear();
         }
     }
 
@@ -491,7 +455,10 @@ impl View {
             let mut matches = Vec::new();
             for (part, text) in self.texts(item).iter().enumerate() {
                 for found in search.find_all(text, usize::MAX).0 {
-                    matches.push((part, found));
+                    // Nothing can be shown for a match without text, as of `x*`.
+                    if !found.is_empty() {
+                        matches.push((part, found));
+                    }
                 }
             }
             let ahead = |(part, found): &(usize, Range<usize>)| {
@@ -579,12 +546,6 @@ impl View {
         self.clamp(fonts);
     }
 
-    pub fn toggle_theme(&mut self) {
-        self.dark = !self.dark;
-        // Text colors are baked into the shaped buffers.
-        self.cache.clear();
-    }
-
     /// The items in the viewport and the y coordinate of each, shaped.
     fn place(&mut self, fonts: &mut FontSystem) -> Vec<(usize, f32)> {
         self.clamp(fonts);
@@ -627,7 +588,15 @@ impl View {
             let keep = first.saturating_sub(CACHE_MARGIN)..=last + CACHE_MARGIN;
             self.cache.retain(|i, _| keep.contains(i));
         }
-        self.draw_scrollbar(canvas, theme);
+        scroll::draw_scrollbar(
+            canvas,
+            theme,
+            &self.heights,
+            (self.top, self.offset),
+            (self.width, self.height),
+            self.padding(),
+            self.scale,
+        );
     }
 
     /// The item at height `y`, or the nearest one, with its y coordinate.
@@ -844,24 +813,6 @@ impl View {
     pub fn restore(&mut self, fonts: &mut FontSystem, (top, offset): (usize, f32)) {
         (self.top, self.offset) = (top.min(self.items().len().saturating_sub(1)), offset);
         self.clamp(fonts);
-    }
-
-    fn draw_scrollbar(&self, canvas: &mut Canvas, theme: &Theme) {
-        let total: f32 = self.heights.iter().sum::<f32>() + 2.0 * self.padding();
-        if total <= self.height {
-            return;
-        }
-        let above: f32 = self.heights[..self.top].iter().sum::<f32>() + self.offset;
-        let length = (self.height * self.height / total).max(24.0 * self.scale);
-        let position = (above / (total - self.height)).clamp(0.0, 1.0) * (self.height - length);
-        let width = SCROLLBAR * self.scale;
-        canvas.rect(
-            self.width - width + 2.0,
-            position,
-            width - 4.0,
-            length,
-            theme.line,
-        );
     }
 }
 

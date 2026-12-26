@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use tbd_editor::Editor;
 
 use crate::content;
-use crate::file::Loaded;
+use crate::file;
+use crate::file::{Loaded, Seen};
 use crate::source_view::SourceView;
 use crate::view::View;
 
@@ -37,13 +38,19 @@ impl Foreign {
 pub struct Disk {
     pub bom: bool,
     pub read_only: bool,
+    /// Fingerprint of the content the text is based on.
     pub stamp: Option<u64>,
+    /// Size and time of change when the file was last compared.
+    pub seen: Seen,
 }
 
 pub struct Tab {
     /// Tells tabs apart even when their positions change.
     pub id: u64,
+    /// Where the text is saved; change it with `set_file`.
     pub file: Option<PathBuf>,
+    /// The identity of `file`, kept because finding it asks the disk.
+    pub place: Option<PathBuf>,
     pub editor: Editor,
     pub source: SourceView,
     /// The formatted view, built from the editor's text at `view_revision`.
@@ -58,16 +65,20 @@ pub struct Tab {
     pub foreign: Option<Foreign>,
 }
 
-/// The path in a form in which two names of one file are equal.
+/// The path in a form in which two names of one file are equal. For a file that does not
+/// exist that is only its absolute path.
 pub fn identity(path: &Path) -> PathBuf {
-    fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    fs::canonicalize(path)
+        .or_else(|_| std::path::absolute(path))
+        .unwrap_or_else(|_| path.to_path_buf())
 }
 
 impl Tab {
     pub fn new(id: u64, file: Option<PathBuf>, loaded: Loaded) -> Tab {
         let mut tab = Tab {
             id,
-            file,
+            file: None,
+            place: None,
             editor: Editor::new(String::new()),
             source: SourceView::default(),
             view: View::new(content::build(String::new())),
@@ -77,12 +88,22 @@ impl Tab {
                 bom: false,
                 read_only: false,
                 stamp: None,
+                seen: None,
             },
             welcome: false,
             foreign: None,
         };
+        if let Some(file) = file {
+            tab.set_file(file);
+        }
         tab.take(loaded);
         tab
+    }
+
+    /// Names the file the text belongs to. Call it again once a new file exists.
+    pub fn set_file(&mut self, file: PathBuf) {
+        self.place = Some(identity(&file));
+        self.file = Some(file);
     }
 
     /// Replaces the text with `loaded`, discarding the undo history.
@@ -91,6 +112,7 @@ impl Tab {
             bom: loaded.bom,
             read_only: loaded.read_only,
             stamp: loaded.stamp,
+            seen: loaded.seen,
         };
         self.view.set_document(content::build(loaded.text.clone()));
         self.editor = Editor::new(loaded.text);
@@ -98,6 +120,14 @@ impl Tab {
         self.view_mark = None;
         self.foreign = None;
         self.source.reset();
+    }
+
+    /// Notes that the text was written to the file.
+    pub fn saved(&mut self, stamp: u64) {
+        self.disk.stamp = Some(stamp);
+        self.disk.seen = self.file.as_deref().and_then(file::look);
+        self.foreign = None;
+        self.editor.mark_saved();
     }
 
     /// Whether the view shows an older text than the editor has.

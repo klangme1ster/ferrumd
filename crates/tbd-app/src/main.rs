@@ -10,6 +10,7 @@ mod folder;
 mod highlight;
 mod links;
 mod recovery;
+mod scroll;
 mod sidebar;
 mod source_view;
 mod state;
@@ -18,6 +19,7 @@ mod view;
 mod window;
 
 use std::error::Error;
+use std::ffi::OsString;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -71,7 +73,8 @@ pub struct Args {
     pub size: (u32, u32),
 }
 
-fn parse_args() -> Result<Option<Args>, String> {
+/// Reads the command line without the program name; `None` asks for the help text.
+fn parse_args(mut input: impl Iterator<Item = OsString>) -> Result<Option<Args>, String> {
     let mut args = Args {
         files: Vec::new(),
         folder: None,
@@ -83,7 +86,6 @@ fn parse_args() -> Result<Option<Args>, String> {
         screenshot: None,
         size: (1000, 800),
     };
-    let mut input = std::env::args_os().skip(1);
     while let Some(argument) = input.next() {
         match argument.to_str() {
             Some("-h" | "--help") => return Ok(None),
@@ -127,9 +129,7 @@ pub fn load(path: Option<&PathBuf>) -> Result<Loaded, String> {
         Some(path) => file::load(path),
         None => Ok(Loaded {
             text: WELCOME.to_owned(),
-            bom: false,
-            read_only: false,
-            stamp: None,
+            ..Loaded::default()
         }),
     }
 }
@@ -166,7 +166,7 @@ fn run(started: Instant, args: Args) -> Result<(), Box<dyn Error>> {
 
 fn main() -> ExitCode {
     let started = Instant::now();
-    let args = match parse_args() {
+    let args = match parse_args(std::env::args_os().skip(1)) {
         Ok(Some(args)) => args,
         Ok(None) => {
             println!("{USAGE}");
@@ -183,5 +183,49 @@ fn main() -> ExitCode {
             eprintln!("tbd-app: {error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(line: &str) -> Result<Option<Args>, String> {
+        parse_args(line.split_whitespace().map(OsString::from))
+    }
+
+    #[test]
+    fn the_command_line_is_understood() {
+        let args = parse("--split --dark a.md --size 300x200 . b.md --screenshot out.ppm");
+        let args = args.expect("valid").expect("no help");
+        assert!(args.split && args.dark && !args.edit && !args.sidebar && !args.timing);
+        assert_eq!(args.files, [PathBuf::from("a.md"), PathBuf::from("b.md")]);
+        assert_eq!(args.folder, Some(PathBuf::from(".")));
+        assert_eq!(
+            (args.size, args.screenshot),
+            ((300, 200), Some("out.ppm".into()))
+        );
+        assert!(parse("a.md --help").expect("valid").is_none());
+        for wrong in [
+            "--nonsense",
+            "--size",
+            "--size 0x5",
+            "--size 9000x5",
+            "--screenshot",
+        ] {
+            assert!(parse(wrong).is_err(), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn a_screenshot_is_a_complete_image() {
+        let out = std::env::temp_dir().join(format!("tbd-shot-{}.ppm", std::process::id()));
+        let args = parse("--size 60x40").expect("valid").expect("no help");
+        screenshot(args, load(None).expect("welcome"), &out).expect("written");
+        let image = std::fs::read(&out).expect("image");
+        let head = b"P6\n60 40\n255\n";
+        assert!(image.starts_with(head));
+        assert_eq!(image.len(), head.len() + 60 * 40 * 3);
+        let _ = std::fs::remove_file(&out);
     }
 }

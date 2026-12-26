@@ -607,26 +607,25 @@ impl Writer<'_> {
                     };
                     self.push(address, style.with(Style::LINK), Some(&target));
                 }
+                Token::HtmlTag { tag, .. } if tag.eq_ignore_ascii_case("br") => {
+                    self.push("\n", style, link);
+                }
+                // Comments and tags without a partner have no children and stay invisible.
                 Token::HtmlTag {
                     tag,
                     children,
-                    raw,
                     attrs,
                     ..
-                } => match children {
-                    Some(children) => {
-                        let target: Option<Rc<str>> = attrs
-                            .get("href")
-                            .and_then(Option::as_deref)
-                            .filter(|_| tag.eq_ignore_ascii_case("a"))
-                            .map(Into::into);
-                        let style = style.with(html_style(tag));
-                        self.append(children, style, target.as_ref().or(link));
-                    }
-                    None if tag.eq_ignore_ascii_case("br") => self.push("\n", style, link),
-                    None if raw.starts_with("<!--") => {}
-                    None => self.push(raw, style.with(Style::MUTED), link),
-                },
+                } => {
+                    let target: Option<Rc<str>> = attrs
+                        .get("href")
+                        .and_then(Option::as_deref)
+                        .filter(|_| tag.eq_ignore_ascii_case("a"))
+                        .map(Into::into);
+                    let children = children.as_deref().unwrap_or_default();
+                    let style = style.with(html_style(tag));
+                    self.append(children, style, target.as_ref().or(link));
+                }
                 Token::SoftLineBreak { .. } => self.push(" ", style, link),
                 Token::HardLineBreak { .. } => self.push("\n", style, link),
                 // The escaped character itself follows as text.
@@ -676,6 +675,45 @@ mod tests {
                 ("f", Style::LINK),
             ])
         );
+    }
+
+    #[test]
+    fn every_inline_element_has_its_style() {
+        let plain = Style::default();
+        for (source, text, style) in [
+            ("~~gone~~", "gone", Style::STRIKE),
+            ("==seen==", "seen", Style::MARK),
+            ("$a^2$", "a^2", Style::CODE),
+            ("***both***", "both", Style::BOLD.with(Style::ITALIC)),
+            ("`` a`b ``", "a`b", Style::CODE),
+            ("&amp;", "&", plain),
+            ("x<!-- no -->", "x", plain),
+            ("<kbd>F5</kbd>", "F5", Style::CODE),
+            ("<U>under</U>", "under", Style::UNDERLINE),
+            ("![alt](i.png)", "🖼 alt", Style::MUTED),
+            ("https://a.de", "https://a.de", Style::LINK),
+            ("<https://a.de>", "https://a.de", Style::LINK),
+            ("<a href=\"b.md\">b</a>", "b", Style::LINK),
+        ] {
+            // In a table cell nothing at the start of a line has a special meaning.
+            let document = build(format!("| {source} |\n|---|\n"));
+            let ItemKind::Row { cells, .. } = &document.items[0].kind else {
+                panic!("table expected");
+            };
+            let shown = document.spans(&cells[0]);
+            assert_eq!(shown.len(), 1, "{source}");
+            // The header row is bold.
+            let expected = (text, style.with(Style::BOLD));
+            assert_eq!(
+                (shown[0].text.as_str(), shown[0].style),
+                expected,
+                "{source}"
+            );
+            let is_link = style.has(Style::LINK);
+            assert_eq!(shown[0].link.is_some(), is_link, "{source}");
+        }
+        let document = build("a<br>b  \nc\nd\n".to_owned());
+        assert_eq!(spans(&document, 0), owned(&[("a\nb\nc d", plain)]));
     }
 
     #[test]

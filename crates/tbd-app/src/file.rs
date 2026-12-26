@@ -4,9 +4,16 @@ use std::fs::{self, File, OpenOptions};
 use std::hash::{DefaultHasher, Hasher};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 const BOM: &str = "\u{feff}";
 
+/// Size and time of change of a file, `None` if there is none. Comparing it costs next to
+/// nothing, unlike comparing the content.
+pub type Seen = Option<(u64, SystemTime)>;
+
+/// A file as it was read.
+#[derive(Default)]
 pub struct Loaded {
     pub text: String,
     /// The file starts with a byte order mark, which is written back.
@@ -15,6 +22,8 @@ pub struct Loaded {
     pub read_only: bool,
     /// Fingerprint of the bytes on disk, `None` if the file does not exist yet.
     pub stamp: Option<u64>,
+    /// Taken before reading, so that a later change is always noticed.
+    pub seen: Seen,
 }
 
 #[derive(Debug)]
@@ -36,6 +45,13 @@ fn fingerprint(bytes: &[u8]) -> u64 {
     hasher.finish()
 }
 
+/// Looks at a file without reading it.
+pub fn look(path: &Path) -> Seen {
+    let metadata = fs::metadata(path).ok()?;
+    Some((metadata.len(), metadata.modified().ok()?))
+}
+
+/// The fingerprint of the file's current content, `None` if it does not exist.
 pub fn read_stamp(path: &Path) -> io::Result<Option<u64>> {
     match fs::read(path) {
         Ok(bytes) => Ok(Some(fingerprint(&bytes))),
@@ -46,6 +62,7 @@ pub fn read_stamp(path: &Path) -> io::Result<Option<u64>> {
 
 /// A file that does not exist loads as empty, so that it can be created.
 pub fn load(path: &Path) -> Result<Loaded, String> {
+    let seen = look(path);
     let (bytes, stamp) = match fs::read(path) {
         Ok(bytes) => {
             let stamp = Some(fingerprint(&bytes));
@@ -67,6 +84,7 @@ pub fn load(path: &Path) -> Result<Loaded, String> {
         bom,
         read_only,
         stamp,
+        seen,
     })
 }
 
