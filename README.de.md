@@ -51,7 +51,13 @@ Front Matter.
 
 ## Installation
 
-Fertige Pakete gibt es noch nicht. Zum Bauen brauchst du [Rust](https://rustup.rs) (`rustup` holt
+Veröffentlichte Versionen gibt es noch nicht. Für Windows bewahrt GitHub das Programm aus jedem
+neueren Lauf auf: anmelden, unter [Actions](https://github.com/klangme1ster/ferrumd/actions) den
+letzten erfolgreichen Lauf öffnen und unten `ferrumd-windows` herunterladen. Das ist eine ZIP-Datei
+mit `ferrumd.exe`, die keine Installation braucht. Sie ist nicht signiert, deshalb warnt Windows
+vielleicht vor dem ersten Start.
+
+Zum Selberbauen brauchst du [Rust](https://rustup.rs) (`rustup` holt
 die passende Version von selbst) und die C-Werkzeuge zum Linken: `build-essential` unter Debian,
 Ubuntu und Mint oder die
 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) mit

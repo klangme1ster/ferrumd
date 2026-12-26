@@ -45,7 +45,12 @@ as well as footnotes, alerts such as `> [!TIP]`, `==highlights==` and front matt
 
 ## Installation
 
-There are no ready-made packages yet. To build the program you need
+There are no releases yet. For Windows, GitHub keeps the program of every recent build: sign in, open
+the latest successful run under [Actions](https://github.com/klangme1ster/ferrumd/actions) and
+download `ferrumd-windows` at the bottom. It is a ZIP file with `ferrumd.exe`, which needs no
+installation. It is not signed, so Windows may warn before the first start.
+
+To build the program yourself you need
 [Rust](https://rustup.rs) (`rustup` fetches the right version by itself) and a C toolchain for
 linking: `build-essential` on Debian, Ubuntu and Mint, or the
 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with

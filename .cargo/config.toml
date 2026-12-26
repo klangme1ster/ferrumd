@@ -1,0 +1,4 @@
+# The Windows program is a single file: without this it needs Microsoft's Visual C++ runtime,
+# which a fresh Windows does not have.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
