@@ -1,4 +1,4 @@
-# tbd
+# FerruMD
 
 [English](README.md) | **Deutsch**
 
@@ -10,11 +10,13 @@ Rechner in Ruhe, wenn du nichts tust.
 ![Quelltext und formatierter Text nebeneinander, links der Dateibaum](docs/screenshot.png)
 
 > [!NOTE]
-> Dies ist eine frühe Version (0.1.0), und "tbd" ist ein Arbeitstitel. Entwickelt und benutzt
-> wird das Programm unter Linux. Für Windows wird es automatisch gebaut und getestet, aber von
-> Hand wurde es dort kaum ausprobiert. macOS ist ungetestet.
+> Dies ist eine frühe Version (0.1.0). Entwickelt und benutzt wird das Programm unter Linux. Für
+> Windows wird es automatisch gebaut und getestet, aber von Hand wurde es dort kaum ausprobiert.
+> macOS ist ungetestet.
 >
 > Die Oberfläche des Programms ist englisch.
+
+Der Name verbindet *ferrum*, lateinisch für Eisen, das ja rostet, mit *MD* für Markdown.
 
 ## Funktionen
 
@@ -59,9 +61,9 @@ cd marktext-le
 cargo build --release
 ```
 
-Das Programm ist danach eine einzige Datei, `target/release/tbd-app` (unter Windows
-`tbd-app.exe`), rund 8 MB groß. Kopiere sie, wohin du willst, oder lege sie mit
-`cargo install --path crates/tbd-app` in Cargos Programmordner ab.
+Das Programm ist danach eine einzige Datei, `target/release/ferrumd` (unter Windows
+`ferrumd.exe`), rund 8 MB groß. Kopiere sie, wohin du willst, oder lege sie mit
+`cargo install --path crates/ferrumd` in Cargos Programmordner ab.
 
 Unter Linux läuft es mit Wayland und X11 und nutzt Bibliotheken, die jeder Desktop mitbringt
 (`libxkbcommon`, `libwayland-client` oder `libX11`). Kopieren und Einfügen geht über X11, unter
@@ -70,11 +72,11 @@ Wayland ist dafür also XWayland nötig.
 ## Erste Schritte
 
 ```sh
-tbd-app notizen.md            # eine Datei
-tbd-app a.md b.md             # mehrere Dateien, jede in einem eigenen Tab
-tbd-app ~/Notizen             # ein Ordner, angezeigt in der Seitenleiste
-tbd-app --split notizen.md    # Quelltext und Vorschau nebeneinander
-tbd-app neu.md                # eine neue Datei; sie entsteht beim Speichern
+ferrumd notizen.md            # eine Datei
+ferrumd a.md b.md             # mehrere Dateien, jede in einem eigenen Tab
+ferrumd ~/Notizen             # ein Ordner, angezeigt in der Seitenleiste
+ferrumd --split notizen.md    # Quelltext und Vorschau nebeneinander
+ferrumd neu.md                # eine neue Datei; sie entsteht beim Speichern
 ```
 
 Alles ist über das Menü **☰** oben links erreichbar (oder mit `F10`). Oben rechts schaltest du
@@ -216,8 +218,8 @@ gewechselt hast, entscheidet beim Start die Einstellung deines Systems, welches 
 
 | | Linux | Windows |
 | --- | --- | --- |
-| Einstellungen, zuletzt benutzte Dateien | `~/.local/state/tbd/state` | `%APPDATA%\tbd\state` |
-| Kopien ungespeicherter Texte | `~/.local/state/tbd/recovery` | `%APPDATA%\tbd\recovery` |
+| Einstellungen, zuletzt benutzte Dateien | `~/.local/state/ferrumd/state` | `%APPDATA%\ferrumd\state` |
+| Kopien ungespeicherter Texte | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` |
 
 Ist `XDG_STATE_HOME` gesetzt, tritt es an die Stelle von `~/.local/state`. Zu den Einstellungen
 gehören Designs, Zoom, Seitenleiste und Breiten; lösche die Datei, um sie zurückzusetzen. Das
@@ -241,10 +243,10 @@ Tastendrücke gelten für den Quelltext; im formatierten Text dauern sie 0,5 ms,
 
 | Crate | Inhalt |
 | --- | --- |
-| `crates/tbd-syntax` | Block-Parser ohne Abhängigkeiten |
-| `crates/tbd-inline` | Parser für Hervorhebungen, Links usw., portiert aus MarkText |
-| `crates/tbd-editor` | Text, Cursor, Rückgängig und Suche ohne Oberfläche |
-| `crates/tbd-app` | das Programm |
+| `crates/ferrumd-syntax` | Block-Parser ohne Abhängigkeiten |
+| `crates/ferrumd-inline` | Parser für Hervorhebungen, Links usw., portiert aus MarkText |
+| `crates/ferrumd-editor` | Text, Cursor, Rückgängig und Suche ohne Oberfläche |
+| `crates/ferrumd` | das Programm |
 
 ```sh
 git submodule update --init          # MarkText; einer der Tests braucht dessen Testdaten

@@ -1,4 +1,4 @@
-# tbd
+# FerruMD
 
 **English** | [Deutsch](README.de.md)
 
@@ -9,9 +9,10 @@ a fraction of a second, needs little memory and is idle when you are.
 ![Source and formatted text side by side, with the file tree on the left](docs/screenshot.png)
 
 > [!NOTE]
-> This is an early version (0.1.0), and "tbd" is a working title. It is developed and used on
-> Linux. On Windows it is built and tested automatically, but has hardly been used by hand.
-> macOS is untested.
+> This is an early version (0.1.0). It is developed and used on Linux. On Windows it is built and
+> tested automatically, but has hardly been used by hand. macOS is untested.
+
+The name joins *ferrum*, Latin for iron, which is what rusts, and *MD* for Markdown.
 
 ## Features
 
@@ -54,8 +55,8 @@ cd marktext-le
 cargo build --release
 ```
 
-The program is then a single file, `target/release/tbd-app` (`tbd-app.exe` on Windows), of about
-8 MB. Copy it wherever you like, or run `cargo install --path crates/tbd-app` to put it into
+The program is then a single file, `target/release/ferrumd` (`ferrumd.exe` on Windows), of about
+8 MB. Copy it wherever you like, or run `cargo install --path crates/ferrumd` to put it into
 Cargo's folder for programs.
 
 On Linux it runs under Wayland and X11 and uses libraries every desktop has (`libxkbcommon`,
@@ -65,11 +66,11 @@ XWayland.
 ## Getting started
 
 ```sh
-tbd-app notes.md            # one file
-tbd-app a.md b.md           # several files, each in its own tab
-tbd-app ~/Notes             # a folder, shown in the sidebar
-tbd-app --split notes.md    # source and preview side by side
-tbd-app new.md              # a file that does not exist is created when you save
+ferrumd notes.md            # one file
+ferrumd a.md b.md           # several files, each in its own tab
+ferrumd ~/Notes             # a folder, shown in the sidebar
+ferrumd --split notes.md    # source and preview side by side
+ferrumd new.md              # a file that does not exist is created when you save
 ```
 
 Everything can be reached through the menu **☰** in the top left corner (or `F10`). The switch
@@ -205,8 +206,8 @@ setting of your system decides at the start which of them is shown.
 
 | | Linux | Windows |
 | --- | --- | --- |
-| Settings, recent files | `~/.local/state/tbd/state` | `%APPDATA%\tbd\state` |
-| Copies of unsaved texts | `~/.local/state/tbd/recovery` | `%APPDATA%\tbd\recovery` |
+| Settings, recent files | `~/.local/state/ferrumd/state` | `%APPDATA%\ferrumd\state` |
+| Copies of unsaved texts | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` |
 
 If `XDG_STATE_HOME` is set, it takes the place of `~/.local/state`. The settings are the themes,
 the zoom, the sidebar and the widths; delete the file to reset them. The program itself makes no
@@ -229,10 +230,10 @@ are for the source; in the formatted text they take 0.5 ms, 2 ms and 21 ms.
 
 | Crate | Content |
 | --- | --- |
-| `crates/tbd-syntax` | block parser without dependencies |
-| `crates/tbd-inline` | parser for emphasis, links and so on, ported from MarkText |
-| `crates/tbd-editor` | text, cursor, undo and search without a user interface |
-| `crates/tbd-app` | the program |
+| `crates/ferrumd-syntax` | block parser without dependencies |
+| `crates/ferrumd-inline` | parser for emphasis, links and so on, ported from MarkText |
+| `crates/ferrumd-editor` | text, cursor, undo and search without a user interface |
+| `crates/ferrumd` | the program |
 
 ```sh
 git submodule update --init          # MarkText, whose test data one of the tests needs

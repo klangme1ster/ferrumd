@@ -538,6 +538,48 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
+name = "ferrumd"
+version = "0.1.0"
+dependencies = [
+ "arboard",
+ "cosmic-text",
+ "ferrumd-editor",
+ "ferrumd-inline",
+ "ferrumd-syntax",
+ "softbuffer",
+ "winit",
+]
+
+[[package]]
+name = "ferrumd-editor"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "regex",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "ferrumd-inline"
+version = "0.1.0"
+dependencies = [
+ "fancy-regex",
+ "proptest",
+ "regex",
+ "serde",
+ "serde_json",
+ "similar",
+]
+
+[[package]]
+name = "ferrumd-syntax"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "serde_json",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1868,48 +1910,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8eab9a99a024a169fe8a903cf9d4a3b3601109bcc13bd9e3c6fff259138626c4"
 dependencies = [
  "libc",
-]
-
-[[package]]
-name = "tbd-app"
-version = "0.1.0"
-dependencies = [
- "arboard",
- "cosmic-text",
- "softbuffer",
- "tbd-editor",
- "tbd-inline",
- "tbd-syntax",
- "winit",
-]
-
-[[package]]
-name = "tbd-editor"
-version = "0.1.0"
-dependencies = [
- "proptest",
- "regex",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "tbd-inline"
-version = "0.1.0"
-dependencies = [
- "fancy-regex",
- "proptest",
- "regex",
- "serde",
- "serde_json",
- "similar",
-]
-
-[[package]]
-name = "tbd-syntax"
-version = "0.1.0"
-dependencies = [
- "proptest",
- "serde_json",
 ]
 
 [[package]]

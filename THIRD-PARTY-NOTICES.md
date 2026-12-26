@@ -1,6 +1,6 @@
 # Third-party notices
 
-The color schemes in `crates/tbd-app/src/theme.rs` are adapted from these works, all under the MIT
+The color schemes in `crates/ferrumd/src/theme.rs` are adapted from these works, all under the MIT
 license:
 
 | Themes | Taken from | Copyright |

@@ -1,0 +1,15 @@
+[package]
+name = "ferrumd-editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+regex = "1"
+unicode-segmentation = "1"
+
+[dev-dependencies]
+proptest = "1"
+
+[lints]
+workspace = true
