@@ -4,8 +4,8 @@
 
 [English](README.md) | **Deutsch**
 
-Ein schneller Markdown-Betrachter und -Editor für Linux und Windows, in reinem Rust geschrieben,
-mit [MarkText](https://github.com/marktext/marktext) als Vorbild. Kein Browser im Unterbau, kein
+Ein schneller Markdown-Betrachter und -Editor für Linux, Windows und macOS (Vorschau), in reinem
+Rust geschrieben, mit [MarkText](https://github.com/marktext/marktext) als Vorbild. Kein Browser im Unterbau, kein
 JavaScript: Das Programm startet in Sekundenbruchteilen, braucht wenig Speicher und lässt den
 Rechner in Ruhe, wenn du nichts tust.
 
@@ -14,7 +14,8 @@ Rechner in Ruhe, wenn du nichts tust.
 > [!NOTE]
 > Dies ist eine frühe Version (0.3.0). Entwickelt und benutzt wird das Programm unter Linux. Für
 > Windows wird es automatisch gebaut und getestet, und es wurde dort kurz von Hand ausprobiert.
-> macOS ist ungetestet.
+> Die Fassung für macOS ist eine **Vorschau**: Sie wird automatisch gebaut und getestet, aber noch
+> niemand hat damit gearbeitet. Rückmeldungen sind willkommen.
 >
 > Die Oberfläche des Programms ist englisch.
 
@@ -67,6 +68,10 @@ installieren ist nichts.
   `ferrumd-…-linux-x86_64.tar.gz`
 - **Windows** (64 Bit): `ferrumd-…-windows-x86_64.zip`. Das Programm ist nicht signiert, deshalb
   warnt Windows vielleicht vor dem ersten Start.
+- **macOS** (11 oder neuer, Apple- und Intel-Prozessoren; Vorschau, ab Version 0.4.0):
+  `ferrumd-…-macos-universal.tar.gz`. Verschiebe `FerruMD.app` in deine Programme. Das Programm ist
+  nicht mit einem Apple-Entwicklerkonto signiert, deshalb verweigert macOS den ersten Start; erlaube
+  ihn unter *Systemeinstellungen > Datenschutz & Sicherheit* mit *Dennoch öffnen*.
 
 Zum Selberbauen brauchst du [Rust](https://rustup.rs) (`rustup` holt
 die passende Version von selbst) und die C-Werkzeuge zum Linken: `build-essential` unter Debian,
@@ -237,6 +242,20 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 | `Tab` / `Umschalt+Tab` | einrücken / ausrücken |
 | `Umschalt+Enter` | neue Zeile im selben Absatz (im formatierten Text) |
 
+**Auf dem Mac** gilt `Cmd` statt `Strg`, außer bei `Ctrl+Tab`. Diese Tasten weichen weiter ab:
+
+| Taste auf dem Mac | Wirkung |
+| --- | --- |
+| `Cmd+Option+F` | ersetzen |
+| `Cmd+G` / `Cmd+Umschalt+G` | nächster / voriger Treffer |
+| `Cmd+Umschalt+Z` | wiederholen |
+| `Cmd+Option+C` / `W` / `R` | die Optionen der Suchleiste |
+| `Option` und Pfeile, `Cmd` und Pfeile | wortweise, an die Enden von Zeile und Text |
+| `Cmd+Links` | zurück, nachdem du einem Link gefolgt bist (beim Lesen) |
+
+Per Doppelklick im Finder öffnet das Programm noch keine Dateien: Nimm `Cmd+O` oder die
+Befehlszeile mit `FerruMD.app/Contents/MacOS/ferrumd DATEI`.
+
 Die Breiten änderst du, indem du den Rand der Seitenleiste oder die Linie zwischen den beiden
 Ansichten ziehst.
 
@@ -254,12 +273,12 @@ gewechselt hast, entscheidet beim Start die Einstellung deines Systems, welches 
 
 ## Wo was gespeichert wird
 
-| | Linux | Windows |
-| --- | --- | --- |
-| Einstellungen, zuletzt benutzte Dateien | `~/.local/state/ferrumd/state` | `%APPDATA%\ferrumd\state` |
-| Kopien ungespeicherter Texte | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` |
+| | Linux | Windows | macOS |
+| --- | --- | --- | --- |
+| Einstellungen, zuletzt benutzte Dateien | `~/.local/state/ferrumd/state` | `%APPDATA%\ferrumd\state` | `~/Library/Application Support/ferrumd/state` |
+| Kopien ungespeicherter Texte | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` | `~/Library/Application Support/ferrumd/recovery` |
 
-Ist `XDG_STATE_HOME` gesetzt, tritt es an die Stelle von `~/.local/state`. Zu den Einstellungen
+Ist `XDG_STATE_HOME` gesetzt, tritt es unter Linux an die Stelle von `~/.local/state`. Zu den Einstellungen
 gehören Designs, Schriftgrößen, Schriftart, Seitenleiste und Breiten; lösche die Datei, um sie zurückzusetzen. Das
 Programm selbst baut keine Netzwerkverbindungen auf.
 

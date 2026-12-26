@@ -53,6 +53,11 @@ MarkText's JavaScript around a Rust core; it expected 130-200 MB of memory.
    fixed set of elements and turns them into the same items as Markdown; a block with anything else
    stays source as a whole. While the cursor is in a block, its source is shown, so editing needs no
    rules of its own. Rejected: an HTML parser and CSS, which would be a browser engine again.
+12. **macOS as a preview** (added 2026-12-26), with the same window code. What differs is kept in few
+   places: the meaning of the modifier keys (`keys.rs`), the state folder and the bundle
+   (`tools/mac_app.sh`). winit's default menu is off, because its Cmd+Q skips the question about
+   unsaved texts. Rejected for now: a native menu bar (needs `muda`), opening files from the Finder
+   (winit 0.30 does not pass them on), and signing (a paid Apple developer account).
 
 ## Consequences
 - Saving cannot change text the user did not edit.

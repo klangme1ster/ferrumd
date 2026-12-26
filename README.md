@@ -4,7 +4,7 @@
 
 **English** | [Deutsch](README.de.md)
 
-A fast Markdown viewer and editor for Linux and Windows, written in pure Rust and modelled on
+A fast Markdown viewer and editor for Linux, Windows and macOS (preview), written in pure Rust and modelled on
 [MarkText](https://github.com/marktext/marktext). No browser engine, no JavaScript: it starts in
 a fraction of a second, needs little memory and is idle when you are.
 
@@ -12,7 +12,8 @@ a fraction of a second, needs little memory and is idle when you are.
 
 > [!NOTE]
 > This is an early version (0.3.0). It is developed and used on Linux. On Windows it is built and
-> tested automatically, and has been tried briefly by hand. macOS is untested.
+> tested automatically, and has been tried briefly by hand. The macOS version is a **preview**: it is
+> built and tested automatically, but nobody has worked with it yet. Reports are welcome.
 
 Why another one? The viewers and editors I found were too slow, too big or too cumbersome. I wanted
 a program that feels light-footed: *snappy*.
@@ -59,6 +60,10 @@ it; there is nothing to install.
 - **Linux** (x86-64, Ubuntu 22.04, Mint 21, Debian 12 or later): `ferrumd-…-linux-x86_64.tar.gz`
 - **Windows** (64 bit): `ferrumd-…-windows-x86_64.zip`. The program is not signed, so Windows may
   warn before the first start.
+- **macOS** (11 or later, Apple and Intel processors; preview, from version 0.4.0):
+  `ferrumd-…-macos-universal.tar.gz`. Move `FerruMD.app` to your applications. The program is not
+  signed with an Apple developer account, so macOS refuses the first start; allow it in *System
+  Settings > Privacy & Security* with *Open Anyway*.
 
 To build the program yourself you need
 [Rust](https://rustup.rs) (`rustup` fetches the right version by itself) and a C toolchain for
@@ -223,6 +228,20 @@ crashes, they are opened again the next time you start it.
 | `Tab` / `Shift+Tab` | indent / unindent |
 | `Shift+Enter` | new line in the same paragraph (in the formatted text) |
 
+**On a Mac** it is `Cmd` instead of `Ctrl`, except for `Ctrl+Tab`. These keys differ further:
+
+| Key on a Mac | Effect |
+| --- | --- |
+| `Cmd+Option+F` | replace |
+| `Cmd+G` / `Cmd+Shift+G` | next / previous match |
+| `Cmd+Shift+Z` | redo |
+| `Cmd+Option+C` / `W` / `R` | the options of the find bar |
+| `Option` and arrows, `Cmd` and arrows | by words, to the ends of the line and the text |
+| `Cmd+Left` | back, after following a link (while reading) |
+
+The program does not open files by double click in the Finder yet: use `Cmd+O`, or the command
+line with `FerruMD.app/Contents/MacOS/ferrumd FILE`.
+
 Drag the edge of the sidebar or the line between the two views to resize them.
 
 ### Text size and font
@@ -239,12 +258,12 @@ setting of your system decides at the start which of them is shown.
 
 ## Where things are stored
 
-| | Linux | Windows |
-| --- | --- | --- |
-| Settings, recent files | `~/.local/state/ferrumd/state` | `%APPDATA%\ferrumd\state` |
-| Copies of unsaved texts | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` |
+| | Linux | Windows | macOS |
+| --- | --- | --- | --- |
+| Settings, recent files | `~/.local/state/ferrumd/state` | `%APPDATA%\ferrumd\state` | `~/Library/Application Support/ferrumd/state` |
+| Copies of unsaved texts | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` | `~/Library/Application Support/ferrumd/recovery` |
 
-If `XDG_STATE_HOME` is set, it takes the place of `~/.local/state`. The settings are the themes,
+If `XDG_STATE_HOME` is set, it takes the place of `~/.local/state` on Linux. The settings are the themes,
 the text sizes, the font, the sidebar and the widths; delete the file to reset them. The program itself makes no
 network connections.
 

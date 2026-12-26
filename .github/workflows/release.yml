@@ -1,6 +1,6 @@
 name: Release
 
-# A tag like v0.1.0 builds the program for Linux and Windows and publishes both.
+# A tag like v0.1.0 builds the program for Linux, Windows and macOS and publishes all.
 on:
   push:
     tags: ["v*"]
@@ -15,8 +15,14 @@ jobs:
           # The program needs at least the C library of the system it was built on.
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
+            package: linux-x86_64
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+            package: windows-x86_64
+          # The package has both processors, which use the same crates.
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            package: macos-universal
     defaults:
       run:
         shell: bash
@@ -28,16 +34,20 @@ jobs:
       - name: The tag must match the version of the program
         run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
       - run: cargo test --workspace --locked
-      - run: cargo build --release --locked
+      - if: runner.os != 'macOS'
+        run: cargo build --release --locked
       - name: Package
         run: |
-          name="ferrumd-${GITHUB_REF_NAME#v}-${{ runner.os == 'Linux' && 'linux' || 'windows' }}-x86_64"
+          name="ferrumd-${GITHUB_REF_NAME#v}-${{ matrix.package }}"
           mkdir "$name"
           python3 tools/gen_licenses.py ${{ matrix.target }} > "$name/LICENSES-CRATES.txt" ||
             python tools/gen_licenses.py ${{ matrix.target }} > "$name/LICENSES-CRATES.txt"
           cp LICENSE THIRD-PARTY-NOTICES.md "$name/"
           if [ "$RUNNER_OS" = Linux ]; then
             cp target/release/ferrumd crates/ferrumd/assets/ferrumd.{svg,desktop} "$name/"
+            tar czf "$name.tar.gz" "$name"
+          elif [ "$RUNNER_OS" = macOS ]; then
+            tools/mac_app.sh "$name"
             tar czf "$name.tar.gz" "$name"
           else
             cp target/release/ferrumd.exe "$name/"
