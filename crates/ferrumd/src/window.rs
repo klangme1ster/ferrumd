@@ -30,7 +30,7 @@ use winit::error::EventLoopError;
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
-use winit::window::{CursorIcon, Theme as SystemTheme, Window, WindowId};
+use winit::window::{CursorIcon, Theme as SystemTheme, Window, WindowAttributes, WindowId};
 
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{self, Action, Hits, Labels, Pen};
@@ -42,10 +42,10 @@ use crate::keys::{self, Held};
 use crate::links::{self, Target};
 use crate::recovery::Recovery;
 use crate::sidebar::{Panel, Sidebar};
-use crate::state::{self, State};
+use crate::state::{self, Frame, State};
 use crate::tab::{Mode, Tab, identity};
 use crate::theme::{DARK, LIGHT, Theme};
-use crate::{Args, load};
+use crate::{Args, DEFAULT_SIZE, load};
 
 use self::dialog::{Dialog, Purpose};
 use self::finding::FindBar;
@@ -388,7 +388,7 @@ impl App {
             strip: chrome::TabStrip::default(),
             sidebar_width: chrome::SIDEBAR_WIDTH,
             split: 0.5,
-            size: (1000, 800),
+            size: DEFAULT_SIZE,
             scale_factor: 1.0,
             pointer: (0.0, 0.0),
             drag: Drag::None,
@@ -401,7 +401,7 @@ impl App {
             ime_area: None,
             error: None,
         };
-        app.size = app.args.size;
+        app.size = app.args.size.unwrap_or(DEFAULT_SIZE);
         app.tabs[0].welcome = app.tabs[0].file.is_none();
         for file in others {
             app.add_argument(file);
@@ -754,19 +754,72 @@ impl App {
         }
     }
 
+    /// Gives a new window the size and the place of the last one.
+    fn placed(&self, events: &ActiveEventLoop, attributes: WindowAttributes) -> WindowAttributes {
+        let known = self.memory.window.filter(|_| self.args.size.is_none());
+        let Some(frame) = known else {
+            let (width, height) = self.args.size.unwrap_or(DEFAULT_SIZE);
+            // Nearly every Mac has a screen with two pixels per point.
+            return attributes.with_inner_size::<Size>(if keys::MAC {
+                LogicalSize::new(width, height).into()
+            } else {
+                PhysicalSize::new(width, height).into()
+            });
+        };
+        let (width, height) = frame.size;
+        let attributes = attributes.with_maximized(frame.maximized);
+        let Some((x, y)) = frame.position else {
+            return attributes.with_inner_size(LogicalSize::new(width, height));
+        };
+        let attributes = attributes.with_inner_size(PhysicalSize::new(width, height));
+        // The screen may be gone: the middle of the title has to be on one that is there.
+        let (middle, top) = (f64::from(x) + width / 2.0, f64::from(y) + 10.0);
+        let visible = events.available_monitors().any(|screen| {
+            let (at, size) = (screen.position(), screen.size());
+            let (left, upper) = (f64::from(at.x), f64::from(at.y));
+            (left..left + f64::from(size.width)).contains(&middle)
+                && (upper..upper + f64::from(size.height)).contains(&top)
+        });
+        if visible {
+            attributes.with_position(PhysicalPosition::new(x, y))
+        } else {
+            attributes
+        }
+    }
+
+    /// Notes size and place of the window for the next start.
+    fn note_frame(&mut self) {
+        let Some(screen) = self.screen.as_ref().filter(|_| self.args.size.is_none()) else {
+            return;
+        };
+        let window = &screen.window;
+        if window.is_minimized() == Some(true) {
+            return;
+        }
+        let maximized = window.is_maximized();
+        if maximized && let Some(before) = &mut self.memory.window {
+            before.maximized = true;
+            return;
+        }
+        let size = window.inner_size();
+        let position = window.outer_position().ok().map(|at| (at.x, at.y));
+        let size = if position.is_some() {
+            (f64::from(size.width), f64::from(size.height))
+        } else {
+            size.to_logical::<f64>(window.scale_factor()).into()
+        };
+        self.memory.window = Some(Frame {
+            size,
+            position,
+            maximized,
+        });
+    }
+
     /// Creates the window.
     fn open(&mut self, events: &ActiveEventLoop) -> Result<Screen, Box<dyn Error>> {
         self.title = self.current_title();
-        let (width, height) = self.args.size;
-        // Nearly every Mac has a screen with two pixels per point.
-        let size: Size = if keys::MAC {
-            LogicalSize::new(width, height).into()
-        } else {
-            PhysicalSize::new(width, height).into()
-        };
-        let attributes = Window::default_attributes()
-            .with_title(self.title.clone())
-            .with_inner_size(size);
+        let attributes = Window::default_attributes().with_title(self.title.clone());
+        let attributes = self.placed(events, attributes);
         let window = Rc::new(events.create_window(icon::apply(attributes))?);
         let chosen = self.memory.dark.is_some() || self.args.theme.is_some();
         if !chosen && window.theme() == Some(SystemTheme::Dark) && !self.dark {
@@ -2640,6 +2693,7 @@ impl ApplicationHandler for App {
     /// The program ends. If that is not the user's answer to `may_quit`, as when a Mac quits it
     /// from the Dock, the unsaved texts are there again at the next start.
     fn exiting(&mut self, _: &ActiveEventLoop) {
+        self.note_frame();
         if !self.exit {
             self.write_copies();
             self.store_memory();

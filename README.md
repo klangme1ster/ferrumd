@@ -113,7 +113,7 @@ shows a short version of the following in the program.
 | `--sidebar` | start with the sidebar (implied by a folder) |
 | `--dark` | start with the dark theme |
 | `--theme NAME` | start with this theme of the menu, for example `"One Dark"` |
-| `--size WxH` | window or image size in pixels, 1000x800 by default |
+| `--size WxH` | window or image size in pixels; without it the last size, at first 1000x800 |
 | `--screenshot OUT.ppm` | render the window to an image without opening it |
 | `--timing` | print the time to the first frame and the memory use, then exit |
 | `-h`, `--help` | show the help |
@@ -168,6 +168,10 @@ Started without a file or folder, the program opens the files of the last run ag
 tab in front. If you name files at the start, only those are open, and they are the ones it
 remembers next. If several windows are open, the one used last to open or save a file, or closed
 last, counts.
+
+The window comes back in its last size and place. Under Wayland only the size is kept, because
+Wayland tells no program where its window is; started with `env -u WAYLAND_DISPLAY ferrumd`, the
+program runs through XWayland and keeps the place too, but may look less sharp on scaled screens.
 
 The file tree shows folders and files ending in `.md`, `.markdown`, `.mdown`, `.mkd` or `.txt`.
 New files appear after a few seconds.
@@ -287,7 +291,7 @@ setting of your system decides at the start which of them is shown.
 | Copies of unsaved texts | `~/.local/state/ferrumd/recovery` | `%APPDATA%\ferrumd\recovery` | `~/Library/Application Support/ferrumd/recovery` |
 
 If `XDG_STATE_HOME` is set, it takes the place of `~/.local/state` on Linux. The settings are the themes,
-the text sizes, the font, the sidebar and the widths; delete the file to reset them and to forget the files. The program itself makes no
+the text sizes, the font, the sidebar, the widths and the window; delete the file to reset them and to forget the files. The program itself makes no
 network connections.
 
 ## Speed

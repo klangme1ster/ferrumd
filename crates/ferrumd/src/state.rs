@@ -11,6 +11,45 @@ use crate::theme::Theme;
 /// Files that are remembered.
 pub const RECENT_LIMIT: usize = 30;
 
+/// Where the window was.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Frame {
+    /// Width and height without the frame: in pixels if there is a position, otherwise in points,
+    /// which is how systems without positions count.
+    pub size: (f64, f64),
+    /// The left upper corner on the desktop. Wayland tells no program where its window is.
+    pub position: Option<(i32, i32)>,
+    /// Size and position are then those from before.
+    pub maximized: bool,
+}
+
+impl Frame {
+    /// Reads `width height maximized` and perhaps `x y`.
+    fn parse(value: &str) -> Option<Frame> {
+        let mut words = value.split(' ');
+        let mut side = || {
+            let side: f64 = words.next()?.parse().ok()?;
+            (100.0..=16384.0).contains(&side).then_some(side)
+        };
+        let size = (side()?, side()?);
+        let maximized = words.next()?.parse().ok()?;
+        let mut coordinate = || words.next()?.parse().ok();
+        Some(Frame {
+            size,
+            position: coordinate().zip(coordinate()),
+            maximized,
+        })
+    }
+
+    /// The form that `parse` reads.
+    fn serialize(&self) -> String {
+        let (width, height) = self.size;
+        let position = self.position.map(|(x, y)| format!(" {x} {y}"));
+        let position = position.unwrap_or_default();
+        format!("{width} {height} {}{position}", self.maximized)
+    }
+}
+
 /// Settings are `None` until the user has changed them.
 #[derive(Debug, Default, PartialEq)]
 pub struct State {
@@ -37,6 +76,7 @@ pub struct State {
     pub zoom: Option<f32>,
     /// Text size of the source.
     pub source_zoom: Option<f32>,
+    pub window: Option<Frame>,
     /// Font family of source and code; without a choice that of the system.
     pub code_font: Option<String>,
 }
@@ -86,6 +126,7 @@ impl State {
                 "lists" => state.lists = number(value, 0.15, 0.85),
                 "code_font" => state.code_font = Some(value.to_owned()),
                 "source_zoom" => state.source_zoom = number(value, 0.5, 3.0),
+                "window" => state.window = Frame::parse(value),
                 "split" => state.split = number(value, 0.15, 0.85),
                 "zoom" => state.zoom = number(value, 0.5, 3.0),
                 _ => {}
@@ -132,6 +173,9 @@ impl State {
             if let Some(value) = value {
                 line(key, value.to_string());
             }
+        }
+        if let Some(window) = &self.window {
+            line("window", window.serialize());
         }
         if let Some(font) = &self.code_font {
             line("code_font", font.clone());
@@ -200,8 +244,23 @@ mod tests {
             state.recent,
             [PathBuf::from("/a b.md"), PathBuf::from("/c.md")]
         );
-        state.save(&path).expect("save");
-        assert_eq!(State::load(&path), state);
+        let window = Frame {
+            size: (1000.5, 800.0),
+            position: None,
+            maximized: true,
+        };
+        let placed = Frame {
+            position: Some((-1200, 40)),
+            ..window
+        };
+        for window in [window, placed] {
+            state.window = Some(window);
+            state.save(&path).expect("save");
+            assert_eq!(State::load(&path), state);
+        }
+        for wrong in ["", "800", "800 600", "9 600 false", "NaN 600 false"] {
+            assert_eq!(Frame::parse(wrong), None, "{wrong}");
+        }
         let damaged = State::parse("zoom 99\nsplit x\nnonsense\nsidebar true");
         assert_eq!(damaged.sidebar, Some(true));
         // A file of an older version knows only light and dark.

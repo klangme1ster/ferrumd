@@ -18,3 +18,4 @@
 - 2026-12-26 | SVG images: pictures embedded in them are not drawn; the first one with text loads the list of system fonts once more, because resvg needs a newer fontdb than cosmic-text | Workaround: none; look again when cosmic-text updates fontdb.
 - 2026-12-26 | SVG images: resvg draws no text at all if neither the wanted font nor its serif family is installed | Workaround: `choose_families` in `images.rs` points the general families to installed fonts.
 - 2026-12-26 | macOS: files cannot be opened from the Finder, because winit 0.30 does not pass such requests on; there is no menu bar of the program's own | Workaround: Cmd+O or the command line.
+- 2026-12-26 | Wayland: the place of the window is not kept, because the protocol neither tells nor takes it | Workaround: `env -u WAYLAND_DISPLAY ferrumd` (XWayland).

@@ -52,7 +52,8 @@ Options:
   --theme NAME           start with this theme of the menu, for example 'One Dark'
   --timing               print the time to the first frame and the memory use, then exit
   --screenshot OUT.ppm   render the window to an image without opening it
-  --size WxH             window or image size in pixels (default 1000x800)
+  --size WxH             window or image size in pixels (default: as the last
+                         time, at first and for an image 1000x800)
   -h, --help             show this help
 
 Keys: F1 help; F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+R open recent; Ctrl+N new;
@@ -72,6 +73,9 @@ Everywhere: drag selects, double click selects a word; Ctrl+A all; middle click 
 const WELCOME: &str =
     "# FerruMD\n\nOpen a file with `Ctrl+O` or the menu **☰**. `F1` shows the help.\n";
 
+/// Width and height of the window the first time, and of an image.
+pub const DEFAULT_SIZE: (u32, u32) = (1000, 800);
+
 /// The command line.
 #[derive(Clone)]
 pub struct Args {
@@ -86,7 +90,8 @@ pub struct Args {
     pub timing: bool,
     pub screenshot: Option<PathBuf>,
     /// Width and height in pixels.
-    pub size: (u32, u32),
+    /// Without a wish the window is as large as the last time.
+    pub size: Option<(u32, u32)>,
 }
 
 /// Reads the command line without the program name; `None` asks for the help text.
@@ -101,7 +106,7 @@ fn parse_args(mut input: impl Iterator<Item = OsString>) -> Result<Option<Args>,
         theme: None,
         timing: false,
         screenshot: None,
-        size: (1000, 800),
+        size: None,
     };
     while let Some(argument) = input.next() {
         match argument.to_str() {
@@ -125,12 +130,13 @@ fn parse_args(mut input: impl Iterator<Item = OsString>) -> Result<Option<Args>,
             }
             Some("--size") => {
                 let value = input.next().ok_or("--size needs WxH")?;
-                args.size = value
+                let size = value
                     .to_str()
                     .and_then(|v| v.split_once('x'))
                     .and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?)))
                     .filter(|&(w, h)| (1..=8192).contains(&w) && (1..=8192).contains(&h))
                     .ok_or("--size needs WxH, each between 1 and 8192")?;
+                args.size = Some(size);
             }
             Some(option) if option.starts_with('-') => {
                 return Err(format!("unknown option {option}"));
@@ -161,7 +167,8 @@ pub fn load(path: Option<&PathBuf>) -> Result<Loaded, String> {
 
 /// Draws one frame into an image file, for tests and documentation.
 fn screenshot(args: Args, loaded: Loaded, out: &PathBuf) -> Result<(), Box<dyn Error>> {
-    let (width, height) = (args.size.0 as usize, args.size.1 as usize);
+    let (width, height) = args.size.unwrap_or(DEFAULT_SIZE);
+    let (width, height) = (width as usize, height as usize);
     let mut pixels = vec![0; width * height];
     let mut app = window::App::new(Instant::now(), args, loaded, FontSystem::new());
     app.render(&mut Canvas::new(&mut pixels, width, height));
@@ -230,7 +237,7 @@ mod tests {
         assert_eq!(args.folder, Some(PathBuf::from(".")));
         assert_eq!(
             (args.size, args.screenshot),
-            ((300, 200), Some("out.ppm".into()))
+            (Some((300, 200)), Some("out.ppm".into()))
         );
         let named = parse("--theme DARK").expect("valid").expect("no help");
         assert_eq!(named.theme.map(|theme| theme.name), Some("Dark"));

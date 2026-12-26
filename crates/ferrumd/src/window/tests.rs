@@ -19,7 +19,7 @@ fn app(name: &str, content: &[u8]) -> (App, PathBuf) {
         theme: None,
         timing: false,
         screenshot: None,
-        size: (800, 600),
+        size: Some((800, 600)),
     };
     let loaded = load(args.files.first()).expect("load");
     (
@@ -554,7 +554,7 @@ fn unsaved_texts_come_back_after_an_unexpected_end() {
         theme: None,
         timing: false,
         screenshot: None,
-        size: (800, 600),
+        size: Some((800, 600)),
     };
     let start = || {
         let loaded = load(None).expect("welcome");
