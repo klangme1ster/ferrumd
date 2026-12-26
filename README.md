@@ -50,8 +50,8 @@ linking: `build-essential` on Debian, Ubuntu and Mint, or the
 "Desktop development with C++" on Windows.
 
 ```sh
-git clone https://github.com/klangme1ster/marktext-le.git
-cd marktext-le
+git clone https://github.com/klangme1ster/ferrumd.git
+cd ferrumd
 cargo build --release
 ```
 

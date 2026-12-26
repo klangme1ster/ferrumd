@@ -56,8 +56,8 @@ Ubuntu und Mint oder die
 "Desktopentwicklung mit C++" unter Windows.
 
 ```sh
-git clone https://github.com/klangme1ster/marktext-le.git
-cd marktext-le
+git clone https://github.com/klangme1ster/ferrumd.git
+cd ferrumd
 cargo build --release
 ```
 
