@@ -31,7 +31,7 @@ use crate::{Args, load};
 use self::dialog::{Dialog, Purpose};
 use self::finding::FindBar;
 pub use self::finding::Toggle;
-pub use self::menu::MENUS;
+use self::menu::MENUS;
 
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 /// Pointer movement that turns a click into a drag.
@@ -49,6 +49,12 @@ enum Drag {
     /// Pressed on the formatted text; still a click if it does not move.
     Pressed(f64, f64),
     Selecting(Pane),
+    /// The line between the two panes of the split view.
+    Divider,
+    /// The right edge of the sidebar.
+    SidebarEdge,
+    /// In a text field whose text begins at this x.
+    Field(Input, f32),
 }
 
 /// An action that loses or overwrites something and needs to be asked for twice.
@@ -149,6 +155,10 @@ pub struct App {
     screen: Option<Screen>,
     modifiers: ModifiersState,
     zoom: f32,
+    /// Logical width of the sidebar.
+    sidebar_width: f32,
+    /// Share of the source pane in split mode.
+    split: f32,
     /// Size and scale factor of the window, or of the image without a window.
     size: (u32, u32),
     scale_factor: f32,
@@ -225,6 +235,8 @@ impl App {
             screen: None,
             modifiers: ModifiersState::empty(),
             zoom: 1.0,
+            sidebar_width: chrome::SIDEBAR_WIDTH,
+            split: 0.5,
             size: (1000, 800),
             scale_factor: 1.0,
             pointer: (0.0, 0.0),
@@ -307,7 +319,7 @@ impl App {
             0.0
         };
         let side = if self.sidebar.visible {
-            (chrome::SIDEBAR_WIDTH * s).min(width * 0.4).round()
+            (self.sidebar_width * s).min(width * 0.5).round()
         } else {
             0.0
         };
@@ -330,7 +342,7 @@ impl App {
             Mode::Source => (Some(text), None, None),
             Mode::Split => {
                 let line = s.round().max(1.0);
-                let left = ((text.width - line) / 2.0).floor().max(0.0);
+                let left = ((text.width - line) * self.split).floor().max(0.0);
                 let source = Rect {
                     width: left,
                     ..text
@@ -543,7 +555,12 @@ impl App {
             &self.tabs,
             self.active,
             self.mode,
-            self.menu.map(|open| open.menu),
+            // Without the sidebar the menu button lies over the tab bar.
+            if layout.sidebar.is_some() {
+                0.0
+            } else {
+                (chrome::HAMBURGER_WIDTH * scale).round()
+            },
         );
         if let Some(area) = layout.sidebar {
             chrome::sidebar(
@@ -586,12 +603,17 @@ impl App {
             theme,
             scale,
         };
+        let button = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: (chrome::HAMBURGER_WIDTH * scale).round(),
+            height: layout.bar.height - 1.0,
+        };
+        canvas.rect(button.x, button.y, button.width, button.height, theme.panel);
+        let open = self.menu.is_some();
+        pen.button(canvas, &mut self.hits, button, "☰", open, Action::Hamburger);
         if let Some(open) = self.menu {
-            let mut x = layout.bar.x;
-            for (name, _) in MENUS.iter().take(open.menu) {
-                x += (pen.width(name) + 20.0 * scale).round();
-            }
-            let at = (x, layout.bar.height);
+            let at = (0.0, layout.bar.height);
             menu::draw(canvas, &mut pen, &mut self.hits, open, at, &checked);
         }
         if let Some(dialog) = &mut self.dialog {
@@ -1164,9 +1186,14 @@ impl App {
     fn act(&mut self, action: Action, previous: Option<Confirm>) {
         match action {
             Action::Nothing => {}
+            Action::Hamburger => {
+                self.menu = self.menu.is_none().then_some(menu::Open {
+                    menu: 0,
+                    selected: None,
+                });
+            }
             Action::Menu(menu) => {
-                let again = self.menu.is_some_and(|open| open.menu == menu);
-                self.menu = (!again).then_some(menu::Open {
+                self.menu = Some(menu::Open {
                     menu,
                     selected: None,
                 });
@@ -1179,22 +1206,20 @@ impl App {
                 if input != Input::Dialog {
                     self.finder.focus = Some(input);
                 }
-                let x = self.pointer.0 as f32 - left;
-                let (theme, scale) = (self.tab().view.theme(), self.scale());
-                let Some(text) = self.field(input).map(|f| f.text().to_owned()) else {
+                let Some(at) = self.field_index(input, left) else {
                     return;
                 };
-                let mut pen = Pen {
-                    fonts: &mut self.fonts,
-                    swash: &mut self.swash,
-                    labels: &mut self.labels,
-                    theme,
-                    scale,
-                };
-                let at = pen.index_at(&text, x);
+                let (x, y) = self.pointer;
+                let double = self.double_click(x, y);
                 let extend = self.modifiers.shift_key();
-                if let Some(field) = self.field(input) {
+                let Some(field) = self.field(input) else {
+                    return;
+                };
+                if double && !extend {
+                    field.select_word(at);
+                } else {
                     field.set_cursor(at, extend);
+                    self.drag = Drag::Field(input, left);
                 }
             }
             Action::Toggle(toggle) => self.toggle_option(toggle),
@@ -1253,14 +1278,75 @@ impl App {
         self.follow_scroll(Pane::Source);
     }
 
+    /// The draggable edge under a point.
+    fn edge_at(&self, x: f32, y: f32) -> Option<Drag> {
+        if self.menu.is_some() || self.dialog.is_some() {
+            return None;
+        }
+        let (layout, s) = (self.layout(), self.scale());
+        if let Some(side) = layout.sidebar
+            && (x - side.width).abs() <= 3.0 * s
+            && y >= layout.bar.height
+            && y < side.height
+        {
+            return Some(Drag::SidebarEdge);
+        }
+        // Mostly to the right of the line: the scrollbar of the source is to its left.
+        layout.divider.and_then(|line| {
+            let near = x >= line.x - 1.0 && x < line.x + 6.0 * s;
+            (near && y >= line.y && y < line.y + line.height).then_some(Drag::Divider)
+        })
+    }
+
+    fn drag_edge(&mut self, edge: Drag) {
+        let (layout, s) = (self.layout(), self.scale());
+        let x = self.pointer.0 as f32;
+        match edge {
+            Drag::SidebarEdge => self.sidebar_width = (x / s).clamp(140.0, 600.0),
+            _ => {
+                let whole = layout.bar.width.max(1.0);
+                self.split = ((x - layout.bar.x) / whole).clamp(0.15, 0.85);
+            }
+        }
+        self.redraw_later();
+    }
+
+    /// The byte of a field's text under the pointer; `left` is where the text begins.
+    fn field_index(&mut self, input: Input, left: f32) -> Option<usize> {
+        let x = self.pointer.0 as f32 - left;
+        let (theme, scale) = (self.tab().view.theme(), self.scale());
+        let text = self.field(input)?.text().to_owned();
+        let mut pen = Pen {
+            fonts: &mut self.fonts,
+            swash: &mut self.swash,
+            labels: &mut self.labels,
+            theme,
+            scale,
+        };
+        Some(pen.index_at(&text, x))
+    }
+
+    /// Whether a click at this point is the second of a pair; remembers it.
+    fn double_click(&mut self, x: f64, y: f64) -> bool {
+        let double = self.last_click.is_some_and(|(time, cx, cy)| {
+            time.elapsed() < DOUBLE_CLICK && (cx - x).hypot(cy - y) < DRAG_DISTANCE
+        });
+        self.last_click = Some((Instant::now(), x, y));
+        double
+    }
+
     fn press(&mut self) {
         let (x, y) = self.pointer;
+        if let Some(edge) = self.edge_at(x as f32, y as f32) {
+            self.drag = edge;
+            return;
+        }
         let hit = self.hits.at(x as f32, y as f32);
         // A click beside an open menu only closes it.
         if self.menu.is_some()
             && !matches!(
                 hit,
-                Some(Action::Menu(_) | Action::Entry(..) | Action::Nothing)
+                Some(Action::Hamburger | Action::Menu(_) | Action::Entry(..) | Action::Nothing)
             )
         {
             self.menu = None;
@@ -1268,7 +1354,10 @@ impl App {
         }
         if let Some(action) = hit {
             // Opening a menu is not yet another request.
-            if !matches!(action, Action::Menu(_) | Action::Nothing) {
+            if !matches!(
+                action,
+                Action::Hamburger | Action::Menu(_) | Action::Nothing
+            ) {
                 let previous = self.confirm.take();
                 self.message = None;
                 self.act(action, previous);
@@ -1292,10 +1381,7 @@ impl App {
             self.drag = Drag::Scrollbar(pane);
             return self.scroll_to(pane);
         }
-        let double = self.last_click.is_some_and(|(time, cx, cy)| {
-            time.elapsed() < DOUBLE_CLICK && (cx - x).hypot(cy - y) < DRAG_DISTANCE
-        });
-        self.last_click = Some((Instant::now(), x, y));
+        let double = self.double_click(x, y);
         let extend = self.modifiers.shift_key();
         match pane {
             Pane::View => {
@@ -1363,6 +1449,16 @@ impl App {
         let (x, y) = self.pointer;
         let pane = match self.drag {
             Drag::Scrollbar(pane) => return self.scroll_to(pane),
+            edge @ (Drag::Divider | Drag::SidebarEdge) => return self.drag_edge(edge),
+            Drag::Field(input, left) => {
+                if let Some(at) = self.field_index(input, left)
+                    && let Some(field) = self.field(input)
+                {
+                    field.set_cursor(at, true);
+                    self.redraw_later();
+                }
+                return;
+            }
             Drag::Pressed(px, py) if (px - x).hypot(py - y) < DRAG_DISTANCE => return,
             Drag::Pressed(..) => Pane::View,
             Drag::Selecting(pane) => pane,
@@ -1415,7 +1511,9 @@ impl App {
 
     fn update_cursor(&mut self) {
         let (x, y) = (self.pointer.0 as f32, self.pointer.1 as f32);
-        let cursor = if let Some(action) = self.hits.at(x, y) {
+        let cursor = if self.edge_at(x, y).is_some() {
+            CursorIcon::ColResize
+        } else if let Some(action) = self.hits.at(x, y) {
             match action {
                 Action::Field(..) => CursorIcon::Text,
                 Action::Nothing | Action::Files | Action::Outline => CursorIcon::Default,
@@ -2378,5 +2476,64 @@ mod tests {
             named(&mut app, NamedKey::Enter);
             assert_eq!(app.exit, expected);
         }
+    }
+
+    fn click(app: &mut App, x: f32, y: f32) {
+        app.pointer = (f64::from(x), f64::from(y));
+        app.last_click = None;
+        app.press();
+    }
+
+    fn drag_to(app: &mut App, x: f32, y: f32) {
+        app.pointer = (f64::from(x), f64::from(y));
+        app.moved();
+        app.release();
+    }
+
+    #[test]
+    fn the_edges_of_the_panes_can_be_dragged() {
+        let (mut app, _) = app("edges", b"text\n");
+        app.set_mode(Mode::Split);
+        app.sidebar.visible = true;
+        draw(&mut app);
+        click(&mut app, 240.0, 300.0);
+        drag_to(&mut app, 300.0, 300.0);
+        assert_eq!(app.layout().bar.x, 300.0);
+        draw(&mut app);
+        let line = app.layout().divider.expect("divider");
+        click(&mut app, line.x + 2.0, 300.0);
+        drag_to(&mut app, 900.0, 300.0);
+        let source = app.layout().source.expect("source");
+        assert!(source.width > 500.0 && app.layout().view.expect("view").width > 90.0);
+    }
+
+    #[test]
+    fn the_menu_button_stays_in_the_corner_and_its_sections_switch() {
+        let (mut app, _) = app("hamburger", b"text\n");
+        for sidebar in [false, true] {
+            app.sidebar.visible = sidebar;
+            draw(&mut app);
+            click(&mut app, 10.0, 10.0);
+            assert!(app.menu.is_some());
+            draw(&mut app);
+            // The third section, "View".
+            click(&mut app, 30.0, 32.0 + 4.0 + 2.5 * 24.0);
+            assert_eq!(app.menu.map(|open| open.menu), Some(2));
+            draw(&mut app);
+            click(&mut app, 10.0, 10.0);
+            assert!(app.menu.is_none());
+        }
+    }
+
+    #[test]
+    fn dragging_in_a_field_selects() {
+        let (mut app, _) = app("fielddrag", b"some text\n");
+        ctrl(&mut app, "f");
+        typed(&mut app, "text");
+        draw(&mut app);
+        // Behind the label of the find field.
+        click(&mut app, 70.0, 48.0);
+        drag_to(&mut app, 400.0, 48.0);
+        assert_eq!(app.finder.find.selected(), "text");
     }
 }

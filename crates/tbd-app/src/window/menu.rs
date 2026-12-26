@@ -94,7 +94,8 @@ impl Open {
     }
 }
 
-/// Draws the open menu with its top left corner at `(x, y)`.
+/// Draws the open menu with its top left corner at `(x, y)`: the sections in a column and
+/// the entries of the chosen one beside it.
 pub fn draw(
     canvas: &mut Canvas,
     pen: &mut Pen,
@@ -109,6 +110,30 @@ pub fn draw(
     let (theme, s) = (pen.theme, pen.scale);
     let row = (ROW_HEIGHT * s).round();
     let separator = (9.0 * s).round();
+    let sections = 100.0 * s;
+    let head = Rect {
+        x,
+        y,
+        width: sections,
+        height: row * MENUS.len() as f32 + 8.0 * s,
+    };
+    pen.panel(canvas, head);
+    hits.add(head, Action::Nothing);
+    for (number, (name, _)) in MENUS.iter().enumerate() {
+        let line = Rect {
+            x: x + 1.0,
+            y: y + 4.0 * s + number as f32 * row,
+            width: sections - 2.0,
+            height: row,
+        };
+        if open.menu == number {
+            canvas.rect(line.x, line.y, line.width, line.height, theme.selection);
+        }
+        pen.text(canvas, name, line, 12.0 * s, theme.text, false);
+        pen.text(canvas, "▸", line, line.width - 16.0 * s, theme.muted, false);
+        hits.add(line, Action::Menu(number));
+    }
+    let x = x + sections;
     let width = 270.0 * s;
     let height: f32 = entries
         .iter()

@@ -10,12 +10,14 @@ use crate::canvas::{Canvas, Rect};
 use crate::sidebar::Sidebar;
 use crate::tab::{Mode, Tab, identity};
 use crate::view::{Theme, color, paint_buffer};
-use crate::window::{Command, Input, MENUS, Toggle};
+use crate::window::{Command, Input, Toggle};
 
 pub const BAR_HEIGHT: f32 = 32.0;
 pub const STATUS_HEIGHT: f32 = 26.0;
 pub const SIDEBAR_WIDTH: f32 = 240.0;
 pub const ROW_HEIGHT: f32 = 24.0;
+/// The menu button in the top left corner of the window.
+pub const HAMBURGER_WIDTH: f32 = 40.0;
 const TEXT_SIZE: f32 = 13.5;
 const TAB_MAX: f32 = 220.0;
 const CACHE_LIMIT: usize = 1000;
@@ -25,6 +27,8 @@ const CACHE_LIMIT: usize = 1000;
 pub enum Action {
     /// Covers what lies below.
     Nothing,
+    /// The button that opens and closes the menu.
+    Hamburger,
     Menu(usize),
     /// A menu entry: its command and position.
     Entry(Command, usize),
@@ -238,7 +242,7 @@ impl Pen<'_> {
     }
 }
 
-/// The bar above the text: the menus, one tab per file, and the three modes.
+/// The bar above the text: one tab per file and the three modes. `inset` is left free.
 #[allow(clippy::too_many_arguments)]
 pub fn tab_bar(
     canvas: &mut Canvas,
@@ -248,7 +252,7 @@ pub fn tab_bar(
     tabs: &[Tab],
     active: usize,
     mode: Mode,
-    menu: Option<usize>,
+    inset: f32,
 ) {
     let (theme, s) = (pen.theme, pen.scale);
     canvas.rect(bar.x, bar.y, bar.width, bar.height, theme.panel);
@@ -260,21 +264,7 @@ pub fn tab_bar(
         height: bar.height - 1.0,
     };
 
-    let mut left = bar.x;
-    for (number, (name, _)) in MENUS.iter().enumerate() {
-        let area = inner(left, (pen.width(name) + 20.0 * s).round());
-        pen.button(
-            canvas,
-            hits,
-            area,
-            name,
-            menu == Some(number),
-            Action::Menu(number),
-        );
-        left += area.width;
-    }
-    canvas.rect(left + 3.0 * s, bar.y, 1.0, bar.height, theme.line);
-    left += 4.0 * s;
+    let left = bar.x + inset;
 
     let modes = [
         ("Preview", Mode::View),
@@ -408,15 +398,24 @@ pub fn sidebar(
     }
 
     // The header lies over the list.
-    let half = (area.width / 2.0).floor();
+    let inset = (HAMBURGER_WIDTH * s).round();
+    canvas.rect(area.x, area.y, area.width, header, theme.panel);
+    let half = ((area.width - inset) / 2.0).floor().max(0.0);
     let tab = |x: f32| Rect {
         x,
         y: area.y,
         width: half,
         height: header,
     };
-    pen.button(canvas, hits, tab(area.x), "Files", !outline, Action::Files);
-    let second = tab(area.x + half);
+    pen.button(
+        canvas,
+        hits,
+        tab(area.x + inset),
+        "Files",
+        !outline,
+        Action::Files,
+    );
+    let second = tab(area.x + inset + half);
     pen.button(canvas, hits, second, "Outline", outline, Action::Outline);
     canvas.rect(
         area.x + area.width - 1.0,
