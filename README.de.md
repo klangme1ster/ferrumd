@@ -12,7 +12,7 @@ Rechner in Ruhe, wenn du nichts tust.
 ![Quelltext und formatierter Text nebeneinander, links der Dateibaum](docs/screenshot.png)
 
 > [!NOTE]
-> Dies ist eine frühe Version (0.3.0). Entwickelt und benutzt wird das Programm unter Linux. Für
+> Dies ist eine frühe Version (0.4.0). Entwickelt und benutzt wird das Programm unter Linux. Für
 > Windows wird es automatisch gebaut und getestet, und es wurde dort kurz von Hand ausprobiert.
 > Die Fassung für macOS ist eine **Vorschau**: Sie wird automatisch gebaut und getestet, aber noch
 > niemand hat damit gearbeitet. Rückmeldungen sind willkommen.
@@ -28,7 +28,7 @@ Der Name verbindet *ferrum*, lateinisch für Eisen, das ja rostet, mit *MD* für
 
 - **Schreiben im formatierten Text**: Markdown-Zeichen erscheinen nur dort, wo der Cursor steht
 - **Drei Ansichten**: formatierter Text, Markdown-Quelltext oder beides nebeneinander
-- **Tabs**, ein **Dateibaum** und eine **Gliederung** aus den Überschriften
+- **Tabs**, zwischen denen `Strg+Tab` in der Reihenfolge ihrer Benutzung wechselt, ein **Dateibaum** und eine **Gliederung** aus den Überschriften
 - **Suchen und Ersetzen** im Text und **Suche in allen Dateien** eines Ordners, auch mit
   regulären Ausdrücken
 - **Dein Markdown bleibt, wie du es geschrieben hast**: Das Programm formatiert keine Datei um
@@ -69,10 +69,11 @@ installieren ist nichts.
   `ferrumd-…-linux-x86_64.tar.gz`
 - **Windows** (64 Bit): `ferrumd-…-windows-x86_64.zip`. Das Programm ist nicht signiert, deshalb
   warnt Windows vielleicht vor dem ersten Start.
-- **macOS** (11 oder neuer, Apple- und Intel-Prozessoren; Vorschau, ab Version 0.4.0):
+- **macOS** (11 oder neuer, Apple- und Intel-Prozessoren; Vorschau):
   `ferrumd-…-macos-universal.tar.gz`. Verschiebe `FerruMD.app` in deine Programme. Das Programm ist
   nicht mit einem Apple-Entwicklerkonto signiert, deshalb verweigert macOS den ersten Start; erlaube
-  ihn unter *Systemeinstellungen > Datenschutz & Sicherheit* mit *Dennoch öffnen*.
+  ihn unter *Systemeinstellungen > Datenschutz & Sicherheit* mit *Dennoch öffnen*. Der erste Start
+  kann mehrere Sekunden dauern.
 
 Zum Selberbauen brauchst du [Rust](https://rustup.rs) (`rustup` holt
 die passende Version von selbst) und die C-Werkzeuge zum Linken: `build-essential` unter Debian,

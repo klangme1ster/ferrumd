@@ -12,7 +12,8 @@ FerruMD is a light-footed viewer and editor for Markdown. The menu **☰** (`F10
 | Files and tabs | |
 | --- | --- |
 | `Ctrl+O`, `Ctrl+Shift+O`, `Ctrl+R` | open file, folder, recent file |
-| `Ctrl+N`, `Ctrl+W` | new text, close tab |
+| drop on the window | open files in tabs, a folder in the sidebar |
+| `Ctrl+N`, `Ctrl+W` | new text, close tab (also with a middle click) |
 | `Ctrl+S`, `Ctrl+Shift+S` | save, save as |
 | `Ctrl+Tab`, `Ctrl+Shift+Tab` | tab used before, and back; hold `Ctrl` to go further |
 | `Ctrl+Page Down`, `Ctrl+Page Up` | next, previous tab in the bar |
@@ -53,5 +54,9 @@ FerruMD is a light-footed viewer and editor for Markdown. The menu **☰** (`F10
 | `- `, `1. `, `- [ ] ` | list, numbered list, task list |
 | `> ` | quote |
 | three backticks | code block |
+
+## If something is wrong
+
+**Help > Debug Report** opens a text with measurements and facts about your system, without names or content of files. Nothing is sent: read it, add what you noticed, and attach it to an [issue](https://github.com/klangme1ster/ferrumd/issues).
 
 More in the [documentation](https://github.com/klangme1ster/ferrumd#using-it).

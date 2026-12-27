@@ -45,7 +45,8 @@ use crate::theme::{THEMES, Theme};
 const USAGE: &str = "\
 Usage: ferrumd [OPTIONS] [FILE...] [FOLDER]
 
-Each file opens in its own tab. A folder is shown in the sidebar.
+Each file opens in its own tab. A folder is shown in the sidebar. Without either, the files of the
+last run are opened again.
 
 Options:
   --edit                 start in source mode (implied for a file that does not exist)
@@ -61,8 +62,9 @@ Options:
 
 Keys: F1 help; F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+R open recent; Ctrl+N new;
 Ctrl+S save; Ctrl+Shift+S save as; F5 reload; Ctrl+W close tab; Ctrl+Q quit; Ctrl+Tab and
-Ctrl+Shift+Tab tab used before and back; Ctrl+Page Down/Up next and previous tab; Ctrl+E preview/source; Ctrl+P split view; Ctrl+J sidebar;
-Ctrl +/-/0 or Ctrl+wheel text size; Ctrl+D dark mode; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
+Ctrl+Shift+Tab tab used before and back; Ctrl+Page Down/Up next and previous tab;
+Ctrl+E preview/source; Ctrl+P split view; Ctrl+J sidebar; Ctrl +/-/0 or Ctrl+wheel text size;
+Ctrl+D dark mode; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
 Ctrl+Shift+F find in all files of the folder; in the find bar Alt+C case, Alt+W whole word,
 Alt+R regular expression, Ctrl+Enter replace all.
 Preview: arrows, Page Up/Down, Space, Home, End scroll; Alt+Left back. A click into the text
@@ -70,7 +72,8 @@ starts editing it, Esc ends that; Ctrl+click follows links meanwhile.
 Editing: Ctrl+Z/Ctrl+Y undo and redo; Ctrl+X/C/V clipboard; Ctrl+Shift+C copy without markers;
 Ctrl+B bold; Ctrl+I italic; Ctrl+` code; Tab/Shift+Tab indent or next/previous table cell;
 Shift+Enter new line in the paragraph.
-Everywhere: drag selects, double click selects a word; Ctrl+A all; middle click closes a tab.";
+Everywhere: drag selects, double click selects a word; Ctrl+A all; middle click closes a tab;
+files and folders dropped on the window are opened.";
 
 /// The start screen when no file is given.
 const WELCOME: &str =

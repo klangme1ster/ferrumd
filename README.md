@@ -11,7 +11,7 @@ a fraction of a second, needs little memory and is idle when you are.
 ![Source and formatted text side by side, with the file tree on the left](docs/screenshot.png)
 
 > [!NOTE]
-> This is an early version (0.3.0). It is developed and used on Linux. On Windows it is built and
+> This is an early version (0.4.0). It is developed and used on Linux. On Windows it is built and
 > tested automatically, and has been tried briefly by hand. The macOS version is a **preview**: it is
 > built and tested automatically, but nobody has worked with it yet. Reports are welcome.
 
@@ -24,7 +24,7 @@ The name joins *ferrum*, Latin for iron, which is what rusts, and *MD* for Markd
 
 - **Write in the formatted text**: Markdown markers appear only where the cursor is
 - **Three views**: formatted text, Markdown source, or both side by side
-- **Tabs**, a **file tree** and an **outline** of the headings
+- **Tabs**, which `Ctrl+Tab` switches in the order of their use, a **file tree** and an **outline** of the headings
 - **Find and replace** in the text and **find in all files** of a folder, also with regular
   expressions
 - **Your Markdown stays as you wrote it**: the program never reformats a file, and writes it only
@@ -61,10 +61,10 @@ it; there is nothing to install.
 - **Linux** (x86-64, Ubuntu 22.04, Mint 21, Debian 12 or later): `ferrumd-…-linux-x86_64.tar.gz`
 - **Windows** (64 bit): `ferrumd-…-windows-x86_64.zip`. The program is not signed, so Windows may
   warn before the first start.
-- **macOS** (11 or later, Apple and Intel processors; preview, from version 0.4.0):
+- **macOS** (11 or later, Apple and Intel processors; preview):
   `ferrumd-…-macos-universal.tar.gz`. Move `FerruMD.app` to your applications. The program is not
   signed with an Apple developer account, so macOS refuses the first start; allow it in *System
-  Settings > Privacy & Security* with *Open Anyway*.
+  Settings > Privacy & Security* with *Open Anyway*. The first start may take several seconds.
 
 To build the program yourself you need
 [Rust](https://rustup.rs) (`rustup` fetches the right version by itself) and a C toolchain for
