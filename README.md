@@ -239,7 +239,8 @@ crashes, they are opened again the next time you start it.
 | `F5` | load the file again |
 | `Ctrl+W` or middle click | close tab; the program stays open after the last one |
 | `Ctrl+Q` | quit |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | next / previous tab, also `Ctrl+Page Down` / `Ctrl+Page Up` |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | the tab used before, and back; `Tab` again with `Ctrl` held goes further |
+| `Ctrl+Page Down` / `Ctrl+Page Up` | next / previous tab in the bar |
 | `Ctrl+E` | switch between preview and source |
 | `Ctrl+P` | split view on and off |
 | `Ctrl+J` | sidebar |
@@ -257,7 +258,7 @@ crashes, they are opened again the next time you start it.
 | `Tab` / `Shift+Tab` | indent / unindent |
 | `Shift+Enter` | new line in the same paragraph (in the formatted text) |
 
-**On a Mac** it is `Cmd` instead of `Ctrl`, except for `Ctrl+Tab`. These keys differ further:
+**On a Mac** it is `Cmd` instead of `Ctrl`, except for `Ctrl+Tab` and `Ctrl+Page Up`/`Down`. These keys differ further:
 
 | Key on a Mac | Effect |
 | --- | --- |

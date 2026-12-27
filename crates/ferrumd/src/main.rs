@@ -61,7 +61,7 @@ Options:
 
 Keys: F1 help; F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+R open recent; Ctrl+N new;
 Ctrl+S save; Ctrl+Shift+S save as; F5 reload; Ctrl+W close tab; Ctrl+Q quit; Ctrl+Tab and
-Ctrl+Shift+Tab next and previous tab; Ctrl+E preview/source; Ctrl+P split view; Ctrl+J sidebar;
+Ctrl+Shift+Tab tab used before and back; Ctrl+Page Down/Up next and previous tab; Ctrl+E preview/source; Ctrl+P split view; Ctrl+J sidebar;
 Ctrl +/-/0 or Ctrl+wheel text size; Ctrl+D dark mode; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
 Ctrl+Shift+F find in all files of the folder; in the find bar Alt+C case, Alt+W whole word,
 Alt+R regular expression, Ctrl+Enter replace all.

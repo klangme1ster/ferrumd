@@ -15,6 +15,7 @@ mod safety;
 mod tests;
 mod writing;
 
+use std::cmp::Reverse;
 use std::error::Error;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
@@ -237,6 +238,11 @@ pub struct App {
     /// Missing until the window exists, and in tests.
     screen: Option<Screen>,
     modifiers: ModifiersState,
+    /// The last number given to `Tab::used`.
+    uses: u64,
+    /// While Ctrl is held after Ctrl+Tab: the ids of the tabs, last used first, and the place of
+    /// the shown one.
+    cycle: Option<(Vec<u64>, usize)>,
     log: Log,
     /// Wakes the event loop from another thread, until `drops` has it.
     #[cfg(target_os = "linux")]
@@ -404,6 +410,8 @@ impl App {
             swash: SwashCache::new(),
             screen: None,
             modifiers: ModifiersState::empty(),
+            uses: 0,
+            cycle: None,
             log: Log::new(started),
             #[cfg(target_os = "linux")]
             wake: None,
@@ -1187,6 +1195,46 @@ impl App {
         )
     }
 
+    /// Makes the shown tab the last used one.
+    fn mark_used(&mut self) {
+        self.cycle = None;
+        self.uses += 1;
+        self.tabs[self.active].used = self.uses;
+    }
+
+    /// Goes to the tab used before the shown one, or back towards the later ones. As long as Ctrl
+    /// is held the order stays, so that each step leads to another tab.
+    fn switch_recent(&mut self, back: bool) {
+        let tabs = &self.tabs;
+        let known = self.cycle.take().filter(|(order, _)| {
+            order.len() == tabs.len() && tabs.iter().all(|tab| order.contains(&tab.id))
+        });
+        let (order, at) = known.unwrap_or_else(|| {
+            let shown = self.tab().id;
+            let mut order: Vec<&Tab> = tabs.iter().collect();
+            order.sort_by_key(|tab| (tab.id != shown, Reverse(tab.used)));
+            (order.iter().map(|tab| tab.id).collect(), 0)
+        });
+        let step = if back { order.len() - 1 } else { 1 };
+        let at = (at + step) % order.len();
+        let Some(index) = tabs.iter().position(|tab| tab.id == order[at]) else {
+            return;
+        };
+        // Passing through a tab is no use of it.
+        let used = tabs[index].used;
+        self.activate(index);
+        self.tabs[index].used = used;
+        self.cycle = Some((order, at));
+    }
+
+    /// Other modifier keys are held than before. Without Ctrl the choice of a tab is done.
+    fn hold(&mut self, modifiers: ModifiersState) {
+        self.modifiers = modifiers;
+        if !modifiers.control_key() && self.cycle.is_some() {
+            self.mark_used();
+        }
+    }
+
     /// Shows the tab at `index`.
     fn activate(&mut self, index: usize) {
         if index >= self.tabs.len() {
@@ -1200,6 +1248,7 @@ impl App {
             self.active = index;
             self.confirm = None;
         }
+        self.mark_used();
         self.read_waiting();
         self.drag = Drag::None;
         self.preview_due = None;
@@ -2357,11 +2406,11 @@ impl App {
             {
                 return false;
             }
-            (Key::Named(NamedKey::Tab), _) if shift => {
-                self.activate((self.active + tabs - 1) % tabs);
+            (Key::Named(NamedKey::Tab), _) => {
+                self.switch_recent(shift);
                 return true;
             }
-            (Key::Named(NamedKey::Tab | NamedKey::PageDown), _) => {
+            (Key::Named(NamedKey::PageDown), _) => {
                 self.activate((self.active + 1) % tabs);
                 return true;
             }
@@ -2877,7 +2926,7 @@ impl App {
                 self.check_disk();
                 self.redraw_later();
             }
-            WindowEvent::ModifiersChanged(modifiers) => self.modifiers = modifiers.state(),
+            WindowEvent::ModifiersChanged(modifiers) => self.hold(modifiers.state()),
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
                 #[cfg(target_os = "macos")]
                 if self.held().command()

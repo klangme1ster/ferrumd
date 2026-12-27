@@ -85,7 +85,7 @@ impl Held {
 }
 
 /// How shortcuts are called on a Mac, replaced in this order.
-const MAC_NAMES: [(&str, &str); 10] = [
+const MAC_NAMES: [(&str, &str); 12] = [
     ("Ctrl+H", "Cmd+Option+F"),
     ("Ctrl+Y", "Cmd+Shift+Z"),
     ("Alt+Left", "Cmd+Left"),
@@ -96,6 +96,8 @@ const MAC_NAMES: [(&str, &str); 10] = [
     ("Cmd+Tab", "Ctrl+Tab"),
     ("Cmd+Shift+Tab", "Ctrl+Shift+Tab"),
     ("Cmd+wheel", "Cmd+scrolling"),
+    ("Cmd+Page", "Ctrl+Page"),
+    ("hold `Cmd` to", "hold `Ctrl` to"),
 ];
 
 /// A text of the program with the shortcuts in it called as on this system.

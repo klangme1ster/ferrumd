@@ -14,7 +14,8 @@ FerruMD is a light-footed viewer and editor for Markdown. The menu **☰** (`F10
 | `Ctrl+O`, `Ctrl+Shift+O`, `Ctrl+R` | open file, folder, recent file |
 | `Ctrl+N`, `Ctrl+W` | new text, close tab |
 | `Ctrl+S`, `Ctrl+Shift+S` | save, save as |
-| `Ctrl+Tab`, `Ctrl+Shift+Tab` | next, previous tab |
+| `Ctrl+Tab`, `Ctrl+Shift+Tab` | tab used before, and back; hold `Ctrl` to go further |
+| `Ctrl+Page Down`, `Ctrl+Page Up` | next, previous tab in the bar |
 | `F5` | load the file again |
 | `Ctrl+Q` | quit |
 

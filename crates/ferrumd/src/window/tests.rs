@@ -240,7 +240,7 @@ fn press_keys(app: &mut App, ctrl: bool, keys: &[Key]) {
         };
         app.key(key, text);
     }
-    app.modifiers = ModifiersState::empty();
+    app.hold(ModifiersState::empty());
 }
 
 fn typed(app: &mut App, text: &str) {
@@ -1557,4 +1557,42 @@ fn the_debug_report_names_no_files() {
     }
     assert!(!app.tab().editor.is_modified() && app.message.is_some());
     draw(&mut app);
+}
+
+#[test]
+fn tabs_are_switched_in_the_order_of_their_use() {
+    let (mut app, path) = app("mru", b"a\n");
+    for name in ["b.md", "c.md", "d.md"] {
+        let file = path.with_file_name(name);
+        fs::write(&file, name).expect("write");
+        assert!(app.open_file(file));
+    }
+    let tab = Key::Named(NamedKey::Tab);
+    let step = |app: &mut App, count: usize, shift: ModifiersState| {
+        app.hold(ModifiersState::CONTROL | shift);
+        for _ in 0..count {
+            app.key(&tab, None);
+        }
+        app.hold(ModifiersState::empty());
+        app.tab().name()
+    };
+    let (forward, back) = (ModifiersState::empty(), ModifiersState::SHIFT);
+    // Used last: d, c, b, a. Two steps with Ctrl held skip a tab, single ones alternate.
+    assert_eq!(step(&mut app, 2, forward), "b.md");
+    assert_eq!(step(&mut app, 1, forward), "d.md");
+    assert_eq!(step(&mut app, 1, forward), "b.md");
+    // Now b, d, c, a: backwards comes the one that was not used for the longest time.
+    assert_eq!(step(&mut app, 1, back), "a.md");
+    // All around and to the same tab.
+    assert_eq!(step(&mut app, 4, forward), "a.md");
+    assert_eq!(step(&mut app, 3, forward), "c.md");
+    // A closed tab is no longer in the order.
+    app.close(app.active, None);
+    let shown = app.tab().name();
+    assert_ne!(step(&mut app, 1, forward), shown);
+    assert_eq!(step(&mut app, 1, forward), shown);
+    // Page Down keeps to the order of the bar.
+    app.activate(0);
+    press_keys(&mut app, true, &[Key::Named(NamedKey::PageDown)]);
+    assert_eq!(app.active, 1);
 }

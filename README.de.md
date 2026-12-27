@@ -255,7 +255,8 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 | `F5` | Datei neu laden |
 | `Strg+W` oder Mittelklick | Tab schließen; nach dem letzten bleibt das Programm offen |
 | `Strg+Q` | beenden |
-| `Strg+Tab` / `Strg+Umschalt+Tab` | nächster / voriger Tab, auch `Strg+Bild ab` / `Strg+Bild auf` |
+| `Strg+Tab` / `Strg+Umschalt+Tab` | zum zuvor benutzten Tab und zurück; weiteres `Tab` bei gehaltenem `Strg` geht weiter |
+| `Strg+Bild ab` / `Strg+Bild auf` | nächster / voriger Tab in der Leiste |
 | `Strg+E` | zwischen Vorschau und Quelltext wechseln |
 | `Strg+P` | geteilte Ansicht ein und aus |
 | `Strg+J` | Seitenleiste |
@@ -273,7 +274,7 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 | `Tab` / `Umschalt+Tab` | einrücken / ausrücken |
 | `Umschalt+Enter` | neue Zeile im selben Absatz (im formatierten Text) |
 
-**Auf dem Mac** gilt `Cmd` statt `Strg`, außer bei `Ctrl+Tab`. Diese Tasten weichen weiter ab:
+**Auf dem Mac** gilt `Cmd` statt `Strg`, außer bei `Ctrl+Tab` und `Ctrl+Bild auf`/`ab`. Diese Tasten weichen weiter ab:
 
 | Taste auf dem Mac | Wirkung |
 | --- | --- |

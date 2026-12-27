@@ -72,6 +72,8 @@ pub struct Tab {
     pub help: bool,
     /// The file was open in the last run and is only read when the tab is shown.
     pub waiting: bool,
+    /// When the tab was last used, as a number that grows; 0 if it was not used yet.
+    pub used: u64,
     /// Another program changed or removed the file and this text does not reflect it.
     pub foreign: Option<Foreign>,
 }
@@ -105,6 +107,7 @@ impl Tab {
             welcome: false,
             help: false,
             waiting: false,
+            used: 0,
             foreign: None,
         };
         if let Some(file) = file {
