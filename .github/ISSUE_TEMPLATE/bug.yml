@@ -1,0 +1,45 @@
+name: Bug report
+description: Something is wrong, slow or crashes
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thank you for helping. Issues are public: please leave out private texts and names.
+        For a security problem, use "Report a vulnerability" on the Security page instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead. A short piece of Markdown that shows the problem helps a lot.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Linux (Wayland)
+        - Linux (X11)
+        - Linux (not sure which)
+        - Windows
+        - macOS (Apple processor)
+        - macOS (Intel processor)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: FerruMD version
+      description: The debug report names it, and so does the file you downloaded.
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Debug report
+      description: >-
+        Optional, but very useful if the program is slow or has crashed. Use it for a while, choose
+        Help > Debug Report in the menu, read the text and paste it here. It contains no names and
+        no content of your files.

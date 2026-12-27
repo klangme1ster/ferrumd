@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Idea or wish
+    url: https://github.com/klangme1ster/ferrumd/discussions/new?category=ideas
+    about: Suggest a feature and see what others think of it
+  - name: Question
+    url: https://github.com/klangme1ster/ferrumd/discussions/new?category=q-a
+    about: Ask how something works
+  - name: Security problem
+    url: https://github.com/klangme1ster/ferrumd/security/advisories/new
+    about: Report it privately
