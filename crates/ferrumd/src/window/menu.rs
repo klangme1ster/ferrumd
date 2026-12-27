@@ -100,7 +100,10 @@ pub const MENUS: [(&str, &[Entry]); 6] = [
     ),
     (
         "Help",
-        &[Some(("Keys and How It Works", "F1", Command::Help))],
+        &[
+            Some(("Keys and How It Works", "F1", Command::Help)),
+            Some(("Debug Report", "", Command::Report)),
+        ],
     ),
 ];
 

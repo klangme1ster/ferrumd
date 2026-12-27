@@ -314,6 +314,18 @@ gehören Designs, Schriftgrößen, Schriftart, Seitenleiste, Breiten und Fenster
 die gemerkten Dateien zu vergessen. Das
 Programm selbst baut keine Netzwerkverbindungen auf.
 
+## Mithelfen mit einem Debug-Bericht
+
+Ist das Programm langsam oder verhält es sich merkwürdig, benutze es eine Weile und wähle dann im
+Menü **Help > Debug Report**. Es öffnet sich ein Text mit Messwerten: wie lange der Start, jede Art
+von Eingabe und das Zeichnen gedauert haben, welche Momente langsam waren, dazu Angaben wie System,
+Prozessor, Bildschirme, Speicher und die Größe der offenen Texte. Nach einem Absturz nennt er auch
+die Stelle im Programm, an der er passiert ist.
+
+Der Bericht enthält keine Namen und keine Inhalte von Dateien, und nichts wird verschickt. Lies ihn,
+schreib dazu, was dir aufgefallen ist, speichere oder kopiere ihn und hänge ihn an ein
+[Issue](https://github.com/klangme1ster/ferrumd/issues) an.
+
 ## Geschwindigkeit
 
 Gemessen mit dem Release-Build auf dem Linux-Rechner des Entwicklers; mit `--timing` misst du

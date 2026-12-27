@@ -45,6 +45,7 @@ use crate::images;
 use crate::keys::{self, Held};
 use crate::links::{self, Target};
 use crate::recovery::Recovery;
+use crate::report::{self, Log, Work};
 use crate::sidebar::{Panel, Sidebar};
 use crate::state::{self, Frame, State};
 use crate::tab::{Mode, Tab, identity};
@@ -106,6 +107,9 @@ struct Layout {
     find: Rect,
 }
 
+/// The note of the last crash, beside the settings.
+const CRASH: &str = "crash";
+
 /// Everything the menus and shortcuts can do.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Command {
@@ -147,6 +151,8 @@ pub enum Command {
     /// Asks for the font of source and code.
     CodeFont,
     Help,
+    /// Opens a text with measurements, for users who help to improve the program.
+    Report,
 }
 
 /// A one-line text field.
@@ -231,6 +237,7 @@ pub struct App {
     /// Missing until the window exists, and in tests.
     screen: Option<Screen>,
     modifiers: ModifiersState,
+    log: Log,
     /// Wakes the event loop from another thread, until `drops` has it.
     #[cfg(target_os = "linux")]
     wake: Option<EventLoopProxy<()>>,
@@ -285,6 +292,7 @@ pub fn run(
     });
     let fonts = fonts.join().map_err(|_| "loading the fonts failed")?;
     let mut app = App::new(started, args, loaded, fonts);
+    app.log.step("fonts and first file loaded");
     #[cfg(target_os = "linux")]
     {
         app.wake = Some(events.create_proxy());
@@ -294,6 +302,7 @@ pub fn run(
         && let Some(path) = state::default_path()
     {
         let copies = path.with_file_name("recovery");
+        report::note_crashes(path.with_file_name(CRASH));
         app.restore_memory(path);
         app.reopen();
         app.recover(copies);
@@ -395,6 +404,7 @@ impl App {
             swash: SwashCache::new(),
             screen: None,
             modifiers: ModifiersState::empty(),
+            log: Log::new(started),
             #[cfg(target_os = "linux")]
             wake: None,
             #[cfg(target_os = "linux")]
@@ -852,6 +862,7 @@ impl App {
         let context = softbuffer::Context::new(window.clone())?;
         let surface = softbuffer::Surface::new(&context, window.clone())?;
         window.request_redraw();
+        self.log.step("window open");
         Ok(Screen { window, surface })
     }
 
@@ -1057,9 +1068,13 @@ impl App {
         };
         screen.surface.resize(width, height)?;
         self.resized(screen);
+        let begun = Instant::now();
         let mut buffer = screen.surface.buffer_mut()?;
+        let waited = begun.elapsed();
         let mut canvas = Canvas::new(&mut buffer, size.width as usize, size.height as usize);
         self.render(&mut canvas);
+        self.log.add(Work::Draw, begun.elapsed() - waited);
+        let drawn = Instant::now();
         if let Some((x, y, line)) = self.ime_area {
             screen
                 .window
@@ -1067,11 +1082,14 @@ impl App {
         }
         screen.window.pre_present_notify();
         buffer.present()?;
+        self.log.add(Work::Show, waited + drawn.elapsed());
+        self.log.shown();
         Ok(())
     }
 
     /// Asks for a new frame and updates the title.
     fn redraw_later(&mut self) {
+        self.log.wants_frame();
         let title = self.current_title();
         if let Some(screen) = &self.screen {
             if title != self.title {
@@ -2231,6 +2249,7 @@ impl App {
             Command::ZoomReset => self.set_zoom(self.focused_pane(), 1.0),
             Command::CodeFont => self.open_dialog(Purpose::CodeFont),
             Command::Help => self.show_help(),
+            Command::Report => self.show_report(),
         }
     }
 
@@ -2264,6 +2283,53 @@ impl App {
         if self.mode == Mode::Source {
             self.set_mode(Mode::View);
         }
+    }
+
+    /// Shows the measurements so far in a new tab.
+    fn show_report(&mut self) {
+        let mut facts = Vec::new();
+        if let Some(screen) = &self.screen {
+            let window = &screen.window;
+            let (size, scale) = (window.inner_size(), window.scale_factor());
+            let size = format!("{} x {} pixels, scale {scale}", size.width, size.height);
+            facts.push(("Window", size));
+            let screens = window.available_monitors().map(|monitor| {
+                let (size, scale) = (monitor.size(), monitor.scale_factor());
+                let rate = monitor.refresh_rate_millihertz().unwrap_or(0) / 1000;
+                format!("{} x {}, scale {scale}, {rate} Hz", size.width, size.height)
+            });
+            facts.push(("Screens", screens.collect::<Vec<_>>().join("; ")));
+            if cfg!(target_os = "linux") {
+                let wayland = window.outer_position().is_err();
+                let name = if wayland { "Wayland" } else { "X11" };
+                facts.push(("Display", name.to_owned()));
+            }
+        }
+        let mode = match self.mode {
+            Mode::View => "preview",
+            Mode::Split => "split",
+            Mode::Source => "source",
+        };
+        facts.push(("View", mode.to_owned()));
+        let sizes = (self.zoom, self.source_zoom);
+        facts.push((
+            "Text sizes",
+            format!("{:.2}, source {:.2}", sizes.0, sizes.1),
+        ));
+        let texts = self.tabs.iter().filter(|tab| !tab.waiting && !tab.help);
+        let texts = texts.map(|tab| {
+            let (bytes, lines) = (tab.editor.text().len(), tab.editor.line_count());
+            format!("{bytes} bytes in {lines} lines")
+        });
+        facts.push(("Open texts", texts.collect::<Vec<_>>().join("; ")));
+        facts.push(("Fonts", self.fonts.db().len().to_string()));
+        let crash = self.memory_path.as_ref().map(|p| p.with_file_name(CRASH));
+        let loaded = Loaded {
+            text: report::text(&facts, &self.log, crash.as_deref()),
+            ..Loaded::default()
+        };
+        self.add_tab(Tab::new(self.next_id, None, loaded));
+        self.say("Nothing was sent  •  Ctrl+S saves the report; Ctrl+A, Ctrl+C copies it");
     }
 
     /// What the held modifier keys mean.
@@ -2706,14 +2772,8 @@ impl App {
     /// Prints the measurements for `--timing`.
     fn report_timing(&self) {
         let elapsed = self.started.elapsed();
-        let memory = std::fs::read_to_string("/proc/self/smaps_rollup")
-            .ok()
-            .and_then(|text| {
-                text.lines()
-                    .find_map(|l| l.strip_prefix("Pss:").map(|v| v.trim().to_owned()))
-            })
-            .unwrap_or_else(|| "unknown".to_owned());
-        println!("first frame after {elapsed:.1?}, memory (PSS) {memory}");
+        let memory = report::memory().unwrap_or_else(|| "unknown".to_owned());
+        println!("first frame after {elapsed:.1?}, memory {memory}");
     }
 }
 
@@ -2755,9 +2815,11 @@ impl ApplicationHandler for App {
     }
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        let begun = Instant::now();
         let copy_due = self.tend_copies();
         let watch_due = self.tend_watch();
         let tree_due = self.tend_tree();
+        self.log.add(Work::Background, begun.elapsed());
         if self.preview_due.is_some_and(|due| Instant::now() >= due) {
             self.redraw_later();
         }
@@ -2770,6 +2832,24 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        let work = match event {
+            // Frames are measured in their parts.
+            WindowEvent::RedrawRequested => return self.handle(events, event),
+            WindowEvent::KeyboardInput { .. } | WindowEvent::Ime(_) => Work::Key,
+            WindowEvent::MouseInput { .. } => Work::Click,
+            WindowEvent::MouseWheel { .. } => Work::Wheel,
+            WindowEvent::CursorMoved { .. } => Work::Pointer,
+            _ => Work::Other,
+        };
+        let begun = self.log.begin(work);
+        self.handle(events, event);
+        self.log.end(work, begun);
+    }
+}
+
+impl App {
+    /// Handles what happened to the window.
+    fn handle(&mut self, events: &ActiveEventLoop, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => {
                 let previous = self.confirm.take();

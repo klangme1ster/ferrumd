@@ -296,6 +296,17 @@ If `XDG_STATE_HOME` is set, it takes the place of `~/.local/state` on Linux. The
 the text sizes, the font, the sidebar, the widths and the window; delete the file to reset them and to forget the files. The program itself makes no
 network connections.
 
+## Helping with a debug report
+
+If the program is slow or behaves oddly, use it for a while and then choose **Help > Debug Report**
+in the menu. It opens a text with measurements: how long the start, each kind of input and drawing
+took, which moments were slow, and facts such as system, processor, screens, memory and the sizes
+of the open texts. After a crash it also names the place in the program where it happened.
+
+The report contains no names and no content of files, and nothing is sent. Read it, write down
+what you noticed, save it or copy it, and attach it to an
+[issue](https://github.com/klangme1ster/ferrumd/issues).
+
 ## Speed
 
 Measured with the release build on the developer's Linux computer; use `--timing` for your own.

@@ -1539,3 +1539,22 @@ fn dropped_files_and_folders_are_opened() {
     assert_eq!(app.sidebar.root(), identity(folder));
     assert!(app.sidebar.visible);
 }
+
+#[test]
+fn the_debug_report_names_no_files() {
+    let (mut app, path) = app("secretname", b"private words\n");
+    draw(&mut app);
+    app.command(Command::Report, None);
+    let text = app.tab().editor.text().to_owned();
+    assert!(
+        text.contains("| Open texts | 14 bytes in 2 lines |"),
+        "{text}"
+    );
+    let user = path.components().nth(1).expect("folder");
+    let user = user.as_os_str().to_string_lossy().into_owned();
+    for private in ["secretname", "a.md", "private", &format!("/{user}/")] {
+        assert!(!text.contains(private), "{private}");
+    }
+    assert!(!app.tab().editor.is_modified() && app.message.is_some());
+    draw(&mut app);
+}

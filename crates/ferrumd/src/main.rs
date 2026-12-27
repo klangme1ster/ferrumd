@@ -17,6 +17,7 @@ mod images;
 mod keys;
 mod links;
 mod recovery;
+mod report;
 mod scroll;
 mod sidebar;
 mod source_view;
