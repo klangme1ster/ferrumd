@@ -58,6 +58,12 @@ MarkText's JavaScript around a Rust core; it expected 130-200 MB of memory.
    (`tools/mac_app.sh`). winit's default menu is off, because its Cmd+Q skips the question about
    unsaved texts. Rejected for now: a native menu bar (needs `muda`), opening files from the Finder
    (winit 0.30 does not pass them on), and signing (a paid Apple developer account).
+13. **`wayland-client` for dropped files** (added 2026-12-27), on Linux only. winit 0.30 has drag and
+   drop for the other systems but not for Wayland; the crate is linked through winit already.
+   `drops.rs` listens on winit's connection in a thread that sleeps until the compositor sends
+   something and ends before the event loop does. That needs the one `unsafe` line of the program.
+   Rejected: waiting for a winit that can do it, and starting through XWayland. To be removed when
+   winit passes such drops on.
 
 ## Consequences
 - Saving cannot change text the user did not edit.

@@ -6,6 +6,8 @@ mod canvas;
 mod chrome;
 mod compose;
 mod content;
+#[cfg(target_os = "linux")]
+mod drops;
 mod file;
 mod folder;
 mod highlight;

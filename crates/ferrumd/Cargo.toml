@@ -19,5 +19,9 @@ png = "0.18"
 resvg = { version = "0.51", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
 zune-jpeg = "0.5"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Files dropped on the window under Wayland; winit uses the same crate.
+wayland-client = { version = "0.31", features = ["system"] }
+
 [lints]
 workspace = true

@@ -28,6 +28,8 @@ use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize, Size};
 use winit::error::EventLoopError;
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
+#[cfg(target_os = "linux")]
+use winit::event_loop::EventLoopProxy;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{CursorIcon, Theme as SystemTheme, Window, WindowAttributes, WindowId};
@@ -35,6 +37,8 @@ use winit::window::{CursorIcon, Theme as SystemTheme, Window, WindowAttributes, 
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{self, Action, Hits, Labels, Pen};
 use crate::compose::Format;
+#[cfg(target_os = "linux")]
+use crate::drops::Drops;
 use crate::file::{self, Loaded, SaveError};
 use crate::icon;
 use crate::images;
@@ -227,6 +231,11 @@ pub struct App {
     /// Missing until the window exists, and in tests.
     screen: Option<Screen>,
     modifiers: ModifiersState,
+    /// Wakes the event loop from another thread, until `drops` has it.
+    #[cfg(target_os = "linux")]
+    wake: Option<EventLoopProxy<()>>,
+    #[cfg(target_os = "linux")]
+    drops: Option<Drops>,
     /// Text size of the formatted view and of the source; the frame around them keeps its size.
     zoom: f32,
     source_zoom: f32,
@@ -276,6 +285,10 @@ pub fn run(
     });
     let fonts = fonts.join().map_err(|_| "loading the fonts failed")?;
     let mut app = App::new(started, args, loaded, fonts);
+    #[cfg(target_os = "linux")]
+    {
+        app.wake = Some(events.create_proxy());
+    }
     // Measurements must not depend on, or change, what the user did before.
     if !app.args.timing
         && let Some(path) = state::default_path()
@@ -382,6 +395,10 @@ impl App {
             swash: SwashCache::new(),
             screen: None,
             modifiers: ModifiersState::empty(),
+            #[cfg(target_os = "linux")]
+            wake: None,
+            #[cfg(target_os = "linux")]
+            drops: None,
             zoom: 1.0,
             source_zoom: 1.0,
             system_font,
@@ -826,6 +843,12 @@ impl App {
             self.toggle_theme();
         }
         window.set_ime_allowed(self.mode != Mode::View || self.is_writing());
+        #[cfg(target_os = "linux")]
+        if let Some(wake) = self.wake.take() {
+            self.drops = Drops::listen(&window, move || {
+                let _ = wake.send_event(());
+            });
+        }
         let context = softbuffer::Context::new(window.clone())?;
         let surface = softbuffer::Surface::new(&context, window.clone())?;
         window.request_redraw();
@@ -1219,9 +1242,10 @@ impl App {
             Ok(loaded) if loaded.stamp.is_none() => self.say("That file does not exist"),
             Ok(loaded) => {
                 let read_only = loaded.read_only;
-                self.remember(&path);
-                let tab = Tab::new(self.next_id, Some(path), loaded);
+                let tab = Tab::new(self.next_id, Some(path.clone()), loaded);
                 self.add_tab(tab);
+                // Now that it is among the open files that are stored.
+                self.remember(&path);
                 if read_only {
                     self.say("Not valid UTF-8: read-only");
                 }
@@ -2694,8 +2718,12 @@ impl App {
 }
 
 impl ApplicationHandler for App {
-    /// An image is ready.
+    /// An image is ready, or files were dropped under Wayland.
     fn user_event(&mut self, _: &ActiveEventLoop, (): ()) {
+        #[cfg(target_os = "linux")]
+        while let Some(path) = self.drops.as_ref().and_then(|d| d.paths.try_recv().ok()) {
+            self.dropped(path);
+        }
         self.redraw_later();
     }
 
@@ -2716,6 +2744,10 @@ impl ApplicationHandler for App {
     /// from the Dock, the unsaved texts are there again at the next start.
     fn exiting(&mut self, _: &ActiveEventLoop) {
         self.note_frame();
+        #[cfg(target_os = "linux")]
+        if let Some(drops) = self.drops.take() {
+            drops.stop();
+        }
         if !self.exit {
             self.write_copies();
             self.store_memory();

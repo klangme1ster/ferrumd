@@ -24,6 +24,11 @@ pub enum Target {
 
 /// Resolves `%20` and the like; what is no valid escape stays as it is.
 pub fn percent_decode(text: &str) -> String {
+    String::from_utf8_lossy(&percent_bytes(text)).into_owned()
+}
+
+/// Like `percent_decode`, for names of files that need not be UTF-8.
+pub fn percent_bytes(text: &str) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(text.len());
     let mut rest = text.as_bytes();
     while let Some((&byte, tail)) = rest.split_first() {
@@ -43,7 +48,7 @@ pub fn percent_decode(text: &str) -> String {
             }
         }
     }
-    String::from_utf8_lossy(&bytes).into_owned()
+    bytes
 }
 
 /// `current` is the file the link is in.

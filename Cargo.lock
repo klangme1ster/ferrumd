@@ -600,6 +600,7 @@ dependencies = [
  "png",
  "resvg",
  "softbuffer",
+ "wayland-client",
  "winit",
  "zune-jpeg",
 ]

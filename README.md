@@ -173,8 +173,7 @@ The window comes back in its last size and place. Under Wayland only the size is
 Wayland tells no program where its window is; started with `env -u WAYLAND_DISPLAY ferrumd`, the
 program runs through XWayland and keeps the place too, but may look less sharp on scaled screens.
 
-Files dropped on the window open in tabs, a folder in the sidebar. Under Wayland that does not work
-yet.
+Files dropped on the window open in tabs, a folder in the sidebar.
 
 The file tree shows folders and files ending in `.md`, `.markdown`, `.mdown`, `.mkd` or `.txt`.
 New files appear after a few seconds.
