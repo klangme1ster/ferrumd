@@ -158,6 +158,9 @@ const NAMES: [&str; 6] = [
     "authors",
 ];
 
+/// Images that can be shown.
+const IMAGES: [&str; 4] = ["png", "jpg", "jpeg", "svg"];
+
 /// Which files the tree and the searches show besides folders.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum Listed {
@@ -171,12 +174,12 @@ pub enum Listed {
 impl Listed {
     /// Whether a file is shown.
     pub fn shows(self, path: &Path) -> bool {
-        is_text(path) || (self == Listed::All && is_code(path))
+        self.searches(path) || (self == Listed::All && is_image(path))
     }
 
     /// Whether the text in a file is searched.
     pub fn searches(self, path: &Path) -> bool {
-        self.shows(path)
+        is_text(path) || (self == Listed::All && is_code(path))
     }
 }
 
@@ -190,6 +193,11 @@ fn has_extension(path: &Path, extensions: &[&str]) -> bool {
 /// Whether the name is one of a Markdown file.
 pub fn is_markdown(path: &Path) -> bool {
     has_extension(path, &MARKDOWN)
+}
+
+/// Whether the name is one of an image that can be shown.
+pub fn is_image(path: &Path) -> bool {
+    has_extension(path, &IMAGES)
 }
 
 /// Whether the name is one of code or another text that is no document.
@@ -385,22 +393,40 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("sub/deeper")).expect("folders");
         fs::create_dir_all(root.join(".git")).expect("hidden");
-        for file in ["b.md", "A.txt", "image.png", "sub/c.MD", "sub/deeper/d.md"] {
+        for file in [
+            "b.md",
+            "A.txt",
+            "image.png",
+            "image.raw",
+            "sub/c.MD",
+            "sub/deeper/d.md",
+        ] {
             fs::write(root.join(file), "x").expect("file");
         }
         let mut sidebar = Sidebar::default();
         sidebar.set_root(root.clone());
         let names = |s: &Sidebar| s.entries.iter().map(|e| e.name.clone()).collect::<Vec<_>>();
-        assert_eq!(names(&sidebar), ["sub", "A.txt", "b.md"]);
+        assert_eq!(names(&sidebar), ["sub", "A.txt", "b.md", "image.png"]);
         sidebar.toggle(0);
         sidebar.toggle(1);
-        let all = ["sub", "deeper", "d.md", "c.MD", "A.txt", "b.md"];
+        let all = [
+            "sub",
+            "deeper",
+            "d.md",
+            "c.MD",
+            "A.txt",
+            "b.md",
+            "image.png",
+        ];
         assert_eq!(names(&sidebar), all);
         fs::write(root.join("e.md"), "x").expect("file");
         sidebar.refresh();
         assert_eq!(names(&sidebar).len(), all.len() + 1);
         sidebar.toggle(0);
-        assert_eq!(names(&sidebar), ["sub", "A.txt", "b.md", "e.md"]);
+        assert_eq!(
+            names(&sidebar),
+            ["sub", "A.txt", "b.md", "e.md", "image.png"]
+        );
     }
 
     #[test]

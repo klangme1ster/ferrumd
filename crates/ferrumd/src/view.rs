@@ -175,6 +175,8 @@ pub struct View {
     offset: f32,
     theme: &'static Theme,
     images: RefCell<Images>,
+    /// The column is as wide as the window, for an image on its own.
+    pub wide: bool,
 }
 
 impl View {
@@ -197,6 +199,7 @@ impl View {
             offset: 0.0,
             theme: &LIGHT,
             images: RefCell::default(),
+            wide: false,
         }
     }
 
@@ -210,9 +213,10 @@ impl View {
         let top = self.top.min(document.items.len().saturating_sub(1));
         let (width, height, scale, theme, offset) =
             (self.width, self.height, self.scale, self.theme, self.offset);
-        let images = self.images.take();
+        let (images, wide) = (self.images.take(), self.wide);
         *self = View::new(document);
         self.images = images.into();
+        self.wide = wide;
         // The images may have changed together with the text.
         self.images.get_mut().forget();
         (self.theme, self.top, self.offset) = (theme, top, offset);
@@ -546,7 +550,8 @@ impl View {
 
     /// Left edge and width of the text column.
     fn column(&self) -> (f32, f32) {
-        scroll::column(self.width, self.scale, COLUMN_WIDTH)
+        let limit = if self.wide { f32::MAX } else { COLUMN_WIDTH };
+        scroll::column(self.width, self.scale, limit)
     }
 
     /// The width that is left for an item after its indentation.

@@ -12,7 +12,7 @@ use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Pen, ROW_HEIGHT};
 use crate::file;
 use crate::links;
-use crate::tab::{Mode, identity};
+use crate::tab::{Kind, Mode, identity};
 
 /// How long the pointer has to rest on a name.
 const TIP_DELAY: Duration = Duration::from_millis(500);
@@ -216,7 +216,16 @@ impl App {
             .position(|t| t.place.as_deref() == Some(place));
         if let Some(index) = found {
             let tab = &mut self.tabs[index];
+            let was = tab.kind;
             tab.set_file(to.to_path_buf());
+            // The text that shows an image names it.
+            if [was, tab.kind].contains(&Kind::Image)
+                && !tab.waiting
+                && !tab.editor.is_modified()
+                && let Ok(loaded) = crate::load(tab.file.as_ref())
+            {
+                tab.take(loaded);
+            }
             if !tab.waiting {
                 tab.disk.seen = file::look(to);
             }

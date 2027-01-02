@@ -11,7 +11,7 @@ use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
 use crate::file::{self, SaveError};
 use crate::sidebar::{self, Entry, Listed};
-use crate::tab::{Mode, identity};
+use crate::tab::{Kind, Mode, identity};
 
 /// The entry that gives the choice of the font back to the system.
 const DEFAULT_FONT: &str = "Default";
@@ -463,6 +463,9 @@ impl App {
             return Err("That file is open in another tab".to_owned());
         }
         let tab = &mut self.tabs[self.active];
+        if tab.kind == Kind::Image {
+            return Err(tab.read_only_reason().to_owned());
+        }
         if tab.disk.read_only {
             return Err("Not saved: the text is not valid UTF-8".to_owned());
         }

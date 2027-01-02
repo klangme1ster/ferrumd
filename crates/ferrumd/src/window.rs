@@ -48,7 +48,7 @@ use crate::keys::{self, Held};
 use crate::links::{self, Target};
 use crate::recovery::Recovery;
 use crate::report::{self, Log, Work};
-use crate::sidebar::{Listed, Panel, Sidebar};
+use crate::sidebar::{Listed, Panel, Sidebar, is_image};
 use crate::state::{self, Frame, State};
 use crate::tab::{Kind, Mode, Tab, identity};
 use crate::theme::{DARK, LIGHT, Theme};
@@ -466,8 +466,8 @@ impl App {
         app.activate(0);
         app.message = if is_new {
             Some("New file".to_owned())
-        } else if app.tab().disk.read_only {
-            Some("Not valid UTF-8: read-only".to_owned())
+        } else if let Some(warning) = app.tab().warning() {
+            Some(warning.to_owned())
         } else {
             app.message.take()
         };
@@ -568,12 +568,12 @@ impl App {
         }
         match load(tab.file.as_ref()) {
             Ok(loaded) => {
-                let (gone, read_only) = (loaded.stamp.is_none(), loaded.read_only);
+                let gone = loaded.stamp.is_none();
                 tab.take(loaded);
                 if gone {
                     self.say("That file does not exist any more");
-                } else if read_only {
-                    self.say(self.tab().read_only_reason());
+                } else if let Some(warning) = self.tab().warning() {
+                    self.say(warning);
                 }
             }
             Err(message) => {
@@ -1370,13 +1370,12 @@ impl App {
         match load(Some(&path)) {
             Ok(loaded) if loaded.stamp.is_none() => self.say("That file does not exist"),
             Ok(loaded) => {
-                let read_only = loaded.read_only;
                 let tab = Tab::new(self.next_id, Some(path.clone()), loaded);
                 self.add_tab(tab);
                 // Now that it is among the open files that are stored.
                 self.remember(&path);
-                if read_only {
-                    self.say("Not valid UTF-8: read-only");
+                if let Some(warning) = self.tab().warning() {
+                    self.say(warning);
                 }
                 return true;
             }
@@ -1390,7 +1389,7 @@ impl App {
         (self.menu, self.dialog, self.confirm) = (None, None, None);
         if path.is_dir() {
             self.show_folder(&path);
-        } else if file::is_binary(&path) {
+        } else if !is_image(&path) && file::is_binary(&path) {
             let name = path.file_name().unwrap_or(path.as_os_str());
             self.say(format!("Not a text file: {}", name.to_string_lossy()));
         } else {
@@ -1410,7 +1409,7 @@ impl App {
     /// Writes the shown text to its file, or asks for a name.
     fn save(&mut self, previous: Option<Confirm>) {
         let tab = &mut self.tabs[self.active];
-        if tab.help || tab.waiting {
+        if tab.help || tab.waiting || tab.kind == Kind::Image {
             return self.say(self.tab().read_only_reason());
         }
         let Some(path) = tab.file.clone() else {
@@ -1473,10 +1472,9 @@ impl App {
                 self.say("The file no longer exists");
             }
             Ok(loaded) => {
-                let read_only = loaded.read_only;
                 self.replace_content(loaded);
-                if read_only {
-                    self.say("Not valid UTF-8: read-only");
+                if let Some(warning) = self.tab().warning() {
+                    self.say(warning);
                 }
             }
             Err(message) => self.say(message),
@@ -1550,6 +1548,7 @@ impl App {
         match self.tab().kind {
             Kind::Markdown => self.mode,
             Kind::Text => Mode::Source,
+            Kind::Image => Mode::View,
         }
     }
 
@@ -1564,7 +1563,7 @@ impl App {
     /// Changes the panes, staying at the same place in the text.
     fn set_mode(&mut self, mode: Mode) {
         if self.tab().kind != Kind::Markdown {
-            return self.say("Only Markdown files have a preview");
+            return self.say("Only Markdown files have source and preview");
         }
         if mode == self.mode() {
             return;

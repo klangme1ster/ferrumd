@@ -1563,16 +1563,16 @@ fn dropped_files_and_folders_are_opened() {
     let file = |name: &str| path.with_file_name(name);
     fs::write(file("b.md"), "second\n").expect("write");
     fs::write(file("notes"), "no ending\n").expect("write");
-    fs::write(file("c.png"), b"\x89PNG\0\0").expect("write");
+    fs::write(file("c.bin"), b"\x89PNG\0\0").expect("write");
     app.open_dialog(Purpose::OpenFile);
-    for name in ["b.md", "notes", "c.png", "a.md"] {
+    for name in ["b.md", "notes", "c.bin", "a.md"] {
         app.dropped(file(name));
     }
     let names: Vec<String> = app.tabs.iter().map(Tab::name).collect();
     assert_eq!(names, ["a.md", "b.md", "notes"]);
     assert!(app.dialog.is_none() && app.active == 0);
-    app.dropped(file("c.png"));
-    assert!(app.status_text().contains("Not a text file: c.png"));
+    app.dropped(file("c.bin"));
+    assert!(app.status_text().contains("Not a text file: c.bin"));
     let folder = path.parent().expect("folder");
     app.dropped(folder.to_path_buf());
     assert_eq!(app.sidebar.root(), identity(folder));
@@ -2024,4 +2024,51 @@ fn the_tree_shows_code_unless_only_documents_are_wanted() {
     app.command(Command::Documents, None);
     assert!(app.open_file(path.with_file_name("main.rs")));
     assert_eq!((app.mode(), app.tab().kind), (Mode::Source, Kind::Text));
+}
+
+#[test]
+fn an_image_is_shown_in_a_tab() {
+    let (mut app, path) = app("imagetab", b"text\n");
+    let file = path.with_file_name("a (1) [b].svg");
+    let svg = |color: &str| {
+        let size = "width='40' height='20'";
+        format!(
+            "<svg xmlns='http://www.w3.org/2000/svg' {size}><rect {size} fill='{color}'/></svg>"
+        )
+    };
+    fs::write(&file, svg("#ff0000")).expect("write");
+    app.size = (1000, 800);
+    let shows = |app: &mut App, color: u32| {
+        let mut pixels = vec![0; 1000 * 800];
+        app.render(&mut Canvas::new(&mut pixels, 1000, 800));
+        // The first frame asks for the image; without a window it is there at once.
+        app.render(&mut Canvas::new(&mut pixels, 1000, 800));
+        pixels.iter().filter(|&&p| p & 0xff_ffff == color).count()
+    };
+    app.dropped(file.clone());
+    assert_eq!((app.tab().kind, app.mode()), (Kind::Image, Mode::View));
+    assert!(app.message.is_none());
+    assert_eq!(shows(&mut app, 0xff0000), 800);
+    // Nothing can change it.
+    for key in ["e", "h", "s", "b"] {
+        ctrl(&mut app, key);
+    }
+    named(&mut app, NamedKey::Escape);
+    click(&mut app, 300.0, 300.0);
+    app.release();
+    typed(&mut app, "x");
+    app.save(None);
+    assert!(app.save_as(&path.with_file_name("b.md"), None).is_err());
+    assert!(!app.tab().editor.is_modified() && app.mode() == Mode::View);
+    assert_eq!(read(&file), svg("#ff0000"));
+    // It follows the file, also under another name.
+    fs::write(&file, svg("#0000fe ")).expect("write");
+    app.check_disk();
+    assert_eq!(shows(&mut app, 0x0000fe), 800);
+    let new = path.with_file_name("new.svg");
+    app.rename_file(&file, &new).expect("rename");
+    assert_eq!(shows(&mut app, 0x0000fe), 800);
+    app.activate(0);
+    app.activate(1);
+    assert_eq!(shows(&mut app, 0x0000fe), 800);
 }

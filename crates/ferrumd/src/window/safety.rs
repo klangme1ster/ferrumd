@@ -8,7 +8,7 @@ use super::context::name_of;
 use crate::file::{self, Loaded, Look};
 use crate::recovery::{Copy, Recovery};
 use crate::sidebar::Panel;
-use crate::tab::{Foreign, Mode, Tab};
+use crate::tab::{Foreign, Kind, Mode, Tab};
 
 /// Unsaved changes reach their copy this long after the first of them.
 const COPY_DELAY: Duration = Duration::from_secs(2);
@@ -57,7 +57,11 @@ impl App {
         match crate::load(Some(&path)) {
             Ok(loaded) => {
                 self.replace_content(loaded);
-                self.say("Reloaded: the file changed on disk  •  Ctrl+Z restores the old text");
+                self.say(if self.tab().kind == Kind::Image {
+                    "Reloaded: the image changed on disk"
+                } else {
+                    "Reloaded: the file changed on disk  •  Ctrl+Z restores the old text"
+                });
             }
             Err(message) => self.say(message),
         }

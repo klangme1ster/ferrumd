@@ -9,7 +9,7 @@ use crate::content;
 use crate::file;
 use crate::file::{Loaded, Seen};
 use crate::keys;
-use crate::sidebar::is_markdown;
+use crate::sidebar::{is_image, is_markdown};
 use crate::source_view::SourceView;
 use crate::view::View;
 
@@ -30,6 +30,21 @@ pub enum Kind {
     Markdown,
     /// Shown as it is written, only as source.
     Text,
+    /// Only to be looked at. Its text is the Markdown that shows it.
+    Image,
+}
+
+impl Kind {
+    /// By the name of the file.
+    fn of(file: &Path) -> Kind {
+        if is_markdown(file) {
+            Kind::Markdown
+        } else if is_image(file) {
+            Kind::Image
+        } else {
+            Kind::Text
+        }
+    }
 }
 
 /// What another program did to the file.
@@ -165,11 +180,19 @@ impl Tab {
     pub fn read_only_reason(&self) -> &'static str {
         if self.help {
             "The help cannot be changed"
+        } else if self.kind == Kind::Image {
+            "Images can only be looked at"
         } else if self.waiting {
             "The file could not be read"
         } else {
             "Not valid UTF-8: read-only"
         }
+    }
+
+    /// What the user should know about a text that cannot be changed, if it is no surprise.
+    pub fn warning(&self) -> Option<&'static str> {
+        let expected = self.help || self.kind == Kind::Image;
+        (self.disk.read_only && !expected).then(|| self.read_only_reason())
     }
 
     /// Names the file the text belongs to. Call it again once a new file exists.
@@ -182,15 +205,12 @@ impl Tab {
 
     /// Reads the text in the way that fits the name of the file from now on.
     fn set_kind(&mut self, file: &Path) {
-        let kind = if is_markdown(file) {
-            Kind::Markdown
-        } else {
-            Kind::Text
-        };
+        let kind = Kind::of(file);
         if kind == self.kind {
             return;
         }
         self.kind = kind;
+        self.view.wide = kind == Kind::Image;
         self.source.plain = kind == Kind::Text;
         self.source.reset();
         if kind == Kind::Text {
@@ -209,7 +229,7 @@ impl Tab {
             stamp: loaded.stamp,
             seen: loaded.seen,
         };
-        if self.kind == Kind::Markdown {
+        if self.kind != Kind::Text {
             self.view.set_document(content::build(loaded.text.clone()));
         }
         self.editor = Editor::new(loaded.text);
@@ -228,9 +248,9 @@ impl Tab {
         self.editor.mark_saved();
     }
 
-    /// Whether the view shows an older text than the editor has. Without Markdown it stays empty.
+    /// Whether the view shows an older text than the editor has. That of a plain text stays empty.
     pub fn view_is_stale(&self) -> bool {
-        self.kind == Kind::Markdown && self.view_revision != self.editor.revision()
+        self.kind != Kind::Text && self.view_revision != self.editor.revision()
     }
 
     /// Formats the text again if it changed.

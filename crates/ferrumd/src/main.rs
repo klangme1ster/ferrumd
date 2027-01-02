@@ -40,6 +40,7 @@ use cosmic_text::FontSystem;
 
 use crate::canvas::Canvas;
 use crate::file::Loaded;
+use crate::sidebar::is_image;
 use crate::theme::{THEMES, Theme};
 
 /// The help text. README.md and README.de.md describe the same options and keys.
@@ -179,6 +180,7 @@ fn parse_args(mut input: impl Iterator<Item = OsString>) -> Result<Option<Args>,
 /// The file's content, or the welcome text without a file name.
 pub fn load(path: Option<&PathBuf>) -> Result<Loaded, String> {
     match path {
+        Some(path) if is_image(path) => file::load_image(path),
         Some(path) => file::load(path),
         None => Ok(start_screen()),
     }

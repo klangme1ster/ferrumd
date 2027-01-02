@@ -193,7 +193,8 @@ wirkt auf skalierten Bildschirmen aber vielleicht weniger scharf.
 Dateien, die du auf das Fenster ziehst, öffnen sich in Tabs, ein Ordner in der Seitenleiste.
 
 Der Dateibaum zeigt Ordner, Markdown-Dateien (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, `.mdwn`,
-`.mdx`, `.qmd`, `.rmd`), `.txt` sowie Code, Daten und Konfiguration in gängigen Sprachen. *View > Only
+`.mdx`, `.qmd`, `.rmd`), `.txt`, Code, Daten und Konfiguration in gängigen Sprachen sowie
+Bilder (PNG, JPEG, SVG), die sich in einem eigenen Tab öffnen. *View > Only
 Markdown and Text* lässt alles andere weg, auch bei den Suchen. Nur Markdown hat eine Vorschau; jede andere Textdatei wird so
 gezeigt und bearbeitet, wie sie geschrieben ist, mit allen Zeilenumbrüchen. Neue Dateien erscheinen nach wenigen Sekunden.
 

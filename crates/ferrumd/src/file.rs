@@ -150,6 +150,29 @@ pub fn load(path: &Path) -> Result<Loaded, String> {
     })
 }
 
+/// An image as a Markdown text that shows it; the text cannot be changed.
+pub fn load_image(path: &Path) -> Result<Loaded, String> {
+    let seen = look(path);
+    let stamp = read_stamp(path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    // Nothing in the name may look like Markdown.
+    let address: String = name
+        .bytes()
+        .map(|byte| match byte {
+            b'.' | b'-' | b'_' => char::from(byte).to_string(),
+            _ if byte.is_ascii_alphanumeric() => char::from(byte).to_string(),
+            _ => format!("%{byte:02X}"),
+        })
+        .collect();
+    Ok(Loaded {
+        text: format!("![]({address})\n"),
+        read_only: true,
+        stamp,
+        seen,
+        ..Loaded::default()
+    })
+}
+
 /// A name next to `path` that does not exist yet.
 fn temporary(path: &Path) -> io::Result<(PathBuf, File)> {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
