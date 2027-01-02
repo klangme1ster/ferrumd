@@ -325,8 +325,8 @@ impl Dialog {
         // Nothing behind the dialog can be clicked.
         hits.add(window, Action::Nothing);
         let width = (640.0 * s).min(window.width - 20.0 * s).max(0.0);
-        let list = self.purpose != Purpose::Rename;
-        let height = (if list { 520.0 } else { 150.0 } * s)
+        let has_list = self.purpose != Purpose::Rename;
+        let height = (if has_list { 520.0 } else { 150.0 } * s)
             .min(window.height - 20.0 * s)
             .max(0.0);
         let area = Rect {
@@ -362,7 +362,9 @@ impl Dialog {
         let buttons = area.y + area.height - pad - row;
         let message = buttons - row;
         let list = inner(y, (message - y).max(0.0));
-        canvas.rect(list.x, list.y, list.width, list.height, theme.background);
+        if has_list {
+            canvas.rect(list.x, list.y, list.width, list.height, theme.background);
+        }
         self.rows = ((list.height / row) as usize).max(1);
         let visible = self.shown.iter().enumerate().skip(self.first);
         for (index, item) in visible.take(self.rows) {
