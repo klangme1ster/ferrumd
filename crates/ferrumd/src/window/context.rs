@@ -219,6 +219,43 @@ impl App {
         self.store_memory();
     }
 
+    /// Moves the shown tab to where the pointer is in the bar.
+    pub(super) fn drag_tab(&mut self) {
+        let x = self.pointer.0 as f32;
+        let areas = self
+            .hits
+            .0
+            .iter()
+            .filter_map(|&(area, action)| match action {
+                Action::Tab(index) => Some((index, area)),
+                _ => None,
+            });
+        let areas: Vec<(usize, Rect)> = areas.collect();
+        let Some(&(_, own)) = areas.iter().find(|(index, _)| *index == self.active) else {
+            return;
+        };
+        // Only if the pointer is on the tab afterwards too, or a wide neighbour would jump back.
+        let wanted = areas.iter().find(|&&(index, area)| {
+            let inside = x >= area.x && x < area.x + area.width;
+            inside
+                && if index > self.active {
+                    x >= area.x + area.width - own.width
+                } else {
+                    x < area.x + own.width
+                }
+        });
+        if let Some(&(index, _)) = wanted
+            && index != self.active
+        {
+            let tab = self.tabs.remove(self.active);
+            self.tabs.insert(index, tab);
+            self.active = index;
+            // The places of the last frame no longer hold.
+            self.hits.clear();
+            self.redraw_later();
+        }
+    }
+
     /// Closes all tabs but one. Those with unsaved changes stay.
     fn close_others(&mut self, index: usize) {
         self.activate(index);

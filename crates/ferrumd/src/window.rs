@@ -85,6 +85,8 @@ enum Drag {
     ListEdge,
     /// In a text field whose text begins at this x.
     Field(Input, f32),
+    /// The shown tab, pressed at this place, and whether it was moved from there.
+    Tab(f64, f64, bool),
 }
 
 /// Pixels that one step of the wheel scrolls at normal text size.
@@ -1868,7 +1870,10 @@ impl App {
             }
             Action::Cancel => self.dialog = None,
             Action::Show(mode) => self.set_mode(mode),
-            Action::Tab(index) => self.activate(index),
+            Action::Tab(index) => {
+                self.activate(index);
+                self.drag = Drag::Tab(self.pointer.0, self.pointer.1, false);
+            }
             Action::Close(index) => self.close(index, previous),
             Action::ScrollTabs(forward) => {
                 let step = self.strip.room * 0.75;
@@ -2144,6 +2149,11 @@ impl App {
                     self.redraw_later();
                 }
                 return;
+            }
+            Drag::Tab(px, py, false) if (px - x).hypot(py - y) < 2.0 * DRAG_DISTANCE => return,
+            Drag::Tab(px, py, _) => {
+                self.drag = Drag::Tab(px, py, true);
+                return self.drag_tab();
             }
             Drag::Pressed(px, py) if (px - x).hypot(py - y) < DRAG_DISTANCE => return,
             Drag::Pressed(..) => Pane::View,

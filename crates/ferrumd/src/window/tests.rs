@@ -1861,3 +1861,65 @@ fn renaming_a_link_leaves_its_target() {
     assert!(path.exists() && !link.exists() && new.is_symlink());
     assert_eq!(app.tab().name(), "new.md");
 }
+
+#[test]
+fn tabs_are_dragged_to_another_place() {
+    let (mut app, path) = app("dragtab", b"first\n");
+    for name in ["a much longer name.md", "c.md"] {
+        let file = path.with_file_name(name);
+        fs::write(&file, name).expect("write");
+        assert!(app.open_file(file));
+    }
+    let names = |app: &App| {
+        app.tabs
+            .iter()
+            .map(|t| t.name().remove(0))
+            .collect::<String>()
+    };
+    let order = |app: &App| {
+        let texts: Vec<usize> = app.tabs.iter().map(|t| t.editor.text().len()).collect();
+        texts
+    };
+    let before = order(&app);
+    draw(&mut app);
+    let (first, second) = (
+        place_of(&app, Action::Tab(0)),
+        place_of(&app, Action::Tab(1)),
+    );
+    // A small movement is still a click.
+    click(&mut app, first.0, first.1);
+    drag_to(&mut app, first.0 + 3.0, first.1);
+    assert_eq!((order(&app), app.active), (before.clone(), 0));
+    // The wide neighbour gives way only when the pointer stays on the dragged tab.
+    click(&mut app, first.0, first.1);
+    app.pointer.0 = f64::from(second.0);
+    app.moved();
+    assert_eq!(app.active, 0, "{}", names(&app));
+    let (area, _) = *app
+        .hits
+        .0
+        .iter()
+        .find(|(_, a)| *a == Action::Tab(1))
+        .expect("tab");
+    for _ in 0..3 {
+        app.pointer.0 = f64::from(area.x + area.width - 2.0);
+        app.moved();
+        draw(&mut app);
+        assert_eq!(app.active, 1);
+    }
+    app.release();
+    assert_eq!(order(&app), [before[1], before[0], before[2]]);
+    assert_eq!(app.tab().editor.text(), "first\n");
+    // And back to the front, over two tabs.
+    app.activate(2);
+    draw(&mut app);
+    let last = place_of(&app, Action::Tab(2));
+    click(&mut app, last.0, last.1);
+    for _ in 0..3 {
+        app.pointer.0 = f64::from(first.0 - 10.0);
+        app.moved();
+        draw(&mut app);
+    }
+    app.release();
+    assert_eq!((app.active, app.tab().editor.text()), (0, "c.md"));
+}

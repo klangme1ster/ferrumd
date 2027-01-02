@@ -240,6 +240,7 @@ crashes, they are opened again the next time you start it.
 | `Ctrl+S` / `Ctrl+Shift+S` | save / save as |
 | `F5` | load the file again |
 | `Ctrl+W` or middle click | close tab; the program stays open after the last one |
+| dragging a tab | moves it within the bar |
 | right click on a tab or in the file tree | copy name or path, show in the file manager, rename, close tabs |
 | pointer resting on a tab or in the file tree | shows the whole path |
 | `Ctrl+Q` | quit |

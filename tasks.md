@@ -36,9 +36,8 @@ no measurable change of `keystroke`. Nothing new runs at the start or while idle
   of change and then the same content fingerprint is the renamed one, and the tab follows with a message.
   Anything else keeps today's ⚠. A copy must not be taken for the original (test). Moves to other folders
   are not followed. `file.rs`, `window/safety.rs`.
-- [ ] **7. Moving tabs.** Dragging within the bar changes the order. Releasing a tab outside the window
-  does the same as Open in New Window.
-- [ ] **8. Open in New Window.** Starts the program again with the file and closes the tab here. A text with
+- [x] **7. Moving tabs.** Dragging within the bar changes the order.
+- [ ] **8. Open in New Window.** Also by releasing a dragged tab outside the window. Starts the program again with the file and closes the tab here. A text with
   unsaved changes has to be saved first; the undo history is not taken along. Works on all systems.
 
 ### C. Finding and showing
