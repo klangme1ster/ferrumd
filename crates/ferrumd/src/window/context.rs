@@ -1,14 +1,17 @@
 //! What a tab or a row of the file tree offers: the menu of the right button, and the path that
 //! appears when the pointer rests on the name.
 
+use std::path::Path;
 use std::time::{Duration, Instant};
 
-use super::dialog::readable;
+use super::dialog::{Dialog, readable};
 use super::menu::{self, OnTarget, Target};
 use super::{App, Confirm};
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Pen, ROW_HEIGHT};
+use crate::file;
 use crate::links;
+use crate::tab::{Mode, identity};
 
 /// How long the pointer has to rest on a name.
 const TIP_DELAY: Duration = Duration::from_millis(500);
@@ -132,6 +135,20 @@ impl App {
                     self.say(format!("No file manager: {error}"));
                 }
             }
+            OnTarget::Rename => {
+                // The name a tab was opened with: of a symbolic link that is the link.
+                let path = match &target {
+                    Target::Tab(id, _) => {
+                        let tab = self.tabs.iter().find(|tab| tab.id == *id);
+                        tab.and_then(|tab| tab.file.clone())
+                    }
+                    _ => target.path().map(Path::to_path_buf),
+                };
+                if let Some(path) = path {
+                    self.finder.focus = None;
+                    self.dialog = Some(Dialog::rename(path));
+                }
+            }
             OnTarget::Close | OnTarget::CloseOthers => {
                 let Target::Tab(id, _) = target else {
                     return;
@@ -146,6 +163,60 @@ impl App {
                 }
             }
         }
+    }
+
+    /// Gives a file the name the user chose.
+    pub(super) fn rename_file(&mut self, from: &Path, to: &Path) -> Result<(), String> {
+        if from == to {
+            return Ok(());
+        }
+        let place = identity(from);
+        // It may be the same file in other letters, or one that is gone but still shown.
+        if self
+            .tab_of(to)
+            .is_some_and(|index| self.tabs[index].place.as_ref() != Some(&place))
+        {
+            return Err("That file is open in another tab".to_owned());
+        }
+        file::rename(from, to)?;
+        self.follow_file(&place, to);
+        self.sidebar.refresh();
+        self.say(format!("Renamed to {}", name_of(to)));
+        Ok(())
+    }
+
+    /// A file has another name now: its tab keeps text and undo history and follows it.
+    /// `place` is its old identity.
+    pub(super) fn follow_file(&mut self, place: &Path, to: &Path) {
+        let new = identity(to);
+        for recent in &mut self.memory.recent {
+            if recent == place {
+                recent.clone_from(&new);
+            }
+        }
+        let found = self
+            .tabs
+            .iter()
+            .position(|t| t.place.as_deref() == Some(place));
+        if let Some(index) = found {
+            let tab = &mut self.tabs[index];
+            tab.set_file(to.to_path_buf());
+            if !tab.waiting {
+                tab.disk.seen = file::look(to);
+            }
+            let id = tab.id;
+            // The copy of an unsaved text names the file.
+            if let Some(recovery) = &mut self.recovery {
+                recovery.remove(id);
+                self.write_copies();
+            }
+            // Another name can make it a file of another kind.
+            if index == self.active && self.mode() != Mode::Source {
+                self.tab_mut().refresh_view();
+            }
+            self.sidebar.headings_of = None;
+        }
+        self.store_memory();
     }
 
     /// Closes all tabs but one. Those with unsaved changes stay.
@@ -200,14 +271,16 @@ impl App {
     }
 }
 
+/// The last part of a path.
+pub(super) fn name_of(path: &Path) -> String {
+    let name = path.file_name().unwrap_or(path.as_os_str());
+    name.to_string_lossy().into_owned()
+}
+
 /// The name of the target, or all of its path, as other programs write it.
 fn copied(target: &Target, whole: bool) -> Option<String> {
     let path = target.path()?;
-    if whole {
-        return Some(readable(path));
-    }
-    path.file_name()
-        .map(|name| name.to_string_lossy().into_owned())
+    Some(if whole { readable(path) } else { name_of(path) })
 }
 
 #[cfg(test)]

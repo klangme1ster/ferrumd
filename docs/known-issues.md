@@ -19,3 +19,5 @@
 - 2026-12-26 | SVG images: resvg draws no text at all if neither the wanted font nor its serif family is installed | Workaround: `choose_families` in `images.rs` points the general families to installed fonts.
 - 2026-12-26 | macOS: files cannot be opened from the Finder, because winit 0.30 does not pass such requests on; there is no menu bar of the program's own | Workaround: Cmd+O or the command line.
 - 2026-12-26 | Wayland: the place of the window is not kept, because the protocol neither tells nor takes it | Workaround: `env -u WAYLAND_DISPLAY ferrumd` (XWayland).
+- 2027-01-02 | renamed by another program: a tab follows only within the folder and if exactly one file fits; on Windows files are told apart by their time of creation, so the copies of one moment are not (the ⚠ stays) | Workaround: open the file under its new name.
+- 2027-01-02 | renaming: links to the file in other documents are not changed | Workaround: find in folder.

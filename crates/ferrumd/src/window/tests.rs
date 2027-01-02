@@ -1776,3 +1776,88 @@ fn files_in_the_tree_have_a_context_menu_and_show_their_path() {
     choose(&mut app, OnTarget::Open);
     assert_eq!(app.tab().editor.text(), "second\n");
 }
+
+#[test]
+fn a_file_is_renamed_with_its_unsaved_text() {
+    let (mut app, path) = app("renametab", b"# Title\n");
+    let file = |name: &str| path.with_file_name(name);
+    for name in ["new.md", "new.txt"] {
+        let _ = fs::remove_file(file(name));
+    }
+    fs::write(file("taken.md"), "other\n").expect("write");
+    app.edit(|e| e.type_text("x"));
+    app.memory.remember(identity(&path));
+    right_click(&mut app, Action::Tab(0));
+    choose(&mut app, OnTarget::Rename);
+    draw(&mut app);
+    // Only the part before the extension is replaced.
+    typed(&mut app, "taken");
+    named(&mut app, NamedKey::Enter);
+    assert!(app.dialog.as_ref().is_some_and(|d| d.message.is_some()));
+    assert_eq!(read(&file("taken.md")), "other\n");
+    ctrl(&mut app, "a");
+    typed(&mut app, "a/b.md");
+    named(&mut app, NamedKey::Enter);
+    assert!(app.dialog.is_some() && path.exists());
+    ctrl(&mut app, "a");
+    typed(&mut app, "new.md");
+    named(&mut app, NamedKey::Enter);
+    assert!(app.dialog.is_none() && !path.exists());
+    assert_eq!(
+        (app.tab().name(), read(&file("new.md"))),
+        ("new.md".into(), "# Title\n".into())
+    );
+    assert_eq!(app.memory.recent, [identity(&file("new.md"))]);
+    // Text and undo history are still there, and saving goes to the new name.
+    assert_eq!(app.tab().editor.text(), "x# Title\n");
+    app.save(None);
+    assert_eq!(read(&file("new.md")), "x# Title\n");
+    assert!(!path.exists());
+    app.edit(Editor::undo);
+    assert_eq!(app.tab().editor.text(), "# Title\n");
+    app.rename_file(&file("new.md"), &file("new.txt"))
+        .expect("rename");
+    assert_eq!(app.tab().kind, Kind::Text);
+    draw(&mut app);
+}
+
+#[test]
+fn a_file_renamed_by_another_program_is_followed() {
+    let (mut app, path) = app("renamed", b"text\n");
+    let new = path.with_file_name("moved.md");
+    let _ = fs::remove_file(&new);
+    app.edit(|e| e.type_text("x"));
+    fs::rename(&path, &new).expect("rename");
+    // At first it may be a program that writes the file anew.
+    assert!(app.poll_disk());
+    assert_eq!(app.tab().foreign, Some(Foreign::Removed));
+    assert!(app.poll_disk());
+    assert_eq!(
+        (app.tab().name(), app.tab().foreign),
+        ("moved.md".into(), None)
+    );
+    assert_eq!(app.tab().editor.text(), "xtext\n");
+    app.save(None);
+    assert_eq!(read(&new), "xtext\n");
+    assert!(!path.exists());
+    // One that is really gone is looked for only once.
+    fs::remove_file(&new).expect("remove");
+    assert!(app.poll_disk() && app.poll_disk() && !app.poll_disk());
+    assert_eq!(app.tab().foreign, Some(Foreign::Removed));
+}
+
+#[cfg(unix)]
+#[test]
+fn renaming_a_link_leaves_its_target() {
+    let (mut app, path) = app("renamelink", b"text\n");
+    let (link, new) = (
+        path.with_file_name("link.md"),
+        path.with_file_name("new.md"),
+    );
+    std::os::unix::fs::symlink(&path, &link).expect("link");
+    app.close(0, None);
+    assert!(app.open_file(link.clone()));
+    app.rename_file(&link, &new).expect("rename");
+    assert!(path.exists() && !link.exists() && new.is_symlink());
+    assert_eq!(app.tab().name(), "new.md");
+}

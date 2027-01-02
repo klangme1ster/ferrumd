@@ -257,7 +257,7 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 | `Strg+S` / `Strg+Umschalt+S` | speichern / speichern unter |
 | `F5` | Datei neu laden |
 | `Strg+W` oder Mittelklick | Tab schließen; nach dem letzten bleibt das Programm offen |
-| Rechtsklick auf einen Tab oder im Dateibaum | Name oder Pfad kopieren, im Dateimanager zeigen, Tabs schließen |
+| Rechtsklick auf einen Tab oder im Dateibaum | Name oder Pfad kopieren, im Dateimanager zeigen, umbenennen, Tabs schließen |
 | Mauszeiger ruht auf einem Tab oder im Dateibaum | zeigt den ganzen Pfad |
 | `Strg+Q` | beenden |
 | `Strg+Tab` / `Strg+Umschalt+Tab` | zum zuvor benutzten Tab und zurück; weiteres `Tab` bei gehaltenem `Strg` geht weiter |

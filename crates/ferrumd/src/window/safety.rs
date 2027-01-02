@@ -4,7 +4,8 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use super::App;
-use crate::file::{self, Loaded};
+use super::context::name_of;
+use crate::file::{self, Loaded, Look};
 use crate::recovery::{Copy, Recovery};
 use crate::sidebar::Panel;
 use crate::tab::{Foreign, Mode, Tab};
@@ -28,7 +29,8 @@ impl App {
         let Some(path) = tab.file.clone() else {
             return;
         };
-        tab.disk.seen = file::look(&path);
+        let (before, found) = (tab.disk.seen, file::look(&path));
+        tab.disk.seen = found;
         let Ok(stamp) = file::read_stamp(&path) else {
             return;
         };
@@ -38,7 +40,14 @@ impl App {
         }
         // The notice stays until the difference is resolved.
         if stamp.is_none() {
-            tab.foreign = Some(Foreign::Removed);
+            if tab.foreign != Some(Foreign::Removed) {
+                // Some programs move a file aside while they write it anew. What was known about
+                // it stays for now, so that the next look comes here again.
+                tab.disk.seen = before;
+                tab.foreign = Some(Foreign::Removed);
+            } else if let (Some(seen), Some(stamp)) = (before, tab.disk.stamp) {
+                self.look_for_renamed(seen, stamp);
+            }
             return;
         }
         if tab.editor.is_modified() {
@@ -51,6 +60,20 @@ impl App {
                 self.say("Reloaded: the file changed on disk  •  Ctrl+Z restores the old text");
             }
             Err(message) => self.say(message),
+        }
+    }
+
+    /// The file of the shown tab is gone: follows it if another program only renamed it.
+    fn look_for_renamed(&mut self, seen: Look, stamp: u64) {
+        let Some(place) = self.tab().place.clone() else {
+            return;
+        };
+        if let Some(new) = file::find_renamed(&place, seen, stamp)
+            && self.tab_of(&new).is_none()
+        {
+            self.tab_mut().foreign = None;
+            self.follow_file(&place, &new);
+            self.say(format!("The file was renamed to {}", name_of(&new)));
         }
     }
 

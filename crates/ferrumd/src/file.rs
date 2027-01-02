@@ -1,6 +1,6 @@
 //! Loading and saving. The rule: never lose or silently change what is on disk.
 
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File, Metadata, OpenOptions};
 use std::hash::{DefaultHasher, Hasher};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -9,9 +9,39 @@ use std::time::SystemTime;
 /// The byte order mark some Windows programs put at the start of a file.
 const BOM: &str = "\u{feff}";
 
-/// Size and time of change of a file, `None` if there is none. Comparing it costs next to
-/// nothing, unlike comparing the content.
-pub type Seen = Option<(u64, SystemTime)>;
+/// What can be known about a file without reading it. Comparing it costs next to nothing, unlike
+/// comparing the content.
+#[derive(Debug, Clone, Copy)]
+pub struct Look {
+    size: u64,
+    changed: SystemTime,
+    /// Stays when the file is renamed, and differs from that of a copy.
+    id: (u64, u64),
+}
+
+/// Without the `id`, which some network file systems make up anew each time.
+impl PartialEq for Look {
+    fn eq(&self, other: &Look) -> bool {
+        (self.size, self.changed) == (other.size, other.changed)
+    }
+}
+
+/// `None` if there is no file.
+pub type Seen = Option<Look>;
+
+/// Device and number of the file.
+#[cfg(unix)]
+fn id(metadata: &Metadata) -> (u64, u64) {
+    use std::os::unix::fs::MetadataExt;
+    (metadata.dev(), metadata.ino())
+}
+
+/// The time of creation: the number of a file cannot be had without `unsafe`.
+#[cfg(windows)]
+fn id(metadata: &Metadata) -> (u64, u64) {
+    use std::os::windows::fs::MetadataExt;
+    (0, metadata.creation_time())
+}
 
 /// A file as it was read.
 #[derive(Default)]
@@ -51,7 +81,36 @@ fn fingerprint(bytes: &[u8]) -> u64 {
 /// Looks at a file without reading it.
 pub fn look(path: &Path) -> Seen {
     let metadata = fs::metadata(path).ok()?;
-    Some((metadata.len(), metadata.modified().ok()?))
+    Some(Look {
+        size: metadata.len(),
+        changed: metadata.modified().ok()?,
+        id: id(&metadata),
+    })
+}
+
+/// The new name of a file that is gone, if it was only renamed within its folder. `seen` and
+/// `stamp` are what was known about it. Reads the folder, and a file only if it is the only one
+/// that fits.
+pub fn find_renamed(path: &Path, seen: Look, stamp: u64) -> Option<PathBuf> {
+    let same = |found: Look| found == seen && found.id == seen.id;
+    let mut fitting = fs::read_dir(path.parent()?)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file() && look(path).is_some_and(same));
+    let found = fitting.next()?;
+    let only = fitting.next().is_none();
+    (only && read_stamp(&found).ok()? == Some(stamp) && !path.exists()).then_some(found)
+}
+
+/// Gives a file another name in its folder. Never replaces another file.
+pub fn rename(from: &Path, to: &Path) -> Result<(), String> {
+    // A change of upper and lower case finds the file itself on some systems.
+    let itself = || fs::canonicalize(from).ok() == fs::canonicalize(to).ok();
+    if fs::symlink_metadata(to).is_ok() && !itself() {
+        return Err("There is already a file with that name".to_owned());
+    }
+    fs::rename(from, to).map_err(|error| format!("Not renamed: {error}"))
 }
 
 /// The fingerprint of the file's current content, `None` if it does not exist.
@@ -213,6 +272,46 @@ mod tests {
         let path = folder("latin1").join("a.md");
         fs::write(&path, b"gr\xfcn").expect("write");
         assert!(load(&path).expect("load").read_only);
+    }
+
+    #[test]
+    fn a_renamed_file_is_told_from_a_copy() {
+        let folder = folder("renamed");
+        let (old, new) = (folder.join("old.md"), folder.join("new.md"));
+        fs::write(&old, "text").expect("write");
+        let loaded = load(&old).expect("load");
+        let find = || {
+            find_renamed(
+                &old,
+                loaded.seen.expect("seen"),
+                loaded.stamp.expect("stamp"),
+            )
+        };
+        // Files made at the same moment cannot be told apart on Windows.
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        fs::copy(&old, folder.join("copy.md")).expect("copy");
+        rename(&old, &new).expect("rename");
+        assert_eq!(find(), Some(new.clone()));
+        // Changed since, or only the copy is left.
+        fs::write(&new, "other").expect("write");
+        assert_eq!(find(), None);
+        fs::remove_file(&new).expect("remove");
+        assert_eq!(find(), None);
+    }
+
+    #[test]
+    fn renaming_replaces_no_file() {
+        let folder = folder("rename");
+        let (a, b) = (folder.join("a.md"), folder.join("b.md"));
+        fs::write(&a, "a").expect("write");
+        fs::write(&b, "b").expect("write");
+        assert!(rename(&a, &b).is_err());
+        assert_eq!(fs::read_to_string(&b).expect("read"), "b");
+        rename(&a, &folder.join("A.md")).expect("change of case");
+        let names = fs::read_dir(&folder).expect("list").flatten();
+        let mut names: Vec<_> = names.map(|e| e.file_name()).collect();
+        names.sort();
+        assert_eq!(names, ["A.md", "b.md"]);
     }
 
     #[cfg(unix)]

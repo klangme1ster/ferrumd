@@ -23,15 +23,15 @@ no measurable change of `keystroke`. Nothing new runs at the start or while idle
 ### B. Tabs and files
 - [ ] **3. Menus from data.** Names as `String`, built when a menu opens; needed by steps 14 and 15 and
   done with the first of them. Context menus already share drawing and keys with the main menu.
-- [x] **4. Context menus and tooltip.** (Rename and Open in New Window follow with steps 5 and 8.) Right
+- [x] **4. Context menus and tooltip.** (Open in New Window follows with step 8.) Right
   click on a tab: Copy Name, Copy Path, Show in Folder, Rename…, Open in New Window, Close, Close Others. On a file of the tree: Open, and the same without
   closing. The tooltip shows the full path after 500 ms; its timer only exists while the pointer rests on
   a tab. Show in Folder: `explorer /select,`, `open -R`, `xdg-open` with the folder.
-- [ ] **5. Rename.** A field with the name, the part before the extension selected. Files only. Refuses
+- [x] **5. Rename.** A field with the name, the part before the extension selected. Files only. Refuses
   separators and existing names (`fs::rename` would replace them), allows a change of case only. An open
   tab follows with its undo history and unsaved text; recovery copy, recent files and project too.
   Links in other documents are not changed.
-- [ ] **6. Renamed by other programs.** Only when an open file has vanished, its folder is listed once:
+- [x] **6. Renamed by other programs.** Only when an open file has vanished, its folder is listed once:
   exactly one file with the same identity (Unix: device and inode; Windows: time of creation), size, time
   of change and then the same content fingerprint is the renamed one, and the tab follows with a message.
   Anything else keeps today's ⚠. A copy must not be taken for the original (test). Moves to other folders

@@ -124,6 +124,7 @@ const FILE_TAB: &[Entry] = &[
         "",
         Command::Target(OnTarget::ShowInFolder),
     )),
+    Some(("Rename…", "", Command::Target(OnTarget::Rename))),
     None,
     TEXT_TAB[0],
     TEXT_TAB[1],
@@ -136,6 +137,7 @@ const FILE: &[Entry] = &[
     FILE_TAB[0],
     FILE_TAB[1],
     FILE_TAB[2],
+    FILE_TAB[3],
 ];
 
 /// For a folder in the tree.
@@ -149,6 +151,7 @@ pub enum OnTarget {
     CopyPath,
     /// Opens the file manager.
     ShowInFolder,
+    Rename,
     Close,
     CloseOthers,
 }

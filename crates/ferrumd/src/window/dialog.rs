@@ -1,6 +1,7 @@
 //! The dialog for opening files and folders and for saving under a name. Its one field holds a
 //! path; the list shows the folder of that path, narrowed by the rest of it.
 
+use std::ffi::OsStr;
 use std::path::{MAIN_SEPARATOR, Path, PathBuf, is_separator};
 
 use ferrumd_editor::Editor;
@@ -25,6 +26,8 @@ pub enum Purpose {
     Recent,
     /// Font families for source and code, narrowed the same way.
     CodeFont,
+    /// Another name for a file; there is no list.
+    Rename,
 }
 
 impl Purpose {
@@ -55,6 +58,8 @@ pub struct Dialog {
     pub message: Option<String>,
     /// An existing file that a second request overwrites.
     overwrite: Option<PathBuf>,
+    /// The file to rename.
+    from: PathBuf,
 }
 
 /// The path without the prefix Windows puts before canonical paths.
@@ -98,12 +103,37 @@ impl Dialog {
             rows: 10,
             message: None,
             overwrite: None,
+            from: PathBuf::new(),
         };
-        if !purpose.is_choice() {
+        if !purpose.is_choice() && purpose != Purpose::Rename {
             let start = with_separator(&dialog.base);
             dialog.set_input(&start);
         }
         dialog
+    }
+
+    /// Asks for another name for a file. The name is selected up to its extension.
+    pub fn rename(from: PathBuf) -> Dialog {
+        let text = |part: Option<&OsStr>| part.unwrap_or_default().to_string_lossy().into_owned();
+        let (name, stem) = (text(from.file_name()), text(from.file_stem()));
+        let mut dialog = Dialog::new(Purpose::Rename, PathBuf::from("."));
+        dialog.set_input(&name);
+        dialog.input.set_cursor(0, false);
+        dialog.input.set_cursor(stem.len().min(name.len()), true);
+        dialog.from = from;
+        dialog
+    }
+
+    /// The path with the typed name, if it can be one.
+    fn renamed(&mut self) -> Option<PathBuf> {
+        let name = self.input.text();
+        // Windows would take a colon for a part of a file.
+        let forbidden = |c: char| is_separator(c) || (cfg!(windows) && "<>:\"|?*".contains(c));
+        if name.trim().is_empty() || [".", ".."].contains(&name) || name.contains(forbidden) {
+            self.message = Some("That cannot be the name of a file".to_owned());
+            return None;
+        }
+        Some(self.from.with_file_name(name))
     }
 
     /// Replaces the text of the field and puts the cursor behind it.
@@ -139,6 +169,10 @@ impl Dialog {
 
     /// Call after every change of the field.
     pub fn update(&mut self) {
+        if self.purpose == Purpose::Rename {
+            self.message = None;
+            return;
+        }
         if self.purpose.is_choice() {
             let wanted = self.input.text().to_lowercase();
             self.shown = self
@@ -265,6 +299,9 @@ impl Dialog {
         if self.purpose.is_choice() {
             return None;
         }
+        if self.purpose == Purpose::Rename {
+            return self.renamed();
+        }
         let path = self.path();
         if self.input.text().is_empty() {
             None
@@ -288,7 +325,10 @@ impl Dialog {
         // Nothing behind the dialog can be clicked.
         hits.add(window, Action::Nothing);
         let width = (640.0 * s).min(window.width - 20.0 * s).max(0.0);
-        let height = (520.0 * s).min(window.height - 20.0 * s).max(0.0);
+        let list = self.purpose != Purpose::Rename;
+        let height = (if list { 520.0 } else { 150.0 } * s)
+            .min(window.height - 20.0 * s)
+            .max(0.0);
         let area = Rect {
             x: ((window.width - width) / 2.0).floor(),
             y: ((window.height - height) / 2.0).floor(),
@@ -309,6 +349,7 @@ impl Dialog {
             Purpose::OpenFolder => ("Open Folder", "Open Folder"),
             Purpose::SaveAs => ("Save As", "Save"),
             Purpose::Recent => ("Open Recent: type to narrow the list", "Open"),
+            Purpose::Rename => ("Rename", "Rename"),
             Purpose::CodeFont => ("Font for Source and Code: type to narrow the list", "Use"),
         };
         let mut y = area.y + pad;
@@ -396,6 +437,12 @@ impl App {
                 let name = path.to_string_lossy().into_owned();
                 self.memory.code_font = (name != DEFAULT_FONT).then_some(name);
                 self.apply_code_font();
+            }
+            Purpose::Rename => {
+                if let Err(message) = self.rename_file(&dialog.from, &path) {
+                    dialog.message = Some(message);
+                    self.dialog = Some(dialog);
+                }
             }
             Purpose::SaveAs => {
                 if let Err(message) = self.save_as(&path, dialog.overwrite.as_ref()) {
