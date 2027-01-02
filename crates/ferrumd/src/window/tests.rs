@@ -1953,3 +1953,48 @@ fn a_tab_moves_to_a_new_window() {
     assert_eq!(app.tab().editor.text(), "first\n");
     assert_eq!(read(&other), "xsecond\n");
 }
+
+#[test]
+fn a_file_is_found_by_its_name_and_opened() {
+    let (mut app, path) = app("names", b"first\n");
+    let folder = path.with_file_name("sub");
+    fs::create_dir_all(&folder).expect("folder");
+    for name in ["meeting one.md", "meeting two.md"] {
+        fs::write(folder.join(name), name).expect("write");
+    }
+    ctrl(&mut app, "t");
+    assert!(app.sidebar.visible);
+    typed(&mut app, "meet");
+    draw(&mut app);
+    assert_eq!(app.sidebar.rows().len(), 2);
+    named(&mut app, NamedKey::ArrowDown);
+    named(&mut app, NamedKey::Enter);
+    assert_eq!(app.tab().editor.text(), "meeting two.md");
+    // The tree is back, and typing goes to the text again.
+    assert!(!app.sidebar.names.active() && app.finder.focus.is_none());
+    typed(&mut app, "x");
+    assert_eq!(app.tab().editor.text(), "xmeeting two.md");
+    // A click leaves the list for the next file; its menu is that of the tree.
+    ctrl(&mut app, "t");
+    typed(&mut app, "one");
+    draw(&mut app);
+    let (x, y) = place_of(&app, Action::File(0));
+    click(&mut app, x, y);
+    assert_eq!(app.tab().editor.text(), "meeting one.md");
+    assert!(app.sidebar.names.active());
+    right_click(&mut app, Action::File(0));
+    assert_eq!(
+        app.target,
+        Some(menu::Target::File(app.sidebar.rows()[0].path.clone()))
+    );
+    app.menu = None;
+    draw(&mut app);
+    let (x, y) = place_of(&app, Action::EndNames);
+    click(&mut app, x, y);
+    assert!(!app.sidebar.names.active());
+    // A hidden field takes no keys.
+    ctrl(&mut app, "t");
+    ctrl(&mut app, "j");
+    typed(&mut app, "y");
+    assert!(app.tab().editor.text().contains('y') && !app.sidebar.names.active());
+}

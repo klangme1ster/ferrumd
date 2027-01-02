@@ -7,6 +7,7 @@ use std::time::SystemTime;
 
 use crate::canvas::Rect;
 use crate::folder::Results;
+use crate::names::Names;
 
 /// More entries of one folder than this are not listed.
 const FOLDER_LIMIT: usize = 2000;
@@ -51,6 +52,8 @@ pub struct Sidebar {
     listed: HashMap<PathBuf, Option<SystemTime>>,
     /// The visible part of the tree from top to bottom; folders are read when opened.
     pub entries: Vec<Entry>,
+    /// The search for files by their name.
+    pub names: Names,
     /// Scroll position in pixels, for each list.
     pub scroll: [f32; 3],
     /// Level, text and source position of the headings.
@@ -119,6 +122,7 @@ impl Default for Sidebar {
             root: PathBuf::new(),
             listed: HashMap::new(),
             entries: Vec::new(),
+            names: Names::default(),
             scroll: [0.0; 3],
             headings: Vec::new(),
             headings_of: None,
@@ -178,6 +182,15 @@ impl Sidebar {
             .any(|folder| self.listed.get(folder) != Some(&changed_at(folder)))
     }
 
+    /// What the file list shows: the tree, or the files found by name.
+    pub fn rows(&self) -> &[Entry] {
+        if self.names.active() {
+            &self.names.found
+        } else {
+            &self.entries
+        }
+    }
+
     /// The folder at the top of the tree.
     pub fn root(&self) -> &Path {
         &self.root
@@ -188,6 +201,7 @@ impl Sidebar {
         self.listed.clear();
         self.entries = self.read(&root, 0);
         self.root = root;
+        self.names = Names::default();
         self.scroll[0] = 0.0;
     }
 
@@ -224,6 +238,7 @@ impl Sidebar {
             .collect();
         self.listed.clear();
         let root = self.root.clone();
+        self.names.refresh(&root);
         self.entries = self.read(&root, 0);
         let mut index = 0;
         while index < self.entries.len() {

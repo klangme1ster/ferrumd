@@ -77,6 +77,8 @@ pub enum Action {
     Results,
     /// A row of the search results.
     Hit(usize),
+    /// Ends the search for files by name.
+    EndNames,
 }
 
 /// The clickable areas of the last frame; later ones lie on top.
@@ -445,12 +447,18 @@ pub fn sidebar(
     area: Rect,
     sidebar: &mut Sidebar,
     current: Option<&Path>,
+    typing: bool,
 ) {
     let (theme, s) = (pen.theme, pen.scale);
     canvas.rect(area.x, area.y, area.width, area.height, theme.panel);
     let header = (BAR_HEIGHT * s).round().min(area.height);
     let lists = sidebar.lists(below_heads(area, s));
     for &(panel, list) in &lists {
+        let list = if panel == Panel::Files {
+            names_field(canvas, pen, hits, list, sidebar, typing)
+        } else {
+            list
+        };
         side_list(canvas, pen, hits, list, panel, sidebar, current);
     }
     if let [_, (_, lower)] = lists[..] {
@@ -486,6 +494,48 @@ pub fn sidebar(
     );
 }
 
+/// The field above the file tree. Returns what is left for the list.
+fn names_field(
+    canvas: &mut Canvas,
+    pen: &mut Pen,
+    hits: &mut Hits,
+    list: Rect,
+    sidebar: &Sidebar,
+    typing: bool,
+) -> Rect {
+    let (theme, s) = (pen.theme, pen.scale);
+    let pad = (6.0 * s).round();
+    let row = (ROW_HEIGHT * s).round();
+    let used = row + 2.0 * pad;
+    if list.height < used + row {
+        return list;
+    }
+    let names = &sidebar.names;
+    let close = if names.active() { row } else { 0.0 };
+    let field = Rect {
+        x: list.x + pad,
+        y: list.y + pad,
+        width: (list.width - 2.0 * pad - close).max(0.0),
+        height: row,
+    };
+    pen.field(canvas, hits, field, &names.input, typing, Input::Names);
+    if names.active() {
+        let button = Rect {
+            x: field.x + field.width,
+            width: close,
+            ..field
+        };
+        pen.button(canvas, hits, button, "×", false, Action::EndNames);
+    } else if !typing {
+        pen.text(canvas, "Find file", field, 8.0 * s, theme.muted, false);
+    }
+    Rect {
+        y: list.y + used,
+        height: list.height - used,
+        ..list
+    }
+}
+
 /// One list of the sidebar.
 fn side_list(
     canvas: &mut Canvas,
@@ -499,18 +549,33 @@ fn side_list(
     let (theme, s) = (pen.theme, pen.scale);
     let row = (ROW_HEIGHT * s).round();
     let count = match panel {
-        Panel::Files => sidebar.entries.len(),
+        Panel::Files => sidebar.rows().len(),
         Panel::Outline => sidebar.headings.len(),
         Panel::Results => sidebar.results.as_ref().map_or(0, |r| r.rows.len()),
     };
-    if panel == Panel::Outline && count == 0 {
+    let searching = panel == Panel::Files && sidebar.names.active();
+    let empty = match panel {
+        Panel::Outline => Some("No headings"),
+        Panel::Files if sidebar.names.is_reading() => Some("Reading the names…"),
+        Panel::Files if searching => Some("No such file"),
+        _ => None,
+    };
+    if let Some(empty) = empty.filter(|_| count == 0) {
         let line = Rect {
             height: row.min(list.height),
             ..list
         };
-        pen.text(canvas, "No headings", line, 10.0 * s, theme.muted, false);
+        pen.text(canvas, empty, line, 10.0 * s, theme.muted, false);
     }
     let slot = panel as usize;
+    if searching {
+        // The chosen file stays in view.
+        let at = sidebar.names.selected as f32 * row;
+        if sidebar.names.follow {
+            sidebar.scroll[slot] = sidebar.scroll[slot].min(at).max(at + row - list.height);
+            sidebar.names.follow = false;
+        }
+    }
     let limit = (count as f32 * row - list.height + row).max(0.0);
     sidebar.scroll[slot] = sidebar.scroll[slot].clamp(0.0, limit);
     let scroll = sidebar.scroll[slot].round();
@@ -541,9 +606,25 @@ fn side_list(
                 hits.0.push((shown, Action::Heading(index)));
             }
             Panel::Files => {
-                let entry = &sidebar.entries[index];
-                if !entry.folder && current == Some(entry.path.as_path()) {
+                let entry = &sidebar.rows()[index];
+                let marked = if searching {
+                    index == sidebar.names.selected
+                } else {
+                    !entry.folder && current == Some(entry.path.as_path())
+                };
+                if marked {
                     pane.rect(0.0, y, line.width, row, theme.selection);
+                }
+                if searching {
+                    // The folder behind the name, as far as there is room.
+                    let inside = entry.path.strip_prefix(sidebar.root()).ok();
+                    let folder = inside.and_then(Path::parent).unwrap_or(Path::new(""));
+                    let behind = 10.0 * s + pen.width(&entry.name) + 10.0 * s;
+                    let folder = folder.to_string_lossy();
+                    pen.text(&mut pane, &entry.name, line, 10.0 * s, theme.text, false);
+                    pen.text(&mut pane, &folder, line, behind, theme.muted, false);
+                    hits.0.push((shown, Action::File(index)));
+                    continue;
                 }
                 let indent = 10.0 * s + entry.depth as f32 * 14.0 * s;
                 if entry.folder {

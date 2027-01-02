@@ -18,7 +18,7 @@ const HIT_LIMIT: usize = 1000;
 /// Larger files are left out.
 const SIZE_LIMIT: u64 = 4_000_000;
 /// Folders with build output and downloaded code.
-const SKIPPED: [&str; 2] = ["target", "node_modules"];
+pub const SKIPPED: [&str; 2] = ["target", "node_modules"];
 /// Characters shown before a match.
 const PREVIEW_BEFORE: usize = 10;
 /// Characters shown altogether.

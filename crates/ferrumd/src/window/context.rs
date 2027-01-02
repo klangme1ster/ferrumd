@@ -77,7 +77,7 @@ impl App {
                 Some(Target::Tab(tab.id, tab.place.clone()))
             }
             Action::File(index) => {
-                let entry = self.sidebar.entries.get(index)?;
+                let entry = self.sidebar.rows().get(index)?;
                 let path = entry.path.clone();
                 Some(if entry.folder {
                     Target::Folder(path)

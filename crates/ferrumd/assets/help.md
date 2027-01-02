@@ -44,6 +44,7 @@ FerruMD is a light-footed viewer and editor for Markdown. The menu **☰** (`F10
 | --- | --- |
 | `Ctrl+F`, `Ctrl+H` | find, replace |
 | `F3`, `Shift+F3` | next, previous match |
+| `Ctrl+T` | find a file by a part of its name |
 | `Ctrl+Shift+F` | find in all files of the folder |
 | `Alt+C`, `Alt+W`, `Alt+R` | in the find bar: case, whole words, regular expression |
 | `Ctrl+Enter` | in the find bar: replace all |

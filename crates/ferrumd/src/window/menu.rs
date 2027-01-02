@@ -52,6 +52,7 @@ pub const MENUS: [(&str, &[Entry]); 6] = [
             Some(("Replace…", "Ctrl+H", Command::Replace)),
             Some(("Find Next", "F3", Command::FindNext)),
             Some(("Find Previous", "Shift+F3", Command::FindPrevious)),
+            Some(("Find File…", "Ctrl+T", Command::FindFile)),
             Some(("Find in Folder…", "Ctrl+Shift+F", Command::FindInFolder)),
         ],
     ),

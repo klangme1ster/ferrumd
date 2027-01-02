@@ -3,11 +3,13 @@
 use std::ops::Range;
 
 use ferrumd_editor::{Editor, Search};
+use winit::keyboard::{Key, NamedKey};
 
 use super::{App, Input, Pane};
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, BAR_HEIGHT, Hits, Pen};
 use crate::folder::{self, Row};
+use crate::names::Names;
 use crate::sidebar::Panel;
 use crate::tab::{Mode, identity};
 
@@ -355,6 +357,44 @@ impl App {
                 (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Results);
             }
             Err(error) => self.say(error),
+        }
+    }
+
+    /// Lets the user type a part of the name of a file.
+    pub(super) fn find_file(&mut self) {
+        (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Files);
+        self.finder.focus = Some(Input::Names);
+        let root = self.sidebar.root().to_path_buf();
+        self.sidebar.names.start(&root);
+    }
+
+    /// Shows the tree again.
+    pub(super) fn end_names(&mut self) {
+        self.sidebar.names = Names::default();
+        self.sidebar.scroll[Panel::Files as usize] = 0.0;
+        self.finder.focus = None;
+    }
+
+    /// Keys in the field above the tree.
+    pub(super) fn names_key(&mut self, key: &Key, text: Option<&str>, letter: &str, command: bool) {
+        match key {
+            Key::Named(NamedKey::Escape) => self.end_names(),
+            Key::Named(NamedKey::ArrowDown) => self.sidebar.names.select(true),
+            Key::Named(NamedKey::ArrowUp) => self.sidebar.names.select(false),
+            Key::Named(NamedKey::Enter) => {
+                let names = &self.sidebar.names;
+                let chosen = names.found.get(names.selected).map(|e| e.path.clone());
+                if let Some(path) = chosen
+                    && self.open_file(path)
+                {
+                    self.end_names();
+                }
+            }
+            _ => {
+                if self.edit_field(Input::Names, key, text, letter, command) {
+                    self.sidebar.names.search();
+                }
+            }
         }
     }
 

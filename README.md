@@ -212,6 +212,10 @@ In the replacement for a regular expression, `$1` or `${name}` stands for a grou
 [syntax](https://docs.rs/regex/latest/regex/#syntax) has no look-around and no back-references;
 in return, no pattern can freeze the program.
 
+`Ctrl+T`, or the field above the file tree, finds files of the open folder by a part of their name, or
+of their path if you type a `/`. The arrow keys choose, `Enter` opens and shows the tree again, `Esc`
+ends the search. Hidden folders, `target` and `node_modules` are left out.
+
 `Ctrl+Shift+F` searches all text files of the open folder. It stops after 2 seconds, 5000 files
 or 1000 matches (a `+` behind the count tells you) and leaves out hidden files, folders named
 `target` or `node_modules`, and files over 4 MB.

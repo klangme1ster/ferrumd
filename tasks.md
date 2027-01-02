@@ -41,7 +41,7 @@ no measurable change of `keystroke`. Nothing new runs at the start or while idle
   unsaved changes has to be saved first; the undo history is not taken along. Works on all systems.
 
 ### C. Finding and showing
-- [ ] **9. Find files by name.** A field above the tree. Its first use reads the names below the folder in
+- [x] **9. Find files by name.** A field above the tree. Its first use reads the names below the folder in
   another thread (limits and skipped folders as in `folder.rs`, but 50000 files); typing filters in
   memory. Enter opens the selected one, Esc returns to the tree and frees the list.
 - [ ] **10. More files in the tree.** Code files with a known language, common text formats (log, csv, json,

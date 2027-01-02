@@ -141,6 +141,8 @@ pub enum Command {
     FindNext,
     FindPrevious,
     FindInFolder,
+    /// By a part of its name.
+    FindFile,
     Preview,
     Split,
     Source,
@@ -168,6 +170,8 @@ pub enum Input {
     Dialog,
     Find,
     Replace,
+    /// Above the file tree.
+    Names,
 }
 
 /// The two presentations of a text, which split mode shows side by side.
@@ -955,6 +959,7 @@ impl App {
     pub fn render(&mut self, canvas: &mut Canvas) {
         self.refresh_preview();
         self.refresh_matches();
+        self.sidebar.names.collect();
         self.sync();
         let (layout, scale) = (self.layout(), self.scale());
         let status = keys::shown(&self.status_text());
@@ -1026,6 +1031,7 @@ impl App {
                 area,
                 &mut self.sidebar,
                 self.tabs[self.active].place.as_deref(),
+                self.finder.focus == Some(Input::Names),
             );
         }
         if layout.status.height > 0.0 {
@@ -1851,6 +1857,9 @@ impl App {
                 if input != Input::Dialog {
                     self.finder.focus = Some(input);
                 }
+                if input == Input::Names {
+                    self.find_file();
+                }
                 let Some(at) = self.field_index(input, left) else {
                     return;
                 };
@@ -1901,15 +1910,19 @@ impl App {
                 self.tab_mut().refresh_view();
             }
             Action::File(index) => {
-                let Some(entry) = self.sidebar.entries.get(index) else {
+                let Some(entry) = self.sidebar.rows().get(index) else {
                     return;
                 };
                 if entry.folder {
                     self.sidebar.toggle(index);
                 } else {
-                    self.open_file(entry.path.clone());
+                    let path = entry.path.clone();
+                    self.sidebar.names.selected = index;
+                    self.finder.focus = None;
+                    self.open_file(path);
                 }
             }
+            Action::EndNames => self.end_names(),
             Action::Heading(index) => {
                 if let Some(&(_, _, at)) = self.sidebar.headings.get(index) {
                     self.show_heading(at);
@@ -2344,6 +2357,7 @@ impl App {
             Command::FindNext => self.find_step(true),
             Command::FindPrevious => self.find_step(false),
             Command::FindInFolder => self.open_folder_find(),
+            Command::FindFile => self.find_file(),
             Command::Preview => self.set_mode(Mode::View),
             Command::Split => self.set_mode(Mode::Split),
             Command::Source => self.set_mode(Mode::Source),
@@ -2501,6 +2515,7 @@ impl App {
             (_, "f") if shift => Command::FindInFolder,
             (_, "f") => Command::Find,
             (_, "h") => Command::Replace,
+            (_, "t") => Command::FindFile,
             (_, "e") => {
                 self.toggle_mode();
                 return true;
@@ -2550,6 +2565,10 @@ impl App {
             });
             return;
         }
+        // The field can be hidden while it has the focus.
+        if self.finder.focus == Some(Input::Names) && !self.sidebar.shows(Panel::Files) {
+            self.finder.focus = None;
+        }
         let previous = self.confirm.take();
         self.message = None;
         let letter = match key.as_ref() {
@@ -2567,7 +2586,9 @@ impl App {
         if self.dialog.is_some() {
             self.dialog_key(key, text, &letter, command);
         } else {
-            if self.finder.focus.is_some() {
+            if self.finder.focus == Some(Input::Names) {
+                self.names_key(key, text, &letter, command);
+            } else if self.finder.focus.is_some() {
                 self.find_key(key, text, &letter, command);
             } else if self.finder.open && *key == Key::Named(NamedKey::Escape) {
                 self.close_find();
@@ -2619,6 +2640,7 @@ impl App {
             Input::Dialog => self.dialog.as_mut().map(|d| &mut d.input),
             Input::Find => Some(&mut self.finder.find),
             Input::Replace => Some(&mut self.finder.replace),
+            Input::Names => Some(&mut self.sidebar.names.input),
         }
     }
 
@@ -2850,6 +2872,7 @@ impl App {
                 match (&mut self.dialog, input) {
                     (Some(dialog), _) => dialog.update(),
                     (None, Input::Find) => self.pattern_changed(),
+                    (None, Input::Names) => self.sidebar.names.search(),
                     (None, _) => {}
                 }
                 self.redraw_later();

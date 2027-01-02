@@ -50,6 +50,20 @@ pub fn on_ready(wake: impl Fn() + Send + 'static) {
     let _ = WAKE.set(Mutex::new(Box::new(wake)));
 }
 
+/// Whether a thread can wake the window.
+pub fn can_wake() -> bool {
+    WAKE.get().is_some()
+}
+
+/// Wakes the window from another thread.
+pub fn wake() {
+    if let Some(wake) = WAKE.get()
+        && let Ok(wake) = wake.lock()
+    {
+        wake();
+    }
+}
+
 /// Pixels as they are drawn: `0xAARRGGBB`, colors multiplied by alpha.
 #[derive(Debug, PartialEq)]
 pub struct Bitmap {

@@ -229,6 +229,11 @@ In der Ersetzung zu einem regulären Ausdruck steht `$1` oder `${name}` für ein
 [Syntax](https://docs.rs/regex/latest/regex/#syntax) kennt weder Look-around noch
 Rückwärtsverweise; dafür kann kein Muster das Programm einfrieren.
 
+`Strg+T` oder das Feld über dem Dateibaum findet Dateien des geöffneten Ordners über einen Teil ihres
+Namens, oder ihres Pfads, wenn du einen `/` tippst. Die Pfeiltasten wählen aus, `Enter` öffnet und
+zeigt wieder den Baum, `Esc` beendet die Suche. Versteckte Ordner, `target` und `node_modules` bleiben
+außen vor.
+
 `Strg+Umschalt+F` durchsucht alle Textdateien des geöffneten Ordners. Die Suche endet nach
 2 Sekunden, 5000 Dateien oder 1000 Treffern (erkennbar am `+` hinter der Anzahl) und lässt
 versteckte Dateien, Ordner namens `target` oder `node_modules` und Dateien über 4 MB aus.

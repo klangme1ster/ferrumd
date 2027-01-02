@@ -16,6 +16,7 @@ mod icon;
 mod images;
 mod keys;
 mod links;
+mod names;
 mod recovery;
 mod report;
 mod scroll;
@@ -67,7 +68,7 @@ Ctrl+S save; Ctrl+Shift+S save as; F5 reload; Ctrl+W close tab; Ctrl+Q quit; Ctr
 Ctrl+Shift+Tab tab used before and back; Ctrl+Page Down/Up next and previous tab;
 Ctrl+E preview/source; Ctrl+P split view; Ctrl+J sidebar; Ctrl +/-/0 or Ctrl+wheel text size;
 Ctrl+D dark mode; Ctrl+F find; Ctrl+H replace; F3/Shift+F3 next/previous match;
-Ctrl+Shift+F find in all files of the folder; in the find bar Alt+C case, Alt+W whole word,
+Ctrl+T find a file by its name; Ctrl+Shift+F find in all files of the folder; in the find bar Alt+C case, Alt+W whole word,
 Alt+R regular expression, Ctrl+Enter replace all.
 Preview: arrows, Page Up/Down, Space, Home, End scroll; Alt+Left back. A click into the text
 starts editing it, Esc ends that; Ctrl+click follows links meanwhile.
