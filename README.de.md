@@ -124,6 +124,7 @@ Menü **Help** zeigt eine englische Kurzfassung des Folgenden im Programm.
 | `--dark` | mit dunklem Design starten |
 | `--theme NAME` | mit diesem Design aus dem Menü starten, zum Beispiel `"One Dark"` |
 | `--size WxH` | Größe von Fenster oder Bild in Pixeln; sonst die letzte Größe, anfangs 1000x800 |
+| `--at X,Y` | Platz des Fensters auf dem Bildschirm in Pixeln; gilt nur für diesen Start |
 | `--screenshot OUT.ppm` | das Fenster als Bild speichern, ohne es zu öffnen |
 | `--timing` | Zeit bis zum ersten Bild und Speicherbedarf ausgeben, dann beenden |
 | `-h`, `--help` | Hilfe anzeigen |
@@ -257,8 +258,8 @@ Stürzt das Programm oder der Rechner ab, sind sie beim nächsten Start wieder g
 | `Strg+S` / `Strg+Umschalt+S` | speichern / speichern unter |
 | `F5` | Datei neu laden |
 | `Strg+W` oder Mittelklick | Tab schließen; nach dem letzten bleibt das Programm offen |
-| Tab ziehen | verschiebt ihn in der Leiste |
-| Rechtsklick auf einen Tab oder im Dateibaum | Name oder Pfad kopieren, im Dateimanager zeigen, umbenennen, Tabs schließen |
+| Tab ziehen | verschiebt ihn in der Leiste; außerhalb des Fensters losgelassen, öffnet er sich in einem neuen |
+| Rechtsklick auf einen Tab oder im Dateibaum | Name oder Pfad kopieren, im Dateimanager zeigen, umbenennen, in neuem Fenster öffnen, Tabs schließen |
 | Mauszeiger ruht auf einem Tab oder im Dateibaum | zeigt den ganzen Pfad |
 | `Strg+Q` | beenden |
 | `Strg+Tab` / `Strg+Umschalt+Tab` | zum zuvor benutzten Tab und zurück; weiteres `Tab` bei gehaltenem `Strg` geht weiter |

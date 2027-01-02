@@ -819,8 +819,20 @@ impl App {
     /// Gives a new window the size and the place of the last one.
     fn placed(&self, events: &ActiveEventLoop, attributes: WindowAttributes) -> WindowAttributes {
         let known = self.memory.window.filter(|_| self.args.size.is_none());
+        let known = known.map(|frame| match self.args.at {
+            Some(at) => Frame {
+                position: Some(at),
+                maximized: false,
+                ..frame
+            },
+            None => frame,
+        });
         let Some(frame) = known else {
             let (width, height) = self.args.size.unwrap_or(DEFAULT_SIZE);
+            let attributes = match self.args.at {
+                Some((x, y)) => attributes.with_position(PhysicalPosition::new(x, y)),
+                None => attributes,
+            };
             // Nearly every Mac has a screen with two pixels per point.
             return attributes.with_inner_size::<Size>(if keys::MAC {
                 LogicalSize::new(width, height).into()
@@ -851,7 +863,9 @@ impl App {
 
     /// Notes size and place of the window for the next start.
     fn note_frame(&mut self) {
-        let Some(screen) = self.screen.as_ref().filter(|_| self.args.size.is_none()) else {
+        // A wish of the command line is not what the user chose for the program.
+        let chosen = self.args.size.is_none() && self.args.at.is_none();
+        let Some(screen) = self.screen.as_ref().filter(|_| chosen) else {
             return;
         };
         let window = &screen.window;
@@ -2115,6 +2129,9 @@ impl App {
 
     /// The left button was released; without a movement that was a click.
     fn release(&mut self) {
+        if let Drag::Tab(_, _, true) = self.drag {
+            self.drop_tab();
+        }
         // Only the formatted text has links.
         if let Drag::Pressed(x, y) = self.drag {
             let area = self.pane_area(Pane::View);

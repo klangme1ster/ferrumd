@@ -20,6 +20,7 @@ fn app(name: &str, content: &[u8]) -> (App, PathBuf) {
         timing: false,
         screenshot: None,
         size: Some((800, 600)),
+        at: None,
     };
     let loaded = load(args.files.first()).expect("load");
     (
@@ -562,6 +563,7 @@ fn unsaved_texts_come_back_after_an_unexpected_end() {
         timing: false,
         screenshot: None,
         size: Some((800, 600)),
+        at: None,
     };
     let start = || {
         let loaded = load(None).expect("welcome");
@@ -1922,4 +1924,32 @@ fn tabs_are_dragged_to_another_place() {
     }
     app.release();
     assert_eq!((app.active, app.tab().editor.text()), (0, "c.md"));
+}
+
+#[test]
+fn a_tab_moves_to_a_new_window() {
+    let (mut app, path) = app("newwindow", b"first\n");
+    let other = path.with_file_name("b.md");
+    fs::write(&other, "second\n").expect("write");
+    // The only tab has its window already.
+    right_click(&mut app, Action::Tab(0));
+    choose(&mut app, OnTarget::NewWindow);
+    assert!(app.tabs.len() == 1 && app.message.is_some());
+    assert!(app.open_file(other.clone()));
+    // Unsaved text would be lost on the way.
+    app.edit(|e| e.type_text("x"));
+    right_click(&mut app, Action::Tab(1));
+    choose(&mut app, OnTarget::NewWindow);
+    assert!(app.tabs.len() == 2 && app.status_text().contains("Save"));
+    app.save(None);
+    draw(&mut app);
+    let (x, y) = place_of(&app, Action::Tab(1));
+    // Released over the title bar it stays, far outside it goes.
+    for (beside, left) in [(-20.0, 2), (-200.0, 1)] {
+        click(&mut app, x, y);
+        drag_to(&mut app, x, beside);
+        assert_eq!(app.tabs.len(), left);
+    }
+    assert_eq!(app.tab().editor.text(), "first\n");
+    assert_eq!(read(&other), "xsecond\n");
 }

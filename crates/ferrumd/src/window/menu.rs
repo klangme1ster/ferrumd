@@ -125,6 +125,11 @@ const FILE_TAB: &[Entry] = &[
         Command::Target(OnTarget::ShowInFolder),
     )),
     Some(("Rename…", "", Command::Target(OnTarget::Rename))),
+    Some((
+        "Open in New Window",
+        "",
+        Command::Target(OnTarget::NewWindow),
+    )),
     None,
     TEXT_TAB[0],
     TEXT_TAB[1],
@@ -133,6 +138,7 @@ const FILE_TAB: &[Entry] = &[
 /// For a file in the tree.
 const FILE: &[Entry] = &[
     Some(("Open", "", Command::Target(OnTarget::Open))),
+    FILE_TAB[4],
     None,
     FILE_TAB[0],
     FILE_TAB[1],
@@ -152,6 +158,8 @@ pub enum OnTarget {
     /// Opens the file manager.
     ShowInFolder,
     Rename,
+    /// Moves a tab there; a file that is not open here is only opened there.
+    NewWindow,
     Close,
     CloseOthers,
 }

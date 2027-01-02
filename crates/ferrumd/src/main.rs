@@ -58,6 +58,8 @@ Options:
   --screenshot OUT.ppm   render the window to an image without opening it
   --size WxH             window or image size in pixels (default: as the last
                          time, at first and for an image 1000x800)
+  --at X,Y               place of the window on the desktop in pixels; the next
+                         start does not remember it
   -h, --help             show this help
 
 Keys: F1 help; F10 menu; Ctrl+O open file; Ctrl+Shift+O open folder; Ctrl+R open recent; Ctrl+N new;
@@ -99,6 +101,8 @@ pub struct Args {
     /// Width and height in pixels.
     /// Without a wish the window is as large as the last time.
     pub size: Option<(u32, u32)>,
+    /// Left upper corner of the window on the desktop.
+    pub at: Option<(i32, i32)>,
 }
 
 /// Reads the command line without the program name; `None` asks for the help text.
@@ -114,6 +118,7 @@ fn parse_args(mut input: impl Iterator<Item = OsString>) -> Result<Option<Args>,
         timing: false,
         screenshot: None,
         size: None,
+        at: None,
     };
     while let Some(argument) = input.next() {
         match argument.to_str() {
@@ -144,6 +149,15 @@ fn parse_args(mut input: impl Iterator<Item = OsString>) -> Result<Option<Args>,
                     .filter(|&(w, h)| (1..=8192).contains(&w) && (1..=8192).contains(&h))
                     .ok_or("--size needs WxH, each between 1 and 8192")?;
                 args.size = Some(size);
+            }
+            Some("--at") => {
+                let value = input.next().ok_or("--at needs X,Y")?;
+                let at = value
+                    .to_str()
+                    .and_then(|v| v.split_once(','))
+                    .and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))
+                    .ok_or("--at needs X,Y")?;
+                args.at = Some(at);
             }
             Some(option) if option.starts_with('-') => {
                 return Err(format!("unknown option {option}"));
@@ -251,6 +265,10 @@ mod tests {
             (args.size, args.screenshot),
             (Some((300, 200)), Some("out.ppm".into()))
         );
+        let placed = parse("--at -1200,40 a.md")
+            .expect("valid")
+            .expect("no help");
+        assert_eq!((placed.at, placed.files.len()), (Some((-1200, 40)), 1));
         let named = parse("--theme DARK").expect("valid").expect("no help");
         assert_eq!(named.theme.map(|theme| theme.name), Some("Dark"));
         assert!(parse("a.md --help").expect("valid").is_none());
@@ -261,6 +279,9 @@ mod tests {
             "--size",
             "--size 0x5",
             "--size 9000x5",
+            "--at",
+            "--at 5",
+            "--at 5,x",
             "--screenshot",
         ] {
             assert!(parse(wrong).is_err(), "{wrong}");

@@ -23,7 +23,7 @@ no measurable change of `keystroke`. Nothing new runs at the start or while idle
 ### B. Tabs and files
 - [ ] **3. Menus from data.** Names as `String`, built when a menu opens; needed by steps 14 and 15 and
   done with the first of them. Context menus already share drawing and keys with the main menu.
-- [x] **4. Context menus and tooltip.** (Open in New Window follows with step 8.) Right
+- [x] **4. Context menus and tooltip.** Right
   click on a tab: Copy Name, Copy Path, Show in Folder, Rename…, Open in New Window, Close, Close Others. On a file of the tree: Open, and the same without
   closing. The tooltip shows the full path after 500 ms; its timer only exists while the pointer rests on
   a tab. Show in Folder: `explorer /select,`, `open -R`, `xdg-open` with the folder.
@@ -37,7 +37,7 @@ no measurable change of `keystroke`. Nothing new runs at the start or while idle
   Anything else keeps today's ⚠. A copy must not be taken for the original (test). Moves to other folders
   are not followed. `file.rs`, `window/safety.rs`.
 - [x] **7. Moving tabs.** Dragging within the bar changes the order.
-- [ ] **8. Open in New Window.** Also by releasing a dragged tab outside the window. Starts the program again with the file and closes the tab here. A text with
+- [x] **8. Open in New Window.** Also by releasing a dragged tab outside the window. Starts the program again with the file and closes the tab here. A text with
   unsaved changes has to be saved first; the undo history is not taken along. Works on all systems.
 
 ### C. Finding and showing

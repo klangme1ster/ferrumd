@@ -2,6 +2,7 @@
 //! appears when the pointer rests on the name.
 
 use std::path::Path;
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use super::dialog::{Dialog, readable};
@@ -149,6 +150,21 @@ impl App {
                     self.dialog = Some(Dialog::rename(path));
                 }
             }
+            OnTarget::NewWindow => {
+                let open = match &target {
+                    Target::Tab(id, _) => self.tabs.iter().position(|tab| tab.id == *id),
+                    _ => target.path().and_then(|path| self.tab_of(path)),
+                };
+                // Beside this window, so that both can be seen.
+                let at = self.desktop_position((60.0, 60.0));
+                match (open, target.path()) {
+                    (Some(index), _) => self.move_to_window(index, at),
+                    (None, Some(path)) => {
+                        self.start_window(path, at);
+                    }
+                    (None, None) => {}
+                }
+            }
             OnTarget::Close | OnTarget::CloseOthers => {
                 let Target::Tab(id, _) = target else {
                     return;
@@ -221,6 +237,10 @@ impl App {
 
     /// Moves the shown tab to where the pointer is in the bar.
     pub(super) fn drag_tab(&mut self) {
+        if self.is_outside() {
+            return self.say("Release the tab to open it in a new window");
+        }
+        self.message = None;
         let x = self.pointer.0 as f32;
         let areas = self
             .hits
@@ -253,6 +273,75 @@ impl App {
             // The places of the last frame no longer hold.
             self.hits.clear();
             self.redraw_later();
+        }
+    }
+
+    /// Whether the pointer is clearly outside the window. Its title bar does not count.
+    fn is_outside(&self) -> bool {
+        let edge = 48.0 * f64::from(self.scale_factor);
+        let ((x, y), (width, height)) = (self.pointer, self.size);
+        let beyond = |at: f64, size: u32| at < -edge || at > f64::from(size) + edge;
+        beyond(x, width) || beyond(y, height)
+    }
+
+    /// The dragged tab was released: outside the window it gets one of its own.
+    pub(super) fn drop_tab(&mut self) {
+        if self.is_outside() {
+            let at = self.desktop_position(self.pointer);
+            self.move_to_window(self.active, at);
+            self.redraw_later();
+        }
+    }
+
+    /// The place on the desktop of a point of the window. Wayland does not tell it.
+    fn desktop_position(&self, (x, y): (f64, f64)) -> Option<(i32, i32)> {
+        let corner = self.screen.as_ref()?.window.outer_position().ok()?;
+        Some((corner.x + x as i32, corner.y + y as i32))
+    }
+
+    /// Opens the file of a tab in a window of its own and closes the tab here.
+    fn move_to_window(&mut self, index: usize, at: Option<(i32, i32)>) {
+        let Some(tab) = self.tabs.get(index) else {
+            return;
+        };
+        let file = tab.place.clone().filter(|place| place.is_file());
+        let Some(file) = file.filter(|_| !tab.editor.is_modified()) else {
+            self.activate(index);
+            return self.say("Save the text first: a new window opens its file");
+        };
+        if self.tabs.len() == 1 {
+            return self.say("This tab already has a window of its own");
+        }
+        if self.start_window(&file, at) {
+            self.close(index, None);
+        }
+    }
+
+    /// Starts the program once more with a file; false if that did not work.
+    fn start_window(&mut self, file: &Path, at: Option<(i32, i32)>) -> bool {
+        // The other window reads the settings as they are now.
+        self.store_memory();
+        // In tests this program is the test.
+        if cfg!(test) {
+            return true;
+        }
+        let started = std::env::current_exe().and_then(|program| {
+            let mut command = Command::new(program);
+            if let Some((x, y)) = at {
+                command.arg("--at").arg(format!("{x},{y}"));
+            }
+            command.arg(file).stdin(Stdio::null()).spawn()
+        });
+        match started {
+            Ok(mut child) => {
+                // Only Unix needs somebody to notice its end.
+                std::thread::spawn(move || child.wait());
+                true
+            }
+            Err(error) => {
+                self.say(format!("No new window: {error}"));
+                false
+            }
         }
     }
 

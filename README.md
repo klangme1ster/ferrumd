@@ -114,6 +114,7 @@ shows a short version of the following in the program.
 | `--dark` | start with the dark theme |
 | `--theme NAME` | start with this theme of the menu, for example `"One Dark"` |
 | `--size WxH` | window or image size in pixels; without it the last size, at first 1000x800 |
+| `--at X,Y` | place of the window on the desktop in pixels; the next start does not remember it |
 | `--screenshot OUT.ppm` | render the window to an image without opening it |
 | `--timing` | print the time to the first frame and the memory use, then exit |
 | `-h`, `--help` | show the help |
@@ -240,8 +241,8 @@ crashes, they are opened again the next time you start it.
 | `Ctrl+S` / `Ctrl+Shift+S` | save / save as |
 | `F5` | load the file again |
 | `Ctrl+W` or middle click | close tab; the program stays open after the last one |
-| dragging a tab | moves it within the bar |
-| right click on a tab or in the file tree | copy name or path, show in the file manager, rename, close tabs |
+| dragging a tab | moves it within the bar; released outside the window it opens in a new one |
+| right click on a tab or in the file tree | copy name or path, show in the file manager, rename, open in a new window, close tabs |
 | pointer resting on a tab or in the file tree | shows the whole path |
 | `Ctrl+Q` | quit |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | the tab used before, and back; `Tab` again with `Ctrl` held goes further |
