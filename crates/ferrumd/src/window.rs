@@ -214,6 +214,9 @@ pub struct App {
     /// is stored without a path, as in tests and for screenshots.
     memory: State,
     memory_path: Option<PathBuf>,
+    /// Whether the open files and the folder are remembered for the next start. Not if the command
+    /// line named what to open: that must not replace what the user had open before.
+    session: bool,
     /// Copies of unsaved texts; not kept in tests and for screenshots.
     recovery: Option<Recovery>,
     /// When the unsaved texts are copied next.
@@ -393,6 +396,7 @@ impl App {
             exit: false,
             memory: State::default(),
             memory_path: None,
+            session: args.files.is_empty() && args.folder.is_none(),
             recovery: None,
             copy_due: None,
             watch_due: Instant::now(),
@@ -503,22 +507,25 @@ impl App {
         }
     }
 
-    /// Opens the files of the last run again, unless the command line names what to open. Only the
-    /// shown one is read now, so that many files do not slow down the start.
+    /// Opens the files and the folder of the last run again, unless the command line names what to
+    /// open. Only the shown file is read now, so that many files do not slow down the start.
     fn reopen(&mut self) {
-        if !self.args.files.is_empty() || self.args.folder.is_some() {
+        if !self.session {
             return;
         }
         let mut files = std::mem::take(&mut self.memory.open);
         files.retain(|file| file.is_file());
+        let folder = self.memory.folder.clone().filter(|folder| folder.is_dir());
         if files.is_empty() {
+            if let Some(folder) = folder {
+                self.sidebar.set_root(folder);
+            }
             return;
         }
         let shown = files
             .iter()
             .position(|file| Some(file) == self.memory.shown.as_ref())
             .unwrap_or(0);
-        let folder = self.memory.folder.clone().filter(|folder| folder.is_dir());
         if let Some(folder) = folder.or_else(|| files[shown].parent().map(Into::into)) {
             self.sidebar.set_root(folder);
         }
@@ -568,13 +575,21 @@ impl App {
         self.memory.files = Some(self.sidebar.panel != Panel::Outline);
         self.memory.outline = Some(self.sidebar.outline);
         self.memory.lists = Some(self.sidebar.share);
-        let on_disk = |tab: &Tab| {
-            let known = tab.waiting || tab.disk.stamp.is_some();
-            tab.place.clone().filter(|_| known)
-        };
-        self.memory.open = self.tabs.iter().filter_map(on_disk).collect();
-        self.memory.shown = on_disk(self.tab());
-        self.memory.folder = Some(self.sidebar.root().to_path_buf());
+        if self.session {
+            let on_disk = |tab: &Tab| {
+                let known = tab.waiting || tab.disk.stamp.is_some();
+                tab.place.clone().filter(|_| known)
+            };
+            self.memory.open = self.tabs.iter().filter_map(on_disk).collect();
+            self.memory.shown = on_disk(self.tab());
+            self.memory.folder = Some(self.sidebar.root().to_path_buf());
+        } else {
+            // Another window may have changed them since this one started.
+            let stored = State::load(path);
+            self.memory.open = stored.open;
+            self.memory.shown = stored.shown;
+            self.memory.folder = stored.folder;
+        }
         // Forgetting the history is no reason to disturb anyone.
         let _ = self.memory.save(path);
     }

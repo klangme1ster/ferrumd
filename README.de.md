@@ -179,9 +179,10 @@ Pfeiltasten wählen aus, `Enter` öffnet. *Open Recent* zeigt die letzten 30 Dat
 beliebigen Teil des Pfads, um die Liste einzugrenzen.
 
 Ohne Datei oder Ordner gestartet, öffnet das Programm wieder die Dateien vom letzten Mal, mit
-demselben Tab im Vordergrund. Nennst du beim Start Dateien, sind nur diese geöffnet, und sie sind es
-dann auch, die es sich für das nächste Mal merkt. Bei mehreren Fenstern zählt das, in dem zuletzt
-eine Datei geöffnet oder gespeichert oder das zuletzt geschlossen wurde.
+demselben Tab im Vordergrund, und den Ordner der Seitenleiste. Nennst du beim Start Dateien oder einen
+Ordner, wie es auch ein Doppelklick auf eine Datei tut, sind nur diese geöffnet, und was vorher offen
+war, bleibt gemerkt. Bei mehreren Fenstern ohne genannte Dateien zählt das, in dem zuletzt eine Datei
+geöffnet oder gespeichert oder das zuletzt geschlossen wurde.
 
 Das Fenster erscheint wieder in seiner letzten Größe und an seinem letzten Platz. Unter Wayland
 bleibt nur die Größe erhalten, denn Wayland verrät keinem Programm, wo sein Fenster steht. Mit

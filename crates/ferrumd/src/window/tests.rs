@@ -1477,6 +1477,8 @@ fn the_files_of_the_last_run_are_open_again() {
     }
     app.new_tab();
     app.activate(1);
+    // As if it had been started without a file.
+    app.session = true;
     app.store_memory();
     fs::remove_file(file("gone.md")).expect("remove");
 
@@ -1514,8 +1516,43 @@ fn the_files_of_the_last_run_are_open_again() {
     next.save(None);
     assert!(next.status_text().contains("could not be read"));
     // A file on the command line is what the user wants to see now.
-    assert_eq!(start(vec![first.clone()]).tabs.len(), 1);
+    let mut named = start(vec![first.clone()]);
+    assert_eq!(named.tabs.len(), 1);
+    // But it does not replace what was open before.
+    let before = State::load(&store);
+    named.store_memory();
+    let after = State::load(&store);
+    assert_eq!(before.open.len(), 3);
+    assert_eq!(
+        (after.open, after.shown, after.folder),
+        (before.open, before.shown, before.folder)
+    );
     let _ = fs::remove_dir(file("c.md"));
+}
+
+#[test]
+fn the_folder_of_the_last_run_comes_back_without_files() {
+    let (mut app, path) = app("folderonly", b"text\n");
+    let store = path.with_file_name("state");
+    let _ = fs::remove_file(&store);
+    let folder = path.with_file_name("notes");
+    fs::create_dir_all(&folder).expect("folder");
+    app.restore_memory(store.clone());
+    app.session = true;
+    app.show_folder(&folder);
+    app.close(0, None);
+    app.store_memory();
+
+    let args = Args {
+        files: Vec::new(),
+        ..app.args.clone()
+    };
+    let loaded = load(None).expect("load");
+    let mut next = App::new(Instant::now(), args, loaded, FontSystem::new());
+    next.restore_memory(store);
+    next.reopen();
+    assert_eq!(next.sidebar.root(), identity(&folder));
+    assert!(next.sidebar.visible);
 }
 
 #[test]

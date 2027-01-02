@@ -165,9 +165,9 @@ any other text. Markdown is recognized while you type:
 files; type any part of the path to narrow the list.
 
 Started without a file or folder, the program opens the files of the last run again, with the same
-tab in front. If you name files at the start, only those are open, and they are the ones it
-remembers next. If several windows are open, the one used last to open or save a file, or closed
-last, counts.
+tab in front, and the folder of the sidebar. If you name files or a folder at the start, as a double
+click on a file does, only those are open, and what was open before stays remembered. If several
+windows without named files are open, the one used last to open or save a file, or closed last, counts.
 
 The window comes back in its last size and place. Under Wayland only the size is kept, because
 Wayland tells no program where its window is; started with `env -u WAYLAND_DISPLAY ferrumd`, the
