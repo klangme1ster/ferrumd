@@ -49,7 +49,7 @@ no measurable change of `keystroke`. Nothing new runs at the start or while idle
   through files follows it. What links in documents may open stays as it is (`links.rs`).
 - [x] **11. Images in tabs.** Shown at their size or as wide as the window, with the existing decoders and
   limits; read-only. No GIF or WebP: they would need new dependencies.
-- [ ] **12. Keep Line Breaks.** Switch in the View menu, off at first and remembered: every line break of a
+- [x] **12. Keep Line Breaks.** Switch in the View menu, off at first and remembered: every line break of a
   paragraph is shown. Two spaces and `\` at the end of a line always work. The source is never changed.
   `content.rs` (`SoftLineBreak`); editing the preview has to pass its tests in both settings.
 

@@ -231,6 +231,10 @@ In der Ersetzung zu einem regulären Ausdruck steht `$1` oder `${name}` für ein
 [Syntax](https://docs.rs/regex/latest/regex/#syntax) kennt weder Look-around noch
 Rückwärtsverweise; dafür kann kein Muster das Programm einfrieren.
 
+Markdown fügt die Zeilen eines Absatzes zusammen, außer eine Zeile endet mit zwei Leerzeichen oder einem
+`\`. *View > Keep Line Breaks* zeigt stattdessen jeden Zeilenumbruch, für Texte, die so geschrieben
+sind. Die Datei bleibt dabei unverändert.
+
 `Strg+T` oder das Feld über dem Dateibaum findet Dateien des geöffneten Ordners über einen Teil ihres
 Namens, oder ihres Pfads, wenn du einen `/` tippst. Die Pfeiltasten wählen aus, `Enter` öffnet und
 zeigt wieder den Baum, `Esc` beendet die Suche. Versteckte Ordner, `target` und `node_modules` bleiben

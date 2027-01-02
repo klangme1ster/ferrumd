@@ -71,6 +71,7 @@ pub const MENUS: [(&str, &[Entry]); 6] = [
             Some(("Preview", "Ctrl+E", Command::Preview)),
             Some(("Split", "Ctrl+P", Command::Split)),
             Some(("Source", "", Command::Source)),
+            Some(("Keep Line Breaks", "", Command::LineBreaks)),
             None,
             Some(("Sidebar", "Ctrl+J", Command::Sidebar)),
             Some(("Files", "", Command::Files)),

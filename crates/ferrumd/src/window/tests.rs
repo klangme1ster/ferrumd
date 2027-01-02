@@ -2072,3 +2072,44 @@ fn an_image_is_shown_in_a_tab() {
     app.activate(1);
     assert_eq!(shows(&mut app, 0x0000fe), 800);
 }
+
+#[test]
+fn line_breaks_are_shown_if_the_user_wants_them() {
+    let (mut app, path) = app("breaks", b"one\ntwo\n");
+    let other = path.with_file_name("b.md");
+    fs::write(&other, "three\nfour\n").expect("write");
+    app.set_mode(Mode::View);
+    let shown = |app: &mut App| {
+        draw(app);
+        app.tab_mut().view.select_all();
+        app.tab()
+            .view
+            .selected_text()
+            .expect("text")
+            .trim_end()
+            .to_owned()
+    };
+    assert_eq!(shown(&mut app), "one two");
+    app.command(Command::LineBreaks, None);
+    assert_eq!(shown(&mut app), "one\ntwo");
+    assert!(app.checked().contains(&Command::LineBreaks));
+    assert!(app.open_file(other));
+    assert_eq!(shown(&mut app), "three\nfour");
+    // Typing behind the break goes to the second line of the source.
+    app.tab_mut().editor.set_cursor(6, false);
+    app.start_writing();
+    typed(&mut app, "x");
+    assert_eq!(app.tab().editor.text(), "three\nxfour\n");
+    named(&mut app, NamedKey::ArrowLeft);
+    named(&mut app, NamedKey::ArrowLeft);
+    typed(&mut app, "y");
+    assert_eq!(app.tab().editor.text(), "threey\nxfour\n");
+    named(&mut app, NamedKey::Escape);
+    let store = path.with_file_name("state");
+    app.memory_path = Some(store.clone());
+    app.store_memory();
+    app.command(Command::LineBreaks, None);
+    assert_eq!(shown(&mut app), "threey xfour");
+    app.restore_memory(store);
+    assert_eq!(shown(&mut app), "threey\nxfour");
+}

@@ -72,6 +72,8 @@ pub struct State {
     /// Whether the file list leaves out everything but Markdown and plain text.
     pub documents: Option<bool>,
     pub lists: Option<f32>,
+    /// Whether the formatted text shows every line break.
+    pub line_breaks: Option<bool>,
     /// Share of the source pane in split mode.
     pub split: Option<f32>,
     /// Text size of the formatted view.
@@ -125,6 +127,7 @@ impl State {
                 "sidebar_width" => state.sidebar_width = number(value, 140.0, 600.0),
                 "files" => state.files = value.parse().ok(),
                 "documents" => state.documents = value.parse().ok(),
+                "line_breaks" => state.line_breaks = value.parse().ok(),
                 "outline" => state.outline = value.parse().ok(),
                 "lists" => state.lists = number(value, 0.15, 0.85),
                 "code_font" => state.code_font = Some(value.to_owned()),
@@ -173,6 +176,7 @@ impl State {
             ("files", self.files),
             ("outline", self.outline),
             ("documents", self.documents),
+            ("line_breaks", self.line_breaks),
         ] {
             if let Some(value) = value {
                 line(key, value.to_string());
@@ -236,6 +240,7 @@ mod tests {
             split: Some(0.3),
             outline: Some(false),
             documents: Some(true),
+            line_breaks: Some(true),
             open: vec!["/c.md".into(), "/a b.md".into()],
             shown: Some("/a b.md".into()),
             folder: Some("/some folder".into()),

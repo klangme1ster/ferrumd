@@ -345,6 +345,8 @@ pub struct Document {
     /// Link definitions of the whole document.
     labels: Labels,
     features: InlineFeatures,
+    /// Every line break of a paragraph is shown, not only those Markdown means to be.
+    pub line_breaks: bool,
     pub items: Vec<Item>,
     /// The items that are only there because of the cursor.
     extra: Option<Extra>,
@@ -477,6 +479,7 @@ impl Document {
             labels: &self.labels,
             source: joined,
             touch: (None, None),
+            line_breaks: self.line_breaks,
             shown: Shown::default(),
             length: 0,
         };
@@ -570,7 +573,10 @@ impl Document {
     pub fn update(&mut self, text: &str) -> Option<(Range<usize>, usize)> {
         let update = self.update_part(text);
         if update.is_none() {
-            *self = build(text.to_owned());
+            *self = Document {
+                line_breaks: self.line_breaks,
+                ..build(text.to_owned())
+            };
         }
         update
     }
@@ -896,6 +902,7 @@ pub fn build(source: String) -> Document {
             highlight_syntax: true,
             ..InlineFeatures::default()
         },
+        line_breaks: false,
         items,
         extra: None,
     };
@@ -1605,6 +1612,8 @@ struct Writer<'a> {
     source: &'a str,
     /// Places in it at which markers are shown.
     touch: (Option<usize>, Option<usize>),
+    /// See `Document::line_breaks`.
+    line_breaks: bool,
     shown: Shown,
     /// Bytes written so far.
     length: usize,
@@ -1865,6 +1874,9 @@ impl Writer<'_> {
             let range = token.range();
             let range = range.start..range.end;
             match token {
+                Token::Text { content, .. } if self.line_breaks => {
+                    self.push(content, style, link, range);
+                }
                 Token::Text { content, .. } => {
                     self.push(&content.replace('\n', " "), style, link, range);
                 }
@@ -2001,7 +2013,10 @@ impl Writer<'_> {
                     let style = style.with(html_style(tag));
                     self.element(range, children, style, target.as_ref().or(link));
                 }
-                Token::SoftLineBreak { .. } => self.push(" ", style, link, range),
+                Token::SoftLineBreak { .. } => {
+                    let shown = if self.line_breaks { "\n" } else { " " };
+                    self.push(shown, style, link, range);
+                }
                 Token::HardLineBreak { .. } => self.atom(range, (0, 0), "\n", style, link),
                 // The escaped character itself follows as text.
                 Token::Backlash { .. } => {
@@ -2385,7 +2400,8 @@ mod tests {
             let text: String = (0..numbers.below(25))
                 .map(|_| FRAGMENTS[numbers.below(FRAGMENTS.len())])
                 .collect();
-            let document = build(text.clone());
+            let mut document = build(text.clone());
+            document.line_breaks = numbers.below(2) == 0;
             let cursor = numbers.below(text.len() + 1);
             for text_part in document.items.iter().flat_map(Item::texts) {
                 for touch in [None, Some((cursor, cursor))] {
@@ -2408,6 +2424,25 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn line_breaks_are_kept_if_wanted() {
+        let source = "one\n  two  \nthree\\\nfour *a\nb* `c\nd`\n\n- x\n  y\n";
+        let mut document = build(source.to_owned());
+        let text = |document: &Document, item: usize| {
+            document
+                .shown(&document.items[item].texts()[0], None)
+                .text()
+        };
+        assert_eq!(text(&document, 0), "one two\nthree\nfour a b c d");
+        document.line_breaks = true;
+        assert_eq!(text(&document, 0), "one\ntwo\nthree\nfour a\nb c d");
+        assert_eq!(text(&document, 1), "x\ny");
+        // Also after a change that makes everything new.
+        document.update(&format!("{source}\n[l]: /u\n"));
+        document.update("a\nb\n");
+        assert_eq!(text(&document, 0), "a\nb");
     }
 
     #[test]

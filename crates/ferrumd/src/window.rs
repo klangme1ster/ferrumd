@@ -146,6 +146,8 @@ pub enum Command {
     Preview,
     Split,
     Source,
+    /// Shows every line break of a paragraph, or only those Markdown means to be.
+    LineBreaks,
     Sidebar,
     Files,
     Outline,
@@ -518,6 +520,8 @@ impl App {
         self.sidebar.outline = memory.outline.unwrap_or(self.sidebar.outline);
         self.sidebar.share = memory.lists.unwrap_or(self.sidebar.share);
         self.memory = memory;
+        let line_breaks = self.keeps_line_breaks();
+        self.tab_mut().view.set_line_breaks(line_breaks);
         if self.memory.code_font.is_some() {
             self.apply_code_font();
         }
@@ -1098,6 +1102,9 @@ impl App {
                 checked.push(Command::Outline);
             }
         }
+        if self.keeps_line_breaks() {
+            checked.push(Command::LineBreaks);
+        }
         if self.sidebar.shown == Listed::Documents {
             checked.push(Command::Documents);
         }
@@ -1315,8 +1322,11 @@ impl App {
         self.drag = Drag::None;
         self.preview_due = None;
         let (theme, mode) = (self.theme(), self.mode());
+        let line_breaks = self.keeps_line_breaks();
         let tab = self.tab_mut();
         tab.view.set_theme(theme);
+        // The help is written for lines of any width.
+        tab.view.set_line_breaks(line_breaks && !tab.help);
         tab.source.restyle();
         if mode != Mode::Source {
             tab.refresh_view();
@@ -1550,6 +1560,11 @@ impl App {
             Kind::Text => Mode::Source,
             Kind::Image => Mode::View,
         }
+    }
+
+    /// Whether the formatted text shows every line break.
+    fn keeps_line_breaks(&self) -> bool {
+        self.memory.line_breaks == Some(true)
     }
 
     /// Switches between source and formatted view.
@@ -2375,6 +2390,13 @@ impl App {
             Command::Preview => self.set_mode(Mode::View),
             Command::Split => self.set_mode(Mode::Split),
             Command::Source => self.set_mode(Mode::Source),
+            Command::LineBreaks => {
+                let shown = !self.keeps_line_breaks();
+                self.memory.line_breaks = Some(shown);
+                // Other tabs follow when they are shown.
+                let tab = self.tab_mut();
+                tab.view.set_line_breaks(shown && !tab.help);
+            }
             Command::Sidebar => self.sidebar.visible = !self.sidebar.visible,
             Command::Files => (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Files),
             Command::Outline => {

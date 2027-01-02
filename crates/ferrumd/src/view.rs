@@ -209,7 +209,8 @@ impl View {
     }
 
     /// Shows new content, keeping the position (for reloading the same file).
-    pub fn set_document(&mut self, document: Document) {
+    pub fn set_document(&mut self, mut document: Document) {
+        document.line_breaks = self.document.line_breaks;
         let top = self.top.min(document.items.len().saturating_sub(1));
         let (width, height, scale, theme, offset) =
             (self.width, self.height, self.scale, self.theme, self.offset);
@@ -844,6 +845,16 @@ impl View {
         }
     }
 
+    /// Shows every line break of a paragraph, or only those Markdown means to be.
+    pub fn set_line_breaks(&mut self, shown: bool) {
+        if self.document.line_breaks != shown {
+            self.document.line_breaks = shown;
+            self.selection = None;
+            self.cache.clear();
+            self.exact.fill(false);
+        }
+    }
+
     /// Frees the shaped text, for a document that is not shown.
     pub fn release(&mut self) {
         self.images.get_mut().release();
@@ -942,7 +953,10 @@ impl View {
             ItemKind::Text {
                 role: Role::Heading(level),
                 ..
-            } => Some((level, self.texts(index).concat(), item.source)),
+            } => {
+                let text = self.texts(index).concat().replace('\n', " ");
+                Some((level, text, item.source))
+            }
             _ => None,
         };
         self.items()
