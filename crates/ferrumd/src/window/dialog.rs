@@ -10,7 +10,7 @@ use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
 use crate::file::{self, SaveError};
 use crate::sidebar::{self, Entry};
-use crate::tab::identity;
+use crate::tab::{Mode, identity};
 
 /// The entry that gives the choice of the font back to the system.
 const DEFAULT_FONT: &str = "Default";
@@ -406,7 +406,7 @@ impl App {
 
     /// Gives the current text a file name. An existing file is only replaced when `agreed`
     /// names it, which the message of the error asks for.
-    fn save_as(&mut self, path: &Path, agreed: Option<&PathBuf>) -> Result<(), String> {
+    pub(super) fn save_as(&mut self, path: &Path, agreed: Option<&PathBuf>) -> Result<(), String> {
         if self.tab_of(path).is_some_and(|index| index != self.active) {
             return Err("That file is open in another tab".to_owned());
         }
@@ -422,6 +422,10 @@ impl App {
             Ok(stamp) => {
                 tab.set_file(path.to_path_buf());
                 tab.saved(stamp);
+                // Another name can make it a file of another kind.
+                if self.mode() != Mode::Source {
+                    self.tab_mut().refresh_view();
+                }
                 self.remember(path);
                 self.sidebar.refresh();
                 self.say("Saved");

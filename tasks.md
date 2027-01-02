@@ -15,7 +15,7 @@ no measurable change of `keystroke`. Nothing new runs at the start or while idle
   session: such a window leaves `open`, `shown` and `folder` in the state file as they are (read again
   before writing) and only adds to the recent files. A session with a folder but no files is restored too.
   `state.rs`, `window.rs` (`reopen`, `store_memory`).
-- [ ] **2. Kinds of files.** A tab is Markdown, text or image, by extension; unknown text files are text.
+- [x] **2. Kinds of files.** A tab is Markdown, text or image, by extension; unknown text files are text.
   Text and code are shown as written, in the existing source view: line breaks, editing and large files
   work there already. The mode of the window is kept for Markdown tabs, the mode buttons are hidden for
   others. `.txt` is no longer read as Markdown. `tab.rs`, `window.rs`.

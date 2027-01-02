@@ -108,12 +108,12 @@ impl App {
             tab.editor.mark_saved();
             let disk = &mut tab.disk;
             (disk.bom, disk.stamp, disk.seen) = (loaded.bom, loaded.stamp, loaded.seen);
-            if self.mode != Mode::View {
+            if self.mode() != Mode::View {
                 self.sync();
                 self.tab_mut().source.show_line(top);
             }
         }
-        if self.mode != Mode::Source {
+        if self.mode() != Mode::Source {
             self.tab_mut().refresh_view();
         }
         self.sidebar.headings_of = None;
@@ -245,7 +245,7 @@ impl App {
         // Saving compares with the version the changes were made to.
         (tab.disk.stamp, tab.disk.bom) = (copy.stamp, copy.bom);
         self.check_disk();
-        if self.mode != Mode::Source {
+        if self.mode() != Mode::Source {
             self.tab_mut().refresh_view();
         }
         true

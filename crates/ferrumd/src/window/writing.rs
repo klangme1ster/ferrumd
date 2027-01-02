@@ -9,12 +9,12 @@ use winit::keyboard::{Key, NamedKey};
 
 use super::{App, Command, Drag, Pane};
 use crate::compose::{Change, Composer, Format};
-use crate::tab::Mode;
+use crate::tab::{Kind, Mode};
 
 impl App {
     /// Whether the formatted text is being edited.
     pub(super) fn is_writing(&self) -> bool {
-        self.mode == Mode::View && self.tab().view.is_writing()
+        self.mode() == Mode::View && self.tab().view.is_writing()
     }
 
     /// Starts editing the formatted text at the editor's cursor.
@@ -95,7 +95,10 @@ impl App {
 
     /// Switches a format of the selected text or the word at the cursor.
     pub(super) fn switch_format(&mut self, format: Format) {
-        if self.mode == Mode::View && !self.is_writing() {
+        if self.tab().kind != Kind::Markdown {
+            return self.say("Only Markdown files have formats");
+        }
+        if self.mode() == Mode::View && !self.is_writing() {
             return self.say("Click into the text to edit it");
         }
         self.compose(|c| c.format(format));

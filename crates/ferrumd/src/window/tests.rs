@@ -1633,3 +1633,58 @@ fn tabs_are_switched_in_the_order_of_their_use() {
     press_keys(&mut app, true, &[Key::Named(NamedKey::PageDown)]);
     assert_eq!(app.active, 1);
 }
+
+#[test]
+fn a_text_file_is_shown_as_it_is_written() {
+    let (mut app, path) = app("plain", b"# Title\n\ntext\n");
+    app.set_mode(Mode::View);
+    let text = "# no heading\none\ntwo\n  - *x*\n";
+    let file = path.with_file_name("notes.txt");
+    fs::write(&file, text).expect("write");
+    app.sidebar.visible = true;
+    assert!(app.open_file(file.clone()));
+    let modes = |app: &App| app.hits.0.iter().any(|(_, a)| matches!(a, Action::Show(_)));
+    draw(&mut app);
+    assert!(app.mode() == Mode::Source && !modes(&app));
+    assert!(app.layout().view.is_none() && app.sidebar.headings.is_empty());
+    // Neither a preview nor Markdown's habits.
+    ctrl(&mut app, "e");
+    assert!(app.mode() == Mode::Source && app.message.is_some());
+    ctrl(&mut app, "b");
+    assert_eq!(app.tab().editor.text(), text);
+    app.tab_mut().editor.set_cursor(text.len() - 1, false);
+    named(&mut app, NamedKey::Enter);
+    typed(&mut app, "y");
+    assert_eq!(
+        app.tab().editor.text(),
+        "# no heading\none\ntwo\n  - *x*\n  y\n"
+    );
+    app.save(None);
+    assert_eq!(read(&file), "# no heading\none\ntwo\n  - *x*\n  y\n");
+    draw(&mut app);
+    // The mode of the window is still there for Markdown.
+    app.activate(0);
+    draw(&mut app);
+    assert!(app.mode() == Mode::View && modes(&app));
+    assert_eq!(app.sidebar.headings.len(), 1);
+}
+
+#[test]
+fn saving_under_another_name_changes_the_kind() {
+    let (mut app, path) = app("kinds", b"# Title\n");
+    app.set_mode(Mode::View);
+    let (text, markdown) = (path.with_file_name("k.txt"), path.with_file_name("k.md"));
+    for file in [&text, &markdown] {
+        let _ = fs::remove_file(file);
+    }
+    app.save_as(&text, None).expect("save");
+    assert_eq!(app.mode(), Mode::Source);
+    draw(&mut app);
+    app.edit(|e| e.type_text("# New\n\n"));
+    app.save_as(&markdown, None).expect("save");
+    assert_eq!(
+        (app.mode(), app.tab().view.headings().len()),
+        (Mode::View, 2)
+    );
+    draw(&mut app);
+}

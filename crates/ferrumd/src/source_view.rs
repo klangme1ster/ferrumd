@@ -56,6 +56,8 @@ pub struct SourceView {
     pub preedit: String,
     /// Matches of a search, sorted.
     pub highlights: Vec<Range<usize>>,
+    /// The text is not Markdown. Call `reset` after a change.
+    pub plain: bool,
 }
 
 impl SourceView {
@@ -109,6 +111,10 @@ impl SourceView {
     /// Colors the changed lines on their own where no other line depends on them; false if
     /// all lines have to be looked at again.
     fn update_kinds(&mut self, editor: &Editor, changes: &[LineChange]) -> bool {
+        if self.plain {
+            self.kinds.resize(editor.line_count(), LineKind::Plain);
+            return true;
+        }
         for &LineChange {
             first,
             removed,
@@ -143,7 +149,10 @@ impl SourceView {
             self.restyle();
         }
         let changes = editor.take_changes();
-        if self.heights.is_empty() || !self.update_kinds(editor, &changes) {
+        if self.heights.is_empty() {
+            self.kinds.clear();
+        }
+        if !self.update_kinds(editor, &changes) || self.kinds.is_empty() {
             let lines = (0..editor.line_count()).map(|i| editor.line(i));
             self.kinds = highlight::line_kinds(lines);
         }

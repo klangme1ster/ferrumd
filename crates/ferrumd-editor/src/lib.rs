@@ -410,6 +410,16 @@ impl Editor {
         self.apply(self.cursor..end, "", self.cursor, Kind::Other);
     }
 
+    /// Starts a new line with the indentation of this one, for text that is not Markdown.
+    pub fn new_line(&mut self) {
+        self.delete_selection();
+        let start = self.line_range(self.line_of(self.cursor)).start;
+        let before = &self.text[start..self.cursor];
+        let indent = before.len() - before.trim_start_matches([' ', '\t']).len();
+        let insert = format!("{}{}", self.newline, &before[..indent]);
+        self.replace_selection(&insert, Kind::Other);
+    }
+
     /// Enter: continues lists and quotes and keeps the indentation.
     pub fn enter(&mut self) {
         self.delete_selection();

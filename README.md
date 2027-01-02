@@ -175,7 +175,9 @@ program runs through XWayland and keeps the place too, but may look less sharp o
 
 Files dropped on the window open in tabs, a folder in the sidebar.
 
-The file tree shows folders and files ending in `.md`, `.markdown`, `.mdown`, `.mkd` or `.txt`.
+The file tree shows folders, Markdown files (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, `.mdwn`,
+`.mdx`, `.qmd`, `.rmd`) and `.txt`. Only Markdown has a preview; any other text file is shown and
+edited as it is written, with all its line breaks.
 New files appear after a few seconds.
 
 Files and outline share the sidebar. **Files** and **Outline** at its top show and hide them, and

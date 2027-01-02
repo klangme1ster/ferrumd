@@ -9,7 +9,7 @@ use ferrumd_editor::Editor;
 use crate::canvas::{Canvas, Rect};
 use crate::folder::Row;
 use crate::sidebar::{Panel, Sidebar};
-use crate::tab::{Mode, Tab};
+use crate::tab::{Kind, Mode, Tab};
 use crate::theme::Theme;
 use crate::view::{color, paint_buffer};
 use crate::window::{Command, Input, Toggle};
@@ -332,9 +332,14 @@ pub fn tab_bar(
         ("Split", Mode::Split),
         ("Source", Mode::Source),
     ];
+    // Other files have only one mode.
+    let markdown = tabs
+        .get(active)
+        .is_some_and(|tab| tab.kind == Kind::Markdown);
+    let modes = if markdown { &modes[..] } else { &[] };
     let mode_width = 66.0 * s;
     let modes_left = bar.x + bar.width - mode_width * modes.len() as f32;
-    for (number, (name, wanted)) in modes.into_iter().enumerate() {
+    for (number, &(name, wanted)) in modes.iter().enumerate() {
         let area = inner(modes_left + number as f32 * mode_width, mode_width);
         let action = Action::Show(wanted);
         pen.button(canvas, hits, area, name, mode == wanted, action);

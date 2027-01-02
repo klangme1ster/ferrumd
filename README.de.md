@@ -191,8 +191,9 @@ wirkt auf skalierten Bildschirmen aber vielleicht weniger scharf.
 
 Dateien, die du auf das Fenster ziehst, öffnen sich in Tabs, ein Ordner in der Seitenleiste.
 
-Der Dateibaum zeigt Ordner und Dateien mit den Endungen `.md`, `.markdown`, `.mdown`, `.mkd` und
-`.txt`. Neue Dateien erscheinen nach wenigen Sekunden.
+Der Dateibaum zeigt Ordner, Markdown-Dateien (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, `.mdwn`,
+`.mdx`, `.qmd`, `.rmd`) und `.txt`. Nur Markdown hat eine Vorschau; jede andere Textdatei wird so
+gezeigt und bearbeitet, wie sie geschrieben ist, mit allen Zeilenumbrüchen. Neue Dateien erscheinen nach wenigen Sekunden.
 
 Dateien und Gliederung teilen sich die Seitenleiste. **Files** und **Outline** oben darin blenden sie
 ein und aus, und die Linie dazwischen lässt sich ziehen. Passen nicht alle Tabs in die Leiste,

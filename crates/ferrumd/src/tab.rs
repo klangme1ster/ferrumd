@@ -9,6 +9,7 @@ use crate::content;
 use crate::file;
 use crate::file::{Loaded, Seen};
 use crate::keys;
+use crate::sidebar::is_markdown;
 use crate::source_view::SourceView;
 use crate::view::View;
 
@@ -21,6 +22,14 @@ pub enum Mode {
     Source,
     /// Source on the left, the formatted view of it on the right.
     Split,
+}
+
+/// How the text of a file is read.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Kind {
+    Markdown,
+    /// Shown as it is written, only as source.
+    Text,
 }
 
 /// What another program did to the file.
@@ -56,6 +65,8 @@ pub struct Tab {
     pub id: u64,
     /// Where the text is saved; change it with `set_file`.
     pub file: Option<PathBuf>,
+    /// Follows from the name of the file; a text without one is Markdown.
+    pub kind: Kind,
     /// The identity of `file`, kept because finding it asks the disk.
     pub place: Option<PathBuf>,
     pub editor: Editor,
@@ -92,6 +103,7 @@ impl Tab {
         let mut tab = Tab {
             id,
             file: None,
+            kind: Kind::Markdown,
             place: None,
             editor: Editor::new(String::new()),
             source: SourceView::default(),
@@ -142,6 +154,7 @@ impl Tab {
     pub fn waiting(id: u64, place: PathBuf) -> Tab {
         let mut tab = Tab::new(id, None, Loaded::default());
         tab.view.set_folder(place.parent());
+        tab.set_kind(&place);
         tab.file = Some(place.clone());
         tab.place = Some(place);
         tab.waiting = true;
@@ -162,8 +175,30 @@ impl Tab {
     /// Names the file the text belongs to. Call it again once a new file exists.
     pub fn set_file(&mut self, file: PathBuf) {
         self.view.set_folder(file.parent());
+        self.set_kind(&file);
         self.place = Some(identity(&file));
         self.file = Some(file);
+    }
+
+    /// Reads the text in the way that fits the name of the file from now on.
+    fn set_kind(&mut self, file: &Path) {
+        let kind = if is_markdown(file) {
+            Kind::Markdown
+        } else {
+            Kind::Text
+        };
+        if kind == self.kind {
+            return;
+        }
+        self.kind = kind;
+        self.source.plain = kind == Kind::Text;
+        self.source.reset();
+        if kind == Kind::Text {
+            self.view.set_document(content::build(String::new()));
+        }
+        // No text has this revision, so that the view is built when it is needed.
+        self.view_revision = u64::MAX;
+        self.view_mark = None;
     }
 
     /// Replaces the text with `loaded`, discarding the undo history.
@@ -174,7 +209,9 @@ impl Tab {
             stamp: loaded.stamp,
             seen: loaded.seen,
         };
-        self.view.set_document(content::build(loaded.text.clone()));
+        if self.kind == Kind::Markdown {
+            self.view.set_document(content::build(loaded.text.clone()));
+        }
         self.editor = Editor::new(loaded.text);
         self.view_revision = 0;
         self.view_mark = None;
@@ -191,9 +228,9 @@ impl Tab {
         self.editor.mark_saved();
     }
 
-    /// Whether the view shows an older text than the editor has.
+    /// Whether the view shows an older text than the editor has. Without Markdown it stays empty.
     pub fn view_is_stale(&self) -> bool {
-        self.view_revision != self.editor.revision()
+        self.kind == Kind::Markdown && self.view_revision != self.editor.revision()
     }
 
     /// Formats the text again if it changed.

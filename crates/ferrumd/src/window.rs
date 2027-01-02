@@ -49,7 +49,7 @@ use crate::recovery::Recovery;
 use crate::report::{self, Log, Work};
 use crate::sidebar::{Panel, Sidebar};
 use crate::state::{self, Frame, State};
-use crate::tab::{Mode, Tab, identity};
+use crate::tab::{Kind, Mode, Tab, identity};
 use crate::theme::{DARK, LIGHT, Theme};
 use crate::{Args, DEFAULT_SIZE, load};
 
@@ -650,7 +650,7 @@ impl App {
     /// Divides the window; the same function serves drawing and input.
     fn layout(&self) -> Layout {
         let ((width, height), s) = (self.window_size(), self.scale());
-        let status_height = if self.mode != Mode::View
+        let status_height = if self.mode() != Mode::View
             || self.is_writing()
             || self.message.is_some()
             || self.tab().foreign.is_some()
@@ -678,7 +678,7 @@ impl App {
             width: (width - side).max(0.0),
             height: (height - top - status_height).max(0.0),
         };
-        let (source, divider, view) = match self.mode {
+        let (source, divider, view) = match self.mode() {
             Mode::View => (None, None, Some(text)),
             Mode::Source => (Some(text), None, None),
             Mode::Split => {
@@ -744,7 +744,7 @@ impl App {
     /// Formats the text again where the formatted text or its headings are on screen.
     /// Long texts wait for a pause in typing.
     fn refresh_preview(&mut self) {
-        let shown = self.mode == Mode::Split || self.sidebar.shows(Panel::Outline);
+        let shown = self.mode() == Mode::Split || self.sidebar.shows(Panel::Outline);
         let tab = &mut self.tabs[self.active];
         if !shown || !tab.view_is_stale() {
             self.preview_due = None;
@@ -762,7 +762,7 @@ impl App {
         }
         tab.refresh_view();
         self.preview_due = None;
-        if self.mode == Mode::Split {
+        if self.mode() == Mode::Split {
             self.follow_cursor();
         }
     }
@@ -784,7 +784,7 @@ impl App {
 
     /// Split mode: moves the other pane to where `scrolled` is.
     fn follow_scroll(&mut self, scrolled: Pane) {
-        if self.mode != Mode::Split {
+        if self.mode() != Mode::Split {
             return;
         }
         let tab = &mut self.tabs[self.active];
@@ -875,7 +875,7 @@ impl App {
         if !chosen && window.theme() == Some(SystemTheme::Dark) && !self.dark {
             self.toggle_theme();
         }
-        window.set_ime_allowed(self.mode != Mode::View || self.is_writing());
+        window.set_ime_allowed(self.mode() != Mode::View || self.is_writing());
         #[cfg(target_os = "linux")]
         if let Some(wake) = self.wake.take() {
             self.drops = Drops::listen(&window, move || {
@@ -895,7 +895,7 @@ impl App {
             return message.clone();
         }
         let notice = self.tab().foreign.map(|f| f.notice());
-        if self.mode == Mode::View && !self.is_writing() {
+        if self.mode() == Mode::View && !self.is_writing() {
             return notice.unwrap_or_default().to_owned();
         }
         let editor = &self.tab().editor;
@@ -908,13 +908,14 @@ impl App {
         } else {
             ""
         };
-        let (mode, hint) = match self.mode {
-            Mode::View => ("Editing", "Esc ends"),
-            Mode::Split => ("Split", "Ctrl+E view"),
-            Mode::Source => ("Source", "Ctrl+E view"),
+        let (mode, hint) = match self.mode() {
+            Mode::View => ("Editing", "  •  Esc ends"),
+            Mode::Split => ("Split", "  •  Ctrl+E view"),
+            Mode::Source if self.tab().kind == Kind::Text => ("Text", ""),
+            Mode::Source => ("Source", "  •  Ctrl+E view"),
         };
         let position = format!(
-            "{mode}  •  line {}, column {}{modified}  •  {hint}",
+            "{mode}  •  line {}, column {}{modified}{hint}",
             line + 1,
             column + 1
         );
@@ -941,6 +942,7 @@ impl App {
             }
         }
         let (preview, current) = (self.view_has_focus(), self.current_match());
+        let mode = self.mode();
         let checked = self.checked();
         self.hits.clear();
         self.ime_area = None;
@@ -980,7 +982,7 @@ impl App {
             layout.bar,
             &self.tabs,
             self.active,
-            self.mode,
+            mode,
             // Without the sidebar the menu button lies over the tab bar.
             if layout.sidebar.is_some() {
                 0.0
@@ -1040,7 +1042,7 @@ impl App {
 
     /// The menu entries that are switched on.
     fn checked(&self) -> Vec<Command> {
-        let mut checked = vec![match self.mode {
+        let mut checked = vec![match self.mode() {
             Mode::View => Command::Preview,
             Mode::Split => Command::Split,
             Mode::Source => Command::Source,
@@ -1267,7 +1269,7 @@ impl App {
         self.read_waiting();
         self.drag = Drag::None;
         self.preview_due = None;
-        let (theme, mode) = (self.theme(), self.mode);
+        let (theme, mode) = (self.theme(), self.mode());
         let tab = self.tab_mut();
         tab.view.set_theme(theme);
         tab.source.restyle();
@@ -1275,7 +1277,7 @@ impl App {
             tab.refresh_view();
         }
         self.sync();
-        if self.mode == Mode::Split {
+        if self.mode() == Mode::Split {
             self.follow_scroll(Pane::Source);
         }
         self.poll_disk();
@@ -1498,9 +1500,17 @@ impl App {
         }
     }
 
+    /// What is shown of the current file: only Markdown has a formatted view.
+    fn mode(&self) -> Mode {
+        match self.tab().kind {
+            Kind::Markdown => self.mode,
+            Kind::Text => Mode::Source,
+        }
+    }
+
     /// Switches between source and formatted view.
     fn toggle_mode(&mut self) {
-        self.set_mode(match self.mode {
+        self.set_mode(match self.mode() {
             Mode::View => Mode::Source,
             Mode::Source | Mode::Split => Mode::View,
         });
@@ -1508,10 +1518,13 @@ impl App {
 
     /// Changes the panes, staying at the same place in the text.
     fn set_mode(&mut self, mode: Mode) {
-        if mode == self.mode {
+        if self.tab().kind != Kind::Markdown {
+            return self.say("Only Markdown files have a preview");
+        }
+        if mode == self.mode() {
             return;
         }
-        let old = self.mode;
+        let old = self.mode();
         self.drag = Drag::None;
         self.tab_mut().source.preedit.clear();
         if old == Mode::View {
@@ -1594,7 +1607,7 @@ impl App {
 
     /// Whether keys like Ctrl+C and Ctrl+A act on the formatted text.
     fn view_has_focus(&self) -> bool {
-        match self.mode {
+        match self.mode() {
             Mode::View => true,
             Mode::Source => false,
             Mode::Split => self.focus == Pane::View,
@@ -1667,7 +1680,7 @@ impl App {
         change(&mut self.tab_mut().editor);
         // A long text is formatted when typing pauses, not between keys.
         self.preview_due = None;
-        if self.mode == Mode::View {
+        if self.mode() == Mode::View {
             return self.show_writing();
         }
         self.tab_mut().source.forget_column();
@@ -1681,7 +1694,7 @@ impl App {
         let tab = &mut self.tabs[self.active];
         tab.source
             .reveal_cursor(&mut self.fonts, &tab.editor, theme);
-        if self.mode == Mode::Split {
+        if self.mode() == Mode::Split {
             self.follow_cursor();
         }
     }
@@ -1690,7 +1703,7 @@ impl App {
     fn travel(&mut self, motion: impl FnOnce(&mut Editor)) {
         self.focus = Pane::Source;
         motion(&mut self.tab_mut().editor);
-        if self.mode == Mode::View {
+        if self.mode() == Mode::View {
             return self.show_writing();
         }
         self.tab_mut().source.forget_column();
@@ -1880,9 +1893,10 @@ impl App {
 
     /// Goes to a heading from the outline.
     fn show_heading(&mut self, at: usize) {
+        let mode = self.mode();
         let tab = &mut self.tabs[self.active];
         let at = at.min(tab.editor.text().len());
-        if self.mode == Mode::View {
+        if mode == Mode::View {
             tab.view.show_source(at);
             return;
         }
@@ -2029,7 +2043,7 @@ impl App {
             return self.redraw_later();
         }
         match pane {
-            Pane::View if self.mode == Mode::View && !self.tab().disk.read_only => {
+            Pane::View if self.mode() == Mode::View && !self.tab().disk.read_only => {
                 self.press_text((px, py), double, extend);
             }
             Pane::View => {
@@ -2280,7 +2294,7 @@ impl App {
             Command::Copy => {
                 self.copy();
             }
-            Command::Paste if self.mode != Mode::View || self.is_writing() => self.paste(),
+            Command::Paste if self.mode() != Mode::View || self.is_writing() => self.paste(),
             Command::Paste => {}
             Command::CopyPlain => self.copy_plain(),
             Command::Format(format) => self.switch_format(format),
@@ -2333,7 +2347,7 @@ impl App {
     /// Opens an empty text and lets the user type.
     fn new_tab(&mut self) {
         self.add_tab(Tab::new(self.next_id, None, Loaded::default()));
-        if self.mode == Mode::View {
+        if self.mode() == Mode::View {
             self.start_writing();
         }
     }
@@ -2344,7 +2358,7 @@ impl App {
             Some(index) => self.activate(index),
             None => self.add_tab(Tab::help(self.next_id)),
         }
-        if self.mode == Mode::Source {
+        if self.mode() == Mode::Source {
             self.set_mode(Mode::View);
         }
     }
@@ -2369,7 +2383,7 @@ impl App {
                 facts.push(("Display", name.to_owned()));
             }
         }
-        let mode = match self.mode {
+        let mode = match self.mode() {
             Mode::View => "preview",
             Mode::Split => "split",
             Mode::Source => "source",
@@ -2410,7 +2424,7 @@ impl App {
         let tabs = self.tabs.len();
         // These keys belong to a text field that has the focus.
         let in_text = self.finder.focus.is_none();
-        let in_view = in_text && self.mode == Mode::View;
+        let in_view = in_text && self.mode() == Mode::View;
         let found = match (key, letter) {
             (Key::Named(NamedKey::F1), _) => Command::Help,
             (Key::Named(NamedKey::F5), _) => Command::Reload,
@@ -2453,7 +2467,7 @@ impl App {
                 self.toggle_mode();
                 return true;
             }
-            (_, "p") if self.mode == Mode::Split => Command::Source,
+            (_, "p") if self.mode() == Mode::Split => Command::Source,
             (_, "p") => Command::Split,
             (_, "j") => Command::Sidebar,
             (_, "b") if in_text => Command::Format(Format::Bold),
@@ -2509,7 +2523,7 @@ impl App {
         }
         let writing = self.is_writing();
         let in_field = self.dialog.is_some() || self.finder.focus.is_some();
-        let formatted = self.mode == Mode::View && !in_field;
+        let formatted = self.mode() == Mode::View && !in_field;
         let (key, command) = self.held().read(key, formatted, writing);
         let key = &key;
         if self.dialog.is_some() {
@@ -2521,7 +2535,7 @@ impl App {
                 self.close_find();
             } else if writing {
                 self.write_key(key, text, &letter, command);
-            } else if self.mode == Mode::View {
+            } else if self.mode() == Mode::View {
                 self.view_key(key, &letter, command);
             } else {
                 self.source_key(key, text, &letter, command);
@@ -2739,6 +2753,9 @@ impl App {
                 NamedKey::End => return self.line_end(true, shift),
                 NamedKey::Backspace => return self.edit(|e| e.backspace(command)),
                 NamedKey::Delete => return self.edit(|e| e.delete(command)),
+                NamedKey::Enter if self.tab().kind == Kind::Text => {
+                    return self.edit(Editor::new_line);
+                }
                 NamedKey::Enter => return self.edit(Editor::enter),
                 NamedKey::Tab => return self.edit(|e| e.indent(shift)),
                 NamedKey::Escape => return self.travel(|e| e.set_cursor(e.cursor(), false)),
@@ -2774,7 +2791,7 @@ impl App {
         if let Some(screen) = &self.screen {
             let typing = self.dialog.is_some()
                 || self.finder.focus.is_some()
-                || self.mode != Mode::View
+                || self.mode() != Mode::View
                 || self.is_writing();
             screen.window.set_ime_allowed(typing);
         }
@@ -2801,7 +2818,7 @@ impl App {
             }
             return;
         }
-        if self.mode == Mode::View {
+        if self.mode() == Mode::View {
             if self.is_writing() {
                 let tab = self.tab_mut();
                 tab.view.set_preedit(match &ime {

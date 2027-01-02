@@ -10,8 +10,10 @@ use crate::folder::Results;
 
 /// More entries of one folder than this are not listed.
 const FOLDER_LIMIT: usize = 2000;
-/// Files that are listed, searched and opened by links.
-const EXTENSIONS: [&str; 5] = ["md", "markdown", "mdown", "mkd", "txt"];
+/// Files that are formatted.
+const MARKDOWN: [&str; 9] = [
+    "md", "markdown", "mdown", "mkd", "mkdn", "mdwn", "mdx", "qmd", "rmd",
+];
 
 /// A file or folder in the tree.
 #[derive(Debug, Clone, PartialEq)]
@@ -57,11 +59,21 @@ pub struct Sidebar {
     pub headings_of: Option<(u64, u64)>,
 }
 
-/// Whether the name is one of a text document, by its extension.
-pub fn is_text(path: &Path) -> bool {
+/// Whether the extension of the name is one of these.
+fn has_extension(path: &Path, extensions: &[&str]) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
-        .is_some_and(|e| EXTENSIONS.iter().any(|known| e.eq_ignore_ascii_case(known)))
+        .is_some_and(|e| extensions.iter().any(|known| e.eq_ignore_ascii_case(known)))
+}
+
+/// Whether the name is one of a Markdown file.
+pub fn is_markdown(path: &Path) -> bool {
+    has_extension(path, &MARKDOWN)
+}
+
+/// Whether the name is one of a text document. These are listed, searched and opened by links.
+pub fn is_text(path: &Path) -> bool {
+    is_markdown(path) || has_extension(path, &["txt"])
 }
 
 /// Folders first, then text files, both by name. Hidden entries only if `hidden`.

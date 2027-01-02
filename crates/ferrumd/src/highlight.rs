@@ -12,6 +12,8 @@ pub enum LineKind {
     Quote,
     /// Front matter.
     Meta,
+    /// In a file that is not Markdown.
+    Plain,
 }
 
 /// Colors by meaning; the theme gives the values.
@@ -112,6 +114,7 @@ pub fn spans(line: &str, kind: LineKind) -> Vec<(Range<usize>, Ink)> {
         LineKind::Heading => return whole(Ink::Accent),
         LineKind::Code => return whole(Ink::Code),
         LineKind::Quote | LineKind::Meta => return whole(Ink::Muted),
+        LineKind::Plain => return whole(Ink::Text),
         LineKind::Text => {}
     }
     let mut special: Vec<(Range<usize>, Ink)> = Vec::new();

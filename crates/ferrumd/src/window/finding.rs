@@ -227,7 +227,7 @@ impl FindBar {
 impl App {
     /// Replacing happens in the source: show it and let it have the focus.
     fn go_to_source(&mut self) {
-        if self.mode == Mode::View {
+        if self.mode() == Mode::View {
             self.set_mode(Mode::Source);
         }
         self.focus = Pane::Source;
@@ -368,7 +368,7 @@ impl App {
         if !self.open_file(path) {
             return;
         }
-        if self.mode == Mode::View {
+        if self.mode() == Mode::View {
             let tab = self.tab_mut();
             tab.view.show_source(range.start);
         } else {
