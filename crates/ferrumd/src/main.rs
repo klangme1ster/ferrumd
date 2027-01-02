@@ -15,6 +15,7 @@ mod html;
 mod icon;
 mod images;
 mod keys;
+mod languages;
 mod links;
 mod names;
 mod recovery;

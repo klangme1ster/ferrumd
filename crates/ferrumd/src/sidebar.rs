@@ -7,6 +7,7 @@ use std::time::SystemTime;
 
 use crate::canvas::Rect;
 use crate::folder::Results;
+use crate::languages;
 use crate::names::Names;
 
 /// More entries of one folder than this are not listed.
@@ -203,7 +204,9 @@ pub fn is_image(path: &Path) -> bool {
 /// Whether the name is one of code or another text that is no document.
 fn is_code(path: &Path) -> bool {
     let plain = |name: &str| NAMES.iter().any(|known| name.eq_ignore_ascii_case(known));
-    has_extension(path, &CODE) || path.file_name().and_then(|n| n.to_str()).is_some_and(plain)
+    has_extension(path, &CODE)
+        || path.file_name().and_then(|n| n.to_str()).is_some_and(plain)
+        || languages::of_file(path) > 0
 }
 
 /// Whether the name is one of a text document. Only these are opened by links.

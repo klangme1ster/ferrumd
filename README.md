@@ -48,7 +48,8 @@ given width.
   read.
 - **Math and diagrams** appear as source text, and so do HTML blocks with anything beyond simple
   elements, for example forms, videos or merged table cells. `style` attributes have no effect.
-- Code blocks have no syntax colors.
+- Syntax colors are simple: comments, strings, numbers, keywords and keys. Code within other code, such as
+  scripts in HTML, has none.
 - The language of a code block and the columns of a table can only be changed in the source.
 - There is no export to HTML or PDF, and no spell checker.
 - In the source view the cursor is misplaced in right-to-left text.
@@ -217,6 +218,11 @@ in return, no pattern can freeze the program.
 Markdown joins the lines of a paragraph unless a line ends with two spaces or a `\`. *View > Keep Line
 Breaks* shows every line break instead, for texts that were written that way. The file stays the same.
 
+Code in a known language is colored, in code files and in code blocks that name their language behind
+the fence, such as ` ```rust `. *View > Syntax Colors* switches that off. Known are Rust, Python, JavaScript
+and TypeScript, C, C++, C#, Java, Kotlin, Go, shell, PowerShell, batch files, AutoHotkey, JSON, YAML, TOML,
+INI, SQL, CSS, HTML and XML. You can [add your own](#own-languages).
+
 `Ctrl+T`, or the field above the file tree, finds files of the open folder by a part of their name, or
 of their path if you type a `/`. The arrow keys choose, `Enter` opens and shows the tree again, `Esc`
 ends the search. Hidden folders, `target` and `node_modules` are left out.
@@ -300,6 +306,41 @@ the list. The font applies to the source and to code in the formatted text.
 The menu **Theme** offers five light and six dark themes. The program remembers one of each kind;
 `Ctrl+D` switches between the two. Until you switch from light to dark or back yourself, the
 setting of your system decides at the start which of them is shown.
+
+### Own languages
+
+Put a text file with any name into the folder `languages` beside the settings (see
+[below](#where-things-are-stored)) and start the program again. It describes one or more languages, one property
+per line:
+
+```text
+name lua
+files lua
+line --
+block --[[ ]]
+string " " \
+words and do else end for function if local nil not or return then while
+```
+
+| Line | Meaning |
+| --- | --- |
+| `name` | starts a language |
+| `files` | extensions of its files and other names for it |
+| `line //` | a comment up to the end of the line; `line_spaced` only at the start of a line or after a space |
+| `block /* */` | a comment with a beginning and an end |
+| `string " " \` | a string within a line; the third part, if any, is the character that escapes the next one |
+| `text """ """` | a string that may go on over several lines |
+| `char ' \` | a quote around a single character |
+| `words` | words to highlight; may be repeated |
+| `letters $-` | more characters that belong to words |
+| `case ignore` | upper and lower case are the same |
+| `key :` | the character between a key and its value |
+| `section [` | lines that start with `[` are headings |
+| `tags yes` | markup like HTML |
+
+Your languages go before those of the program if they have the same name. Files with an extension you
+named appear in the file tree. The [languages of the program](crates/ferrumd/assets/languages.txt) are
+written in the same way and serve as examples.
 
 ## Where things are stored
 

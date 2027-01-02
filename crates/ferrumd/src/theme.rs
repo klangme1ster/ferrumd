@@ -27,6 +27,10 @@ pub struct Theme {
     pub selection: u32,
     /// Code in the source.
     pub code: u32,
+    /// Words, strings and numbers in source code.
+    pub keyword: u32,
+    pub string: u32,
+    pub number: u32,
     /// Bars of note, tip, important, warning and caution.
     pub alerts: [u32; 5],
 }
@@ -53,6 +57,9 @@ pub const LIGHT: Theme = Theme {
     line: 0x00d8_dbde,
     selection: 0x00b4_d5fe,
     code: 0x008a_4b08,
+    keyword: 0x007a_3e9d,
+    string: 0x008a_4b08,
+    number: 0x001f_5fae,
     alerts: ALERTS,
 };
 
@@ -69,6 +76,9 @@ pub const DARK: Theme = Theme {
     line: 0x0044_474c,
     selection: 0x0026_4f78,
     code: 0x00d7_a65f,
+    keyword: 0x00c5_94d8,
+    string: 0x00d7_a65f,
+    number: 0x007f_b4e0,
     alerts: ALERTS,
 };
 
@@ -85,6 +95,9 @@ pub const ONE_DARK: Theme = Theme {
     line: 0x0046_4b57,
     selection: 0x003f_5369,
     code: 0x00a1_c181,
+    keyword: 0x00c0_88da,
+    string: 0x00a1_c181,
+    number: 0x00bf_956a,
     alerts: [
         0x0074_ade8,
         0x00a1_c181,
@@ -107,6 +120,9 @@ pub const ONE_LIGHT: Theme = Theme {
     line: 0x00c9_c9ca,
     selection: 0x00cb_d3f3,
     code: 0x0050_7f46,
+    keyword: 0x00a4_49ab,
+    string: 0x0048_743f,
+    number: 0x0096_6a14,
     alerts: [
         0x005c_78e2,
         0x0066_9f59,
@@ -129,6 +145,9 @@ pub const AYU_DARK: Theme = Theme {
     line: 0x003f_4043,
     selection: 0x0024_455c,
     code: 0x00a9_d94b,
+    keyword: 0x00ff_8f40,
+    string: 0x00a9_d94b,
+    number: 0x00d2_a6ff,
     alerts: [
         0x005a_c1fe,
         0x00aa_d84c,
@@ -151,6 +170,9 @@ pub const AYU_LIGHT: Theme = Theme {
     line: 0x00cf_d1d2,
     selection: 0x00c2_e0f5,
     code: 0x005f_7f00,
+    keyword: 0x00b3_5a00,
+    string: 0x0055_7200,
+    number: 0x008a_5cb8,
     alerts: [
         0x0039_99de,
         0x0076_9f04,
@@ -173,6 +195,9 @@ pub const AYU_MIRAGE: Theme = Theme {
     line: 0x0053_565d,
     selection: 0x003b_5a71,
     code: 0x00d4_fe7f,
+    keyword: 0x00ff_ad66,
+    string: 0x00d4_fe7f,
+    number: 0x00df_bfff,
     alerts: [
         0x0072_cffe,
         0x00d5_fe80,
@@ -195,6 +220,9 @@ pub const SOLARIZED_LIGHT: Theme = Theme {
     line: 0x00dd_d6c1,
     selection: 0x00c9_dcdf,
     code: 0x0021_7e77,
+    keyword: 0x0065_7600,
+    string: 0x001d_7770,
+    number: 0x00c0_2f7a,
     alerts: [
         0x0026_8bd2,
         0x0084_9700,
@@ -217,6 +245,9 @@ pub const SOLARIZED_DARK: Theme = Theme {
     line: 0x002c_4c56,
     selection: 0x0027_4642,
     code: 0x002a_a198,
+    keyword: 0x0085_9900,
+    string: 0x002a_a198,
+    number: 0x00ea_72aa,
     alerts: [
         0x0026_8bd2,
         0x0085_9900,
@@ -239,6 +270,9 @@ pub const LIGHT_MODERN: Theme = Theme {
     line: 0x00e5_e5e5,
     selection: 0x00ad_d6ff,
     code: 0x0080_0000,
+    keyword: 0x0000_00ff,
+    string: 0x00a3_1515,
+    number: 0x0009_8658,
     alerts: ALERTS,
 };
 
@@ -255,6 +289,9 @@ pub const DARK_MODERN: Theme = Theme {
     line: 0x0045_4545,
     selection: 0x0026_4f78,
     code: 0x00ce_9178,
+    keyword: 0x0056_9cd6,
+    string: 0x00ce_9178,
+    number: 0x00b5_cea8,
     alerts: ALERTS,
 };
 
@@ -325,6 +362,12 @@ mod tests {
                 ("text on selection", t.text, t.selection, 4.0),
                 ("link", t.link, t.background, 4.5),
                 ("code", t.code, t.background, 4.5),
+                ("keyword", t.keyword, t.background, 4.5),
+                ("string", t.string, t.background, 4.5),
+                ("number", t.number, t.background, 4.5),
+                ("keyword on panel", t.keyword, t.panel, 4.0),
+                ("string on panel", t.string, t.panel, 4.0),
+                ("number on panel", t.number, t.panel, 4.0),
                 ("muted", t.muted, t.background, 3.0),
                 ("muted on panel", t.muted, t.panel, 3.0),
                 ("panel", t.panel, t.background, 1.05),

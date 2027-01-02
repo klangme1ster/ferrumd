@@ -74,6 +74,8 @@ pub struct State {
     pub lists: Option<f32>,
     /// Whether the formatted text shows every line break.
     pub line_breaks: Option<bool>,
+    /// Whether source code is colored.
+    pub colors: Option<bool>,
     /// Share of the source pane in split mode.
     pub split: Option<f32>,
     /// Text size of the formatted view.
@@ -128,6 +130,7 @@ impl State {
                 "files" => state.files = value.parse().ok(),
                 "documents" => state.documents = value.parse().ok(),
                 "line_breaks" => state.line_breaks = value.parse().ok(),
+                "colors" => state.colors = value.parse().ok(),
                 "outline" => state.outline = value.parse().ok(),
                 "lists" => state.lists = number(value, 0.15, 0.85),
                 "code_font" => state.code_font = Some(value.to_owned()),
@@ -177,6 +180,7 @@ impl State {
             ("outline", self.outline),
             ("documents", self.documents),
             ("line_breaks", self.line_breaks),
+            ("colors", self.colors),
         ] {
             if let Some(value) = value {
                 line(key, value.to_string());
@@ -241,6 +245,7 @@ mod tests {
             outline: Some(false),
             documents: Some(true),
             line_breaks: Some(true),
+            colors: Some(false),
             open: vec!["/c.md".into(), "/a b.md".into()],
             shown: Some("/a b.md".into()),
             folder: Some("/some folder".into()),

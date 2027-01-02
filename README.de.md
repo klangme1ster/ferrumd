@@ -53,7 +53,8 @@ Front Matter. Auch einfaches HTML wird angezeigt: zentrierter Text, Überschrift
 - **Mathematik und Diagramme** erscheinen als Quelltext, ebenso HTML-Blöcke, die mehr als einfache
   Elemente enthalten, zum Beispiel Formulare, Videos oder verbundene Tabellenzellen.
   `style`-Attribute wirken nicht.
-- Codeblöcke haben keine Syntaxfarben.
+- Die Syntaxfarben sind einfach: Kommentare, Zeichenketten, Zahlen, Schlüsselwörter und Schlüssel. Code in
+  anderem Code, etwa Skripte in HTML, hat keine.
 - Die Sprache eines Codeblocks und die Spalten einer Tabelle lassen sich nur im Quelltext ändern.
 - Es gibt keinen Export nach HTML oder PDF und keine Rechtschreibprüfung.
 - In der Quelltextansicht steht der Cursor in Texten, die von rechts nach links laufen, an der
@@ -235,6 +236,11 @@ Markdown fügt die Zeilen eines Absatzes zusammen, außer eine Zeile endet mit z
 `\`. *View > Keep Line Breaks* zeigt stattdessen jeden Zeilenumbruch, für Texte, die so geschrieben
 sind. Die Datei bleibt dabei unverändert.
 
+Code in einer bekannten Sprache ist eingefärbt, in Code-Dateien und in Codeblöcken, die ihre Sprache
+hinter dem Zaun nennen, etwa ` ```rust `. *View > Syntax Colors* schaltet das ab. Bekannt sind Rust, Python,
+JavaScript und TypeScript, C, C++, C#, Java, Kotlin, Go, Shell, PowerShell, Batch-Dateien, AutoHotkey,
+JSON, YAML, TOML, INI, SQL, CSS, HTML und XML. Du kannst [eigene ergänzen](#eigene-sprachen).
+
 `Strg+T` oder das Feld über dem Dateibaum findet Dateien des geöffneten Ordners über einen Teil ihres
 Namens, oder ihres Pfads, wenn du einen `/` tippst. Die Pfeiltasten wählen aus, `Enter` öffnet und
 zeigt wieder den Baum, `Esc` beendet die Suche. Versteckte Ordner, `target` und `node_modules` bleiben
@@ -320,6 +326,41 @@ grenzt die Liste ein. Die Schrift gilt für den Quelltext und für Code im forma
 Das Menü **Theme** bietet fünf helle und sechs dunkle Designs. Das Programm merkt sich je eines;
 `Strg+D` wechselt zwischen den beiden. Solange du nicht selbst von Hell nach Dunkel oder zurück
 gewechselt hast, entscheidet beim Start die Einstellung deines Systems, welches erscheint.
+
+### Eigene Sprachen
+
+Lege eine Textdatei mit beliebigem Namen in den Ordner `languages` neben den Einstellungen (siehe
+[unten](#wo-was-gespeichert-wird)) und starte das Programm neu. Sie beschreibt eine oder mehrere Sprachen,
+eine Eigenschaft pro Zeile:
+
+```text
+name lua
+files lua
+line --
+block --[[ ]]
+string " " \
+words and do else end for function if local nil not or return then while
+```
+
+| Zeile | Bedeutung |
+| --- | --- |
+| `name` | beginnt eine Sprache |
+| `files` | Endungen ihrer Dateien und andere Namen für sie |
+| `line //` | ein Kommentar bis zum Zeilenende; `line_spaced` nur am Zeilenanfang oder nach einem Leerzeichen |
+| `block /* */` | ein Kommentar mit Anfang und Ende |
+| `string " " \` | eine Zeichenkette in einer Zeile; der dritte Teil, falls vorhanden, ist das Zeichen, das dem nächsten die Bedeutung nimmt |
+| `text """ """` | eine Zeichenkette, die über mehrere Zeilen gehen darf |
+| `char ' \` | ein Anführungszeichen um ein einzelnes Zeichen |
+| `words` | hervorgehobene Wörter; darf mehrmals vorkommen |
+| `letters $-` | weitere Zeichen, die zu Wörtern gehören |
+| `case ignore` | Groß- und Kleinschreibung sind gleich |
+| `key :` | das Zeichen zwischen Schlüssel und Wert |
+| `section [` | Zeilen, die mit `[` beginnen, sind Überschriften |
+| `tags yes` | Auszeichnung wie HTML |
+
+Deine Sprachen gehen denen des Programms vor, wenn sie gleich heißen. Dateien mit einer Endung, die du
+nennst, erscheinen im Dateibaum. Die [Sprachen des Programms](crates/ferrumd/assets/languages.txt) sind
+genauso geschrieben und dienen als Beispiele.
 
 ## Wo was gespeichert wird
 

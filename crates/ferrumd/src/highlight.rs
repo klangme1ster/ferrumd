@@ -1,7 +1,11 @@
 //! Coloring of the Markdown source. It works line by line, with just enough context to know
 //! code blocks and front matter, and does not have to agree with the parser in every corner.
+//! Code in a known language is left to `languages`.
 
 use std::ops::Range;
+
+use crate::languages::{self, Id, State};
+use crate::theme::Theme;
 
 /// What a line is as a whole.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -14,17 +18,38 @@ pub enum LineKind {
     Meta,
     /// In a file that is not Markdown.
     Plain,
+    /// Code in a known language, with the state in which the line begins.
+    Lang(Id, State),
 }
 
 /// Colors by meaning; the theme gives the values.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Ink {
     Text,
-    /// Headings, list markers and link texts.
+    /// Headings, list markers, link texts and the keys of data.
     Accent,
     Code,
-    /// Markers and link targets.
+    /// Markers, link targets and comments.
     Muted,
+    /// Words of a programming language and names of tags.
+    Keyword,
+    String,
+    Number,
+}
+
+impl Ink {
+    /// The color in a theme.
+    pub fn color(self, theme: &Theme) -> u32 {
+        match self {
+            Ink::Text => theme.text,
+            Ink::Accent => theme.link,
+            Ink::Code => theme.code,
+            Ink::Muted => theme.muted,
+            Ink::Keyword => theme.keyword,
+            Ink::String => theme.string,
+            Ink::Number => theme.number,
+        }
+    }
 }
 
 /// The fence that opens or closes a code block, and what follows it.
@@ -53,9 +78,11 @@ pub fn line_kind(line: &str) -> LineKind {
     }
 }
 
-/// The kind of every line of a text, following fences and front matter across lines.
-pub fn line_kinds<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<LineKind> {
+/// The kind of every line of a text, following fences and front matter across lines. With
+/// `colors` the code in known languages is told apart.
+pub fn line_kinds<'a>(lines: impl Iterator<Item = &'a str>, colors: bool) -> Vec<LineKind> {
     let mut open: Option<(u8, usize)> = None;
+    let (mut language, mut state): (Id, State) = (0, 0);
     let mut front = false;
     lines
         .enumerate()
@@ -73,12 +100,20 @@ pub fn line_kinds<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<LineKind> {
                     .is_some_and(|(m, l, rest)| m == mark && l >= length && rest.trim() == "");
                 if closes {
                     open = None;
+                } else if language > 0 {
+                    let kind = LineKind::Lang(language, state);
+                    state = languages::advance(language, state, line);
+                    return kind;
                 }
                 return LineKind::Code;
             }
             let kind = line_kind(line);
             if kind == LineKind::Code {
-                open = fence(line).map(|(mark, length, _)| (mark, length));
+                let fence = fence(line);
+                open = fence.map(|(mark, length, _)| (mark, length));
+                let info = fence.map_or("", |(_, _, info)| info);
+                language = if colors { languages::of_info(info) } else { 0 };
+                state = 0;
             }
             kind
         })
@@ -115,6 +150,7 @@ pub fn spans(line: &str, kind: LineKind) -> Vec<(Range<usize>, Ink)> {
         LineKind::Code => return whole(Ink::Code),
         LineKind::Quote | LineKind::Meta => return whole(Ink::Muted),
         LineKind::Plain => return whole(Ink::Text),
+        LineKind::Lang(language, state) => return languages::spans(language, state, line),
         LineKind::Text => {}
     }
     let mut special: Vec<(Range<usize>, Ink)> = Vec::new();
@@ -186,11 +222,38 @@ mod tests {
     fn code_blocks_and_front_matter_are_followed_across_lines() {
         let source = "---\ntitle: x\n---\n# H\n````\n```\n# no\n````\n> q\n#no\n~~~\nopen";
         assert_eq!(
-            line_kinds(source.lines()),
+            line_kinds(source.lines(), true),
             [
                 Meta, Meta, Meta, Heading, Code, Code, Code, Code, Quote, Text, Code, Code
             ]
         );
+    }
+
+    #[test]
+    fn code_in_known_languages_is_told_apart() {
+        let source = "```rust\n/*\n*/ x\n```\n```\n/*\n```\n~~~ c\nint";
+        let rust = languages::of_info("rust");
+        let c = languages::of_info("c");
+        let kinds = line_kinds(source.lines(), true);
+        let LineKind::Lang(_, comment) = kinds[2] else {
+            panic!("{kinds:?}");
+        };
+        assert!(comment > 0);
+        assert_eq!(
+            kinds,
+            [
+                Code,
+                LineKind::Lang(rust, 0),
+                LineKind::Lang(rust, comment),
+                Code,
+                Code,
+                Code,
+                Code,
+                Code,
+                LineKind::Lang(c, 0)
+            ]
+        );
+        assert_eq!(line_kinds(source.lines(), false), [Code; 9]);
     }
 
     #[test]

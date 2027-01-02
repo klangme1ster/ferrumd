@@ -1,0 +1,218 @@
+name rust
+files rs
+line //
+block /* */
+text r##" "##
+text r#" "#
+text " " \
+char ' \
+words as async await break const continue crate dyn else enum extern false fn for if impl in let loop
+words match mod move mut pub ref return self Self static struct super trait true type union unsafe use
+words where while yield
+
+name python
+files py pyw pyi python3
+line #
+text """ """ \
+text ''' ''' \
+string " " \
+string ' ' \
+words and as assert async await break case class continue def del elif else except False finally for
+words from global if import in is lambda match None nonlocal not or pass raise return self True try
+words while with yield
+
+name javascript
+files js mjs cjs jsx ts mts cts tsx typescript node
+letters $
+line //
+block /* */
+text ` ` \
+string " " \
+string ' ' \
+words abstract any as async await boolean break case catch class const continue debugger declare default
+words delete do else enum export extends false finally for from function get if implements import in
+words instanceof interface is keyof let namespace new never null number of private protected public
+words readonly return set static string super switch this throw true try type typeof undefined unknown
+words var void while with yield
+
+name c++
+files c h cc cpp cxx hh hpp hxx ino glsl
+letters #
+line //
+block /* */
+text R"( )"
+string " " \
+string ' ' \
+words #define #elif #else #endif #error #if #ifdef #ifndef #include #pragma #undef
+words alignas alignof auto bool break case catch char class concept const consteval constexpr constinit
+words const_cast continue co_await co_return co_yield decltype default delete do double dynamic_cast
+words else enum explicit export extern false final float for friend goto if inline int long mutable
+words namespace new noexcept NULL nullptr operator override private protected public register
+words reinterpret_cast requires return short signed sizeof static static_assert static_cast struct
+words switch template this throw true try typedef typeid typename union unsigned using virtual void
+words volatile wchar_t while
+
+name c#
+files cs csharp csx
+letters #
+line //
+block /* */
+text """ """
+text $@" "
+text @" "
+string " " \
+string ' ' \
+words #define #elif #else #endif #endregion #if #nullable #pragma #region
+words abstract as async await base bool break byte case catch char checked class const continue decimal
+words default delegate do double else enum event explicit extern false finally fixed float for foreach
+words get goto if implicit in init int interface internal is lock long nameof namespace new null object
+words operator out override params partial private protected public readonly record ref required return
+words sbyte sealed set short sizeof stackalloc static string struct switch this throw true try typeof
+words uint ulong unchecked unsafe ushort using value var virtual void volatile when where while yield
+
+name java
+files java kt kts kotlin
+letters @
+line //
+block /* */
+text """ """ \
+string " " \
+string ' ' \
+words abstract as assert boolean break byte case catch char class const continue data default do double
+words else enum extends false final finally float for fun if implements import in instanceof int
+words interface internal is lateinit long native new null object open override package permits private
+words protected public record return sealed short static strictfp super switch synchronized this throw
+words throws transient true try val var void volatile when while yield
+
+name go
+files go golang
+line //
+block /* */
+text ` `
+string " " \
+string ' ' \
+words any bool break byte case chan complex128 complex64 const continue default defer else error
+words fallthrough false float32 float64 for func go goto if import int int16 int32 int64 int8
+words interface iota map nil package range return rune select string struct switch true type uint
+words uint16 uint32 uint64 uint8 uintptr var
+
+name shell
+files sh bash zsh ksh fish console shellscript dockerfile makefile mk make awk
+line_spaced #
+text " " \
+text ' '
+words alias break case cd continue declare do done echo elif else esac eval exec exit export false fi
+words for function if in local printf read readonly return select set shift source test then time trap
+words true unset until while
+words ADD ARG CMD COPY ENTRYPOINT ENV EXPOSE FROM HEALTHCHECK LABEL RUN USER VOLUME WORKDIR
+
+name powershell
+files ps1 psm1 psd1 pwsh ps
+case ignore
+letters $-
+block <# #>
+line #
+text @" "@
+text @' '@
+text " " `
+text ' '
+words begin break catch class continue data do dynamicparam else elseif end enum exit filter finally
+words for foreach from function if in param process return switch throw trap try until using while
+words -and -or -not -xor -eq -ne -gt -ge -lt -le -like -notlike -match -notmatch -contains
+words -notcontains -in -notin -replace -split -join -is -isnot -as -f $true $false $null $_
+
+name batch
+files bat cmd dos
+case ignore
+letters @
+line_spaced rem
+line_spaced @rem
+line_spaced ::
+string " "
+words call cd copy defined del do echo @echo else endlocal equ errorlevel exist exit for geq goto gtr if
+words in leq lss md mkdir move neq not off on pause popd pushd rd rmdir set setlocal shift start title
+words type xcopy
+
+name autohotkey
+files ahk ah2 ahk2
+case ignore
+letters #
+line_spaced ;
+block /* */
+string " " `
+string ' ' `
+words #if #hotif #include #maxthreadsperhotkey #noenv #notrayicon #persistent #requires #singleinstance
+words #usehook #warn
+words and as break case catch class continue default else extends false finally for get global gosub goto
+words if ifwinactive ifwinexist in is isset local loop new not or return set static super switch this
+words throw true try unset until while
+
+name json
+files json jsonc json5 geojson webmanifest
+line //
+block /* */
+string " " \
+key :
+words true false null
+
+name yaml
+files yaml yml
+case ignore
+line_spaced #
+string " " \
+string ' '
+key :
+words true false null
+
+name toml
+files toml
+line #
+text """ """ \
+text ''' '''
+string " " \
+string ' '
+section [
+key =
+words true false inf nan
+
+name ini
+files ini cfg conf config properties env editorconfig service desktop
+case ignore
+line_spaced ;
+line_spaced #
+string " "
+section [
+key =
+words true false yes no on off
+
+name sql
+files sql sqlite mysql postgresql postgres
+case ignore
+line --
+block /* */
+text ' '
+string " "
+words add all alter and any as asc autoincrement begin between bigint blob boolean by cascade case char
+words check column commit constraint create cross database date decimal declare default delete desc
+words distinct drop else end except exec exists explain false float foreign from full function grant
+words group having if in index inner insert int integer intersect into is join key left like limit not
+words null numeric offset on or order outer over partition pragma primary procedure references replace
+words returning revoke right rollback row rows select set table temporary text then timestamp to
+words transaction trigger true truncate union unique update using values varchar view when where with
+
+name css
+files css scss less sass
+letters -@!
+block /* */
+line_spaced //
+string " " \
+string ' ' \
+key :
+words @charset @container @extend @font-face @import @include @keyframes @layer @media @mixin @property
+words @supports @use !important auto inherit initial none unset var calc
+
+name html
+files html htm xhtml xml svg xsl xslt xsd plist csproj vbproj props targets xaml vue
+tags yes
+block <!-- -->
+block <![CDATA[ ]]>

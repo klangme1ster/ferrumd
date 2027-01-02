@@ -13,6 +13,7 @@ use ferrumd_editor::{Editor, LineChange};
 use crate::canvas::Canvas;
 use crate::content::Role;
 use crate::highlight::{self, Ink, LineKind};
+use crate::languages::{self, Id};
 use crate::scroll::{self, MARGIN, offset_at, spot};
 use crate::theme::Theme;
 use crate::view::{color, metrics, paint_buffer};
@@ -28,6 +29,7 @@ const CACHE_BYTES: usize = if cfg!(test) { 20_000 } else { 200_000 };
 const CODE: Role = Role::Code {
     first: false,
     last: false,
+    language: 0,
 };
 
 /// Layout and scroll position of the source; the text itself is in the `Editor`.
@@ -58,6 +60,10 @@ pub struct SourceView {
     pub highlights: Vec<Range<usize>>,
     /// The text is not Markdown. Call `reset` after a change.
     pub plain: bool,
+    /// Of a text that is not Markdown.
+    language: Id,
+    /// Whether code is colored.
+    colors: bool,
 }
 
 impl SourceView {
@@ -96,6 +102,22 @@ impl SourceView {
         self.cached = 0;
     }
 
+    /// Names the language of a text that is not Markdown.
+    pub fn set_language(&mut self, language: Id) {
+        if self.language != language {
+            self.language = language;
+            self.kinds.clear();
+        }
+    }
+
+    /// Whether code in known languages is colored.
+    pub fn set_colors(&mut self, colors: bool) {
+        if self.colors != colors {
+            self.colors = colors;
+            self.kinds.clear();
+        }
+    }
+
     /// Measures a line again, after its composed text changed.
     pub fn invalidate(&mut self, line: usize) {
         if let Some(exact) = self.exact.get_mut(line) {
@@ -112,7 +134,12 @@ impl SourceView {
     /// all lines have to be looked at again.
     fn update_kinds(&mut self, editor: &Editor, changes: &[LineChange]) -> bool {
         if self.plain {
-            self.kinds.resize(editor.line_count(), LineKind::Plain);
+            if self.language == 0 || !self.colors {
+                self.kinds.clear();
+                self.kinds.resize(editor.line_count(), LineKind::Plain);
+            } else {
+                self.update_states(editor, changes);
+            }
             return true;
         }
         for &LineChange {
@@ -141,6 +168,48 @@ impl SourceView {
         self.kinds.len() == editor.line_count()
     }
 
+    /// Follows comments and strings from the first changed line on, as far as they reach.
+    fn update_states(&mut self, editor: &Editor, changes: &[LineChange]) {
+        let count = editor.line_count();
+        // The lines that have to be looked at in any case.
+        let (mut start, mut end) = (usize::MAX, 0);
+        for &LineChange {
+            first,
+            removed,
+            inserted,
+        } in changes
+        {
+            if first + removed > self.kinds.len() {
+                self.kinds.clear();
+                break;
+            }
+            let new = std::iter::repeat_n(LineKind::Plain, inserted);
+            self.kinds.splice(first..first + removed, new);
+            start = start.min(first);
+            end = end.max(first + removed) + inserted - removed;
+        }
+        if self.kinds.len() != count {
+            self.kinds.clear();
+            self.kinds.resize(count, LineKind::Plain);
+            (start, end) = (0, count);
+        }
+        let language = self.language;
+        let mut state = match start.checked_sub(1).and_then(|line| self.kinds.get(line)) {
+            Some(&LineKind::Lang(_, state)) => {
+                languages::advance(language, state, editor.line(start - 1))
+            }
+            _ => 0,
+        };
+        for line in start..count {
+            let kind = LineKind::Lang(language, state);
+            if line >= end && self.kinds[line] == kind {
+                break;
+            }
+            self.kinds[line] = kind;
+            state = languages::advance(language, state, editor.line(line));
+        }
+    }
+
     /// Takes over size and text changes; must be called before the other methods.
     pub fn sync(&mut self, editor: &mut Editor, width: f32, height: f32, scale: f32) {
         let reflow = width != self.width || scale != self.scale;
@@ -154,7 +223,7 @@ impl SourceView {
         }
         if !self.update_kinds(editor, &changes) || self.kinds.is_empty() {
             let lines = (0..editor.line_count()).map(|i| editor.line(i));
-            self.kinds = highlight::line_kinds(lines);
+            self.kinds = highlight::line_kinds(lines, self.colors);
         }
         if reflow || self.heights.is_empty() {
             self.heights = (0..editor.line_count())
@@ -199,15 +268,9 @@ impl SourceView {
             Entry::Vacant(entry) => entry,
         };
         let attrs = |ink: Ink| {
-            let ink_color = match ink {
-                Ink::Text => theme.text,
-                Ink::Accent => theme.link,
-                Ink::Code => theme.code,
-                Ink::Muted => theme.muted,
-            };
             let attrs = Attrs::new()
                 .family(Family::Monospace)
-                .color(color(ink_color));
+                .color(color(ink.color(theme)));
             if kind == LineKind::Heading {
                 attrs.weight(Weight::BOLD)
             } else {
@@ -710,6 +773,7 @@ mod tests {
     fn colors_after_edits_match_a_fresh_pass() {
         let mut editor = Editor::new("text\n# head\n\n```\ncode\n```\n> q\nend".to_owned());
         let mut view = SourceView::default();
+        view.set_colors(true);
         view.sync(&mut editor, 400.0, 300.0, 1.0);
         // Ordinary typing, a new fence, typing inside the block, undoing the fence.
         type Change = fn(&mut Editor);
@@ -723,8 +787,56 @@ mod tests {
         for change in changes {
             change(&mut editor);
             view.sync(&mut editor, 400.0, 300.0, 1.0);
-            let fresh = highlight::line_kinds((0..editor.line_count()).map(|i| editor.line(i)));
+            let fresh =
+                highlight::line_kinds((0..editor.line_count()).map(|i| editor.line(i)), true);
             assert_eq!(view.kinds, fresh, "{:?}", editor.text());
+        }
+    }
+
+    #[test]
+    fn states_after_edits_match_a_fresh_pass() {
+        let text = "a\n/* b\nc */ d\ne\n\"f\"\n".repeat(3);
+        let mut editor = Editor::new(text);
+        let mut view = SourceView {
+            plain: true,
+            ..SourceView::default()
+        };
+        view.set_language(languages::of_info("rust"));
+        view.set_colors(true);
+        view.sync(&mut editor, 400.0, 300.0, 1.0);
+        let mut seed = 3u32;
+        let mut next = |below: usize| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 16) as usize % below
+        };
+        for round in 0..600 {
+            for _ in 0..=next(3) {
+                editor.set_cursor(next(editor.text().len() + 1), false);
+                match next(5) {
+                    0 => editor.paste("/*"),
+                    1 => editor.paste("*/\n\n"),
+                    2 => editor.paste("\""),
+                    3 => editor.undo(),
+                    _ => {
+                        editor.set_cursor(next(editor.text().len() + 1), true);
+                        editor.paste("x");
+                        editor.paste("a\n/* b\nc\n*/ \"d");
+                    }
+                }
+            }
+            view.sync(&mut editor, 400.0, 300.0, 1.0);
+            let mut state = 0;
+            for line in 0..editor.line_count() {
+                let kind = LineKind::Lang(view.language, state);
+                assert_eq!(
+                    view.kinds[line],
+                    kind,
+                    "{round}: {line} {:?}",
+                    editor.text()
+                );
+                state = languages::advance(view.language, state, editor.line(line));
+            }
+            assert_eq!(view.kinds.len(), editor.line_count());
         }
     }
 }

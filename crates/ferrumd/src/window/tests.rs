@@ -2113,3 +2113,40 @@ fn line_breaks_are_shown_if_the_user_wants_them() {
     app.restore_memory(store);
     assert_eq!(shown(&mut app), "threey\nxfour");
 }
+
+#[test]
+fn code_is_colored_unless_the_user_switches_it_off() {
+    let block = format!("/*\n{}*/\nlet x = 1;\n", "fn a\n".repeat(60));
+    let source = format!("```rust\n{block}```\n\n```\nlet x\n```\n");
+    let (mut app, path) = app("colors", source.as_bytes());
+    let keyword = crate::view::color(app.theme().keyword);
+    // The words that are colored in the formatted text, from the end of the code on.
+    let colored = |app: &mut App| {
+        app.command(Command::Preview, None);
+        let size = (app.size.0 as usize, app.size.1 as usize);
+        let App { tabs, fonts, .. } = app;
+        let view = &mut tabs[0].view;
+        view.end(fonts);
+        let mut pixels = vec![0; size.0 * size.1];
+        app.render(&mut Canvas::new(&mut pixels, size.0, size.1));
+        app.tabs[0].view.glyphs_in(keyword)
+    };
+    assert_eq!(colored(&mut app), 3, "only `let` behind the comment");
+    app.command(Command::SyntaxColors, None);
+    assert_eq!(colored(&mut app), 0);
+    assert!(!app.checked().contains(&Command::SyntaxColors));
+    app.command(Command::SyntaxColors, None);
+    // Without its beginning the comment is code, also in the later pieces of the block.
+    app.tab_mut().editor.set_cursor(8, false);
+    app.tab_mut().editor.set_cursor(10, true);
+    app.tab_mut().editor.paste("");
+    app.tab_mut().refresh_view();
+    assert!(colored(&mut app) > 20);
+    app.command(Command::SyntaxColors, None);
+    let store = path.with_file_name("state");
+    app.memory_path = Some(store.clone());
+    app.store_memory();
+    app.command(Command::SyntaxColors, None);
+    app.restore_memory(store);
+    assert_eq!(colored(&mut app), 0);
+}

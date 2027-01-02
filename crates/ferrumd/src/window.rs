@@ -45,6 +45,7 @@ use crate::file::{self, Loaded, SaveError};
 use crate::icon;
 use crate::images;
 use crate::keys::{self, Held};
+use crate::languages;
 use crate::links::{self, Target};
 use crate::recovery::Recovery;
 use crate::report::{self, Log, Work};
@@ -148,6 +149,7 @@ pub enum Command {
     Source,
     /// Shows every line break of a paragraph, or only those Markdown means to be.
     LineBreaks,
+    SyntaxColors,
     Sidebar,
     Files,
     Outline,
@@ -318,16 +320,18 @@ pub fn run(
         let _ = proxy.send_event(());
     });
     let fonts = fonts.join().map_err(|_| "loading the fonts failed")?;
+    // Measurements must not depend on, or change, what the user did before.
+    let memory = state::default_path().filter(|_| !args.timing);
+    if let Some(path) = &memory {
+        languages::set_folder(path.with_file_name("languages"));
+    }
     let mut app = App::new(started, args, loaded, fonts);
     app.log.step("fonts and first file loaded");
     #[cfg(target_os = "linux")]
     {
         app.wake = Some(events.create_proxy());
     }
-    // Measurements must not depend on, or change, what the user did before.
-    if !app.args.timing
-        && let Some(path) = state::default_path()
-    {
+    if let Some(path) = memory {
         let copies = path.with_file_name("recovery");
         report::note_crashes(path.with_file_name(CRASH));
         app.restore_memory(path);
@@ -522,6 +526,7 @@ impl App {
         self.memory = memory;
         let line_breaks = self.keeps_line_breaks();
         self.tab_mut().view.set_line_breaks(line_breaks);
+        self.apply_colors();
         if self.memory.code_font.is_some() {
             self.apply_code_font();
         }
@@ -1105,6 +1110,9 @@ impl App {
         if self.keeps_line_breaks() {
             checked.push(Command::LineBreaks);
         }
+        if self.shows_colors() {
+            checked.push(Command::SyntaxColors);
+        }
         if self.sidebar.shown == Listed::Documents {
             checked.push(Command::Documents);
         }
@@ -1328,6 +1336,8 @@ impl App {
         // The help is written for lines of any width.
         tab.view.set_line_breaks(line_breaks && !tab.help);
         tab.source.restyle();
+        self.apply_colors();
+        let tab = self.tab_mut();
         if mode != Mode::Source {
             tab.refresh_view();
         }
@@ -1565,6 +1575,19 @@ impl App {
     /// Whether the formatted text shows every line break.
     fn keeps_line_breaks(&self) -> bool {
         self.memory.line_breaks == Some(true)
+    }
+
+    /// Whether source code is colored.
+    fn shows_colors(&self) -> bool {
+        self.memory.colors != Some(false)
+    }
+
+    /// Tells the current tab whether to color source code. Others are told when they are shown.
+    fn apply_colors(&mut self) {
+        let colors = self.shows_colors();
+        let tab = self.tab_mut();
+        tab.view.set_colors(colors);
+        tab.source.set_colors(colors);
     }
 
     /// Switches between source and formatted view.
@@ -2396,6 +2419,10 @@ impl App {
                 // Other tabs follow when they are shown.
                 let tab = self.tab_mut();
                 tab.view.set_line_breaks(shown && !tab.help);
+            }
+            Command::SyntaxColors => {
+                self.memory.colors = Some(!self.shows_colors());
+                self.apply_colors();
             }
             Command::Sidebar => self.sidebar.visible = !self.sidebar.visible,
             Command::Files => (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Files),

@@ -15,8 +15,10 @@ use ferrumd_syntax::Align;
 
 use crate::canvas::Canvas;
 use crate::content::{Document, Item, ItemKind, Role, Span, Style, Text};
+use crate::highlight::Ink;
 use crate::html::Length;
 use crate::images::Images;
+use crate::languages::{self, Id, State};
 use crate::scroll::{self, MARGIN, Spot, offset_at, spot};
 use crate::theme::{LIGHT, Theme};
 
@@ -53,9 +55,41 @@ pub(crate) fn metrics(role: Role, scale: f32) -> Metrics {
 fn code_padding(role: Role, scale: f32) -> (f32, f32) {
     let pad = |on: bool| if on { 8.0 * scale } else { 0.0 };
     match role {
-        Role::Code { first, last } => (pad(first), pad(last)),
+        Role::Code { first, last, .. } => (pad(first), pad(last)),
         _ => (0.0, 0.0),
     }
+}
+
+/// Whether an item is the first piece of a code block, and the language of it.
+fn code_of(item: &Item) -> Option<(bool, Id)> {
+    match item.kind {
+        ItemKind::Text {
+            role: Role::Code {
+                first, language, ..
+            },
+            ..
+        } => Some((first, language)),
+        _ => None,
+    }
+}
+
+/// Splits code into parts with colors. A line end belongs to the part before it.
+fn code_parts(text: &str, language: Id, mut state: State) -> Vec<(Range<usize>, Ink)> {
+    let mut parts: Vec<(Range<usize>, Ink)> = Vec::new();
+    let mut start = 0;
+    for line in text.split_inclusive('\n') {
+        let content = line.strip_suffix('\n').unwrap_or(line);
+        for (range, ink) in languages::spans(language, state, content) {
+            parts.push((start + range.start..start + range.end, ink));
+        }
+        state = languages::advance(language, state, content);
+        start += line.len();
+        match parts.last_mut() {
+            Some((last, _)) => last.end = start,
+            None => parts.push((0..start, Ink::Text)),
+        }
+    }
+    parts
 }
 
 /// A position in the shown text. Items and parts (table cells) are counted in reading order.
@@ -166,6 +200,11 @@ pub struct View {
     exact: Vec<bool>,
     /// Shaped items by their number.
     cache: HashMap<usize, Shaped>,
+    /// The first piece of the code block that was last colored, and the states in which its
+    /// pieces begin, as far as they are known.
+    states: (usize, Vec<State>),
+    /// Whether code in known languages is colored.
+    colors: bool,
     width: f32,
     height: f32,
     scale: f32,
@@ -192,6 +231,8 @@ impl View {
             heights: vec![0.0; count],
             exact: vec![false; count],
             cache: HashMap::new(),
+            states: (0, Vec::new()),
+            colors: false,
             width: 0.0,
             height: 0.0,
             scale: 1.0,
@@ -214,10 +255,10 @@ impl View {
         let top = self.top.min(document.items.len().saturating_sub(1));
         let (width, height, scale, theme, offset) =
             (self.width, self.height, self.scale, self.theme, self.offset);
-        let (images, wide) = (self.images.take(), self.wide);
+        let (images, wide, colors) = (self.images.take(), self.wide, self.colors);
         *self = View::new(document);
         self.images = images.into();
-        self.wide = wide;
+        (self.wide, self.colors) = (wide, colors);
         // The images may have changed together with the text.
         self.images.get_mut().forget();
         (self.theme, self.top, self.offset) = (theme, top, offset);
@@ -240,8 +281,12 @@ impl View {
     pub fn update(&mut self, text: &str) {
         self.selection = None;
         self.hide_line();
+        self.states.1.clear();
         match self.document.update(text) {
-            Some((replaced, count)) => self.splice(replaced, count),
+            Some((replaced, count)) => {
+                self.splice(replaced.clone(), count);
+                self.recolor(replaced.start + count);
+            }
             None => {
                 let count = self.items().len();
                 self.cache.clear();
@@ -250,6 +295,50 @@ impl View {
                 self.top = self.top.min(count.saturating_sub(1));
             }
         }
+    }
+
+    /// Shapes the rest of a code block again if `index` is inside one: a comment that was opened
+    /// before it may reach into it.
+    fn recolor(&mut self, index: usize) {
+        let rest = self.items()[index.min(self.items().len())..]
+            .iter()
+            .take_while(|item| {
+                code_of(item).is_some_and(|(first, language)| !first && language > 0)
+            })
+            .count();
+        // The height stays, because colors do not change the width of the letters.
+        self.cache.retain(|i, _| !(index..index + rest).contains(i));
+    }
+
+    /// The language of a piece of code and the state in which it begins.
+    fn code_state(&mut self, index: usize) -> (Id, State) {
+        let Some((_, language)) = code_of(&self.items()[index]).filter(|_| self.colors) else {
+            return (0, 0);
+        };
+        if language == 0 {
+            return (0, 0);
+        }
+        let is_first = |i: &usize| code_of(&self.items()[*i]).is_none_or(|(first, _)| first);
+        let start = (0..=index).rev().find(is_first).unwrap_or(0);
+        let (known, mut states) = std::mem::take(&mut self.states);
+        if known != start || states.is_empty() {
+            states = vec![0];
+        }
+        while states.len() <= index - start {
+            let last = states.len() - 1;
+            let mut state = states[last];
+            if let ItemKind::Text { text, .. } = &self.items()[start + last].kind {
+                for span in self.document.spans(text) {
+                    for line in span.text.split('\n') {
+                        state = languages::advance(language, state, line);
+                    }
+                }
+            }
+            states.push(state);
+        }
+        let state = states[index - start];
+        self.states = (start, states);
+        (language, state)
     }
 
     /// Follows a change of the document in which `count` items took the place of others.
@@ -587,6 +676,7 @@ impl View {
         role: Role,
         width: f32,
         align: Option<cosmic_text::Align>,
+        (language, state): (Id, State),
     ) -> (Buffer, Vec<Rc<str>>, Vec<Picture>) {
         let theme = self.theme();
         let base = metrics(role, self.scale);
@@ -626,7 +716,7 @@ impl View {
         let unused = attrs(Style::default(), 0).stretch(Stretch::UltraCondensed);
         let mut links: Vec<Rc<str>> = Vec::new();
         let mut pictures = Vec::new();
-        let rich: Vec<(&str, Attrs)> = spans
+        let mut rich: Vec<(&str, Attrs)> = spans
             .iter()
             .flat_map(|span| {
                 // Link 0 means none.
@@ -659,6 +749,13 @@ impl View {
             })
             .filter(|(text, _)| !text.is_empty())
             .collect();
+        if let ([(text, plain)], true) = (&rich[..], language > 0) {
+            let (text, plain) = (*text, plain.clone());
+            rich = code_parts(text, language, state)
+                .into_iter()
+                .map(|(range, ink)| (&text[range], plain.clone().color(color(ink.color(theme)))))
+                .collect();
+        }
         buffer.set_rich_text(rich, &unused, Shaping::Advanced, align);
         buffer.shape_until_scroll(fonts, false);
         (buffer, links, pictures)
@@ -694,6 +791,7 @@ impl View {
         if self.cache.contains_key(&index) {
             return;
         }
+        let code = self.code_state(index);
         let item = &self.items()[index];
         let width = self.item_width(item);
         let s = self.scale;
@@ -728,7 +826,7 @@ impl View {
                     _ => line_align(item.align),
                 };
                 let (buffer, links, pictures) =
-                    self.buffer(fonts, &spans, *role, width - 2.0 * padding, align);
+                    self.buffer(fonts, &spans, *role, width - 2.0 * padding, align, code);
                 let (above, below) = code_padding(*role, s);
                 let height = text_height(&buffer) + above + below;
                 let part = Part {
@@ -755,7 +853,7 @@ impl View {
                     let inner = (column - 16.0 * s).max(10.0);
                     let spans = spans(parts.len(), cell);
                     let (buffer, links, pictures) =
-                        self.buffer(fonts, &spans, Role::Body, inner, line_align(*align));
+                        self.buffer(fonts, &spans, Role::Body, inner, line_align(*align), code);
                     height = height.max(text_height(&buffer));
                     parts.push(Part {
                         buffer,
@@ -853,6 +951,25 @@ impl View {
             self.cache.clear();
             self.exact.fill(false);
         }
+    }
+
+    /// Whether code in known languages is colored.
+    pub fn set_colors(&mut self, colors: bool) {
+        if self.colors != colors {
+            self.colors = colors;
+            self.cache.clear();
+        }
+    }
+
+    /// How many shaped glyphs have a color.
+    #[cfg(test)]
+    pub fn glyphs_in(&self, wanted: cosmic_text::Color) -> usize {
+        let parts = self.cache.values().flat_map(|shaped| &shaped.parts);
+        parts
+            .flat_map(|part| part.buffer.layout_runs())
+            .flat_map(|run| run.glyphs)
+            .filter(|glyph| glyph.color_opt == Some(wanted))
+            .count()
     }
 
     /// Frees the shaped text, for a document that is not shown.

@@ -54,7 +54,7 @@ no measurable change of `keystroke`. Nothing new runs at the start or while idle
   `content.rs` (`SoftLineBreak`); editing the preview has to pass its tests in both settings.
 
 ### D. Customization
-- [ ] **13. Syntax colors.** One small lexer (comments, strings, numbers, keywords) driven by language files of
+- [x] **13. Syntax colors.** One small lexer (comments, strings, numbers, keywords) driven by language files of
   `key value` lines; the state at the end of a line is passed on to the next. For code files and for
   fenced blocks in preview and source, only when shaped for the screen. Built in: Rust, Python,
   JavaScript/TypeScript, C/C++, C#, Java, Go, Shell, PowerShell, Batch, AutoHotkey, JSON, YAML, TOML, INI,

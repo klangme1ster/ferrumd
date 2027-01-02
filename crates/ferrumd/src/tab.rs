@@ -9,6 +9,7 @@ use crate::content;
 use crate::file;
 use crate::file::{Loaded, Seen};
 use crate::keys;
+use crate::languages;
 use crate::sidebar::{is_image, is_markdown};
 use crate::source_view::SourceView;
 use crate::view::View;
@@ -206,6 +207,9 @@ impl Tab {
     /// Reads the text in the way that fits the name of the file from now on.
     fn set_kind(&mut self, file: &Path) {
         let kind = Kind::of(file);
+        if kind == Kind::Text {
+            self.source.set_language(languages::of_file(file));
+        }
         if kind == self.kind {
             return;
         }

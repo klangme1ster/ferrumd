@@ -19,6 +19,7 @@ use ferrumd_syntax::{Alert, Align, Block, BlockKind, Options, Segment, join, par
 
 use crate::html::{self, Kind, Part};
 use crate::images;
+use crate::languages::{self, Id};
 
 /// Long code blocks are cut into pieces so that only visible lines get shaped.
 const CODE_CHUNK_LINES: usize = 40;
@@ -174,6 +175,8 @@ pub enum Role {
     Code {
         first: bool,
         last: bool,
+        /// The language it is written in, see `languages`.
+        language: Id,
     },
 }
 
@@ -1031,7 +1034,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Adds text that is shown as written, in pieces that can be laid out one by one.
-    fn literal(&mut self, segments: &[Segment], style: Style, gap: f32) {
+    fn literal(&mut self, segments: &[Segment], style: Style, language: Id, gap: f32) {
         let mut chunks = segments.chunks(CODE_CHUNK_LINES).peekable();
         let (mut gap, mut first) = (gap, true);
         loop {
@@ -1044,7 +1047,12 @@ impl<'a> Builder<'a> {
                 segments: chunk.into(),
                 style,
             };
-            self.text(text, Role::Code { first, last }, gap);
+            let role = Role::Code {
+                first,
+                last,
+                language,
+            };
+            self.text(text, role, gap);
             (gap, first) = (0.0, false);
             if last {
                 break;
@@ -1081,12 +1089,14 @@ impl<'a> Builder<'a> {
                 self.text(inline(Style::BOLD), Role::Heading(*level), 26.0);
             }
             BlockKind::ThematicBreak => self.push(ItemKind::Rule, 18.0),
-            BlockKind::CodeBlock { .. } => {
-                self.literal(&block.text, Style::default(), self.gap());
+            BlockKind::CodeBlock { info, .. } => {
+                let info = self.source.get(info.clone()).unwrap_or_default();
+                let language = languages::of_info(info);
+                self.literal(&block.text, Style::default(), language, self.gap());
             }
-            BlockKind::MathBlock => self.literal(&block.text, Style::MUTED, self.gap()),
+            BlockKind::MathBlock => self.literal(&block.text, Style::MUTED, 0, self.gap()),
             BlockKind::HtmlBlock => self.html(block),
-            BlockKind::FrontMatter => self.literal(&block.text, Style::MUTED, 0.0),
+            BlockKind::FrontMatter => self.literal(&block.text, Style::MUTED, 0, 0.0),
             BlockKind::BlockQuote { alert } => self.quote(block, *alert),
             BlockKind::List { start, tight, .. } => self.list(block, *start, *tight),
             BlockKind::FootnoteDefinition { label } => {
@@ -1266,7 +1276,7 @@ impl Builder<'_> {
             self.context = context;
         }
         self.position = block.span.start;
-        self.literal(&block.text, Style::MUTED, self.gap());
+        self.literal(&block.text, Style::MUTED, 0, self.gap());
     }
 
     /// Leaves a container, if it is open.
@@ -1479,7 +1489,12 @@ impl Builder<'_> {
         let content = &text[range.clone()];
         let start = range.start + usize::from(content.starts_with('\n'));
         let end = range.end - usize::from(content.ends_with('\n') && start < range.end);
-        self.literal(&cut(segments, &(start..end)), Style::default(), self.gap());
+        self.literal(
+            &cut(segments, &(start..end)),
+            Style::default(),
+            0,
+            self.gap(),
+        );
         Some(())
     }
 
