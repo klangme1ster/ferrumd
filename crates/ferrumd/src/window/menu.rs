@@ -1,5 +1,7 @@
 //! The menus: what they contain, and drawing them.
 
+use std::path::{Path, PathBuf};
+
 use super::Command;
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
@@ -107,27 +109,138 @@ pub const MENUS: [(&str, &[Entry]); 6] = [
     ),
 ];
 
+/// What the right button offers for a tab without a file.
+const TEXT_TAB: &[Entry] = &[
+    Some(("Close", "", Command::Target(OnTarget::Close))),
+    Some(("Close Others", "", Command::Target(OnTarget::CloseOthers))),
+];
+
+/// For a tab with a file.
+const FILE_TAB: &[Entry] = &[
+    Some(("Copy Name", "", Command::Target(OnTarget::CopyName))),
+    Some(("Copy Path", "", Command::Target(OnTarget::CopyPath))),
+    Some((
+        "Show in Folder",
+        "",
+        Command::Target(OnTarget::ShowInFolder),
+    )),
+    None,
+    TEXT_TAB[0],
+    TEXT_TAB[1],
+];
+
+/// For a file in the tree.
+const FILE: &[Entry] = &[
+    Some(("Open", "", Command::Target(OnTarget::Open))),
+    None,
+    FILE_TAB[0],
+    FILE_TAB[1],
+    FILE_TAB[2],
+];
+
+/// For a folder in the tree.
+const FOLDER: &[Entry] = &[FILE_TAB[0], FILE_TAB[1], FILE_TAB[2]];
+
+/// What the entries of a context menu do with its target.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum OnTarget {
+    Open,
+    CopyName,
+    CopyPath,
+    /// Opens the file manager.
+    ShowInFolder,
+    Close,
+    CloseOthers,
+}
+
+/// What was clicked with the right button.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Target {
+    /// The id of a tab, and its file.
+    Tab(u64, Option<PathBuf>),
+    /// In the tree.
+    File(PathBuf),
+    Folder(PathBuf),
+}
+
+impl Target {
+    /// The file or folder.
+    pub fn path(&self) -> Option<&Path> {
+        match self {
+            Target::Tab(_, path) => path.as_deref(),
+            Target::File(path) | Target::Folder(path) => Some(path),
+        }
+    }
+
+    /// The entries of its menu.
+    fn entries(&self) -> &'static [Entry] {
+        match self {
+            Target::Tab(_, None) => TEXT_TAB,
+            Target::Tab(_, Some(_)) => FILE_TAB,
+            Target::File(_) => FILE,
+            Target::Folder(_) => FOLDER,
+        }
+    }
+}
+
+/// An open context menu.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Context {
+    entries: &'static [Entry],
+    /// Where the pointer was.
+    at: (f32, f32),
+}
+
 /// The open menu.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Open {
     pub menu: usize,
     /// Entry chosen with the keyboard or under the pointer.
     pub selected: Option<usize>,
+    /// Shown instead of the numbered menu.
+    pub context: Option<Context>,
 }
 
 impl Open {
+    /// The numbered menu.
+    pub fn new(menu: usize) -> Open {
+        Open {
+            menu,
+            selected: None,
+            context: None,
+        }
+    }
+
+    /// The context menu of `target`.
+    pub fn on(target: &Target, at: (f32, f32)) -> Open {
+        let entries = target.entries();
+        Open {
+            context: Some(Context { entries, at }),
+            ..Open::new(0)
+        }
+    }
+
+    /// What the menu offers.
+    fn entries(&self) -> &'static [Entry] {
+        match self.context {
+            Some(context) => context.entries,
+            None => MENUS.get(self.menu).map_or(&[], |(_, entries)| entries),
+        }
+    }
+
     /// The command of the selected entry.
     pub fn command(&self) -> Option<Command> {
-        let (_, entries) = MENUS.get(self.menu)?;
-        entries.get(self.selected?)?.map(|(_, _, command)| command)
+        let entry = self.entries().get(self.selected?)?;
+        entry.map(|(_, _, command)| command)
     }
 
     /// Moves to the next or previous entry, over separators.
     pub fn step(&mut self, down: bool) {
-        let Some((_, entries)) = MENUS.get(self.menu) else {
-            return;
-        };
+        let entries = self.entries();
         let count = entries.len();
+        if count == 0 {
+            return;
+        }
         let mut at = self.selected.unwrap_or(if down { count - 1 } else { 0 });
         for _ in 0..count {
             at = if down {
@@ -144,7 +257,7 @@ impl Open {
 }
 
 /// Draws the open menu with its top left corner at `(x, y)`: the sections in a column and
-/// the entries of the chosen one beside it.
+/// the entries of the chosen one beside it. A context menu has only entries, and its own place.
 pub fn draw(
     canvas: &mut Canvas,
     pen: &mut Pen,
@@ -153,12 +266,11 @@ pub fn draw(
     (x, y): (f32, f32),
     checked: &[Command],
 ) {
-    let Some((_, entries)) = MENUS.get(open.menu) else {
-        return;
-    };
     let (theme, s) = (pen.theme, pen.scale);
     let row = (ROW_HEIGHT * s).round();
-    let separator = (9.0 * s).round();
+    if let Some(context) = open.context {
+        return list(canvas, pen, hits, open, context.at, 190.0 * s, checked);
+    }
     let sections = 100.0 * s;
     let head = Rect {
         x,
@@ -182,13 +294,38 @@ pub fn draw(
         pen.text(canvas, "▸", line, line.width - 16.0 * s, theme.muted, false);
         hits.add(line, Action::Menu(number));
     }
-    let x = x + sections;
-    let width = 270.0 * s;
+    list(
+        canvas,
+        pen,
+        hits,
+        open,
+        (x + sections, y),
+        270.0 * s,
+        checked,
+    );
+}
+
+/// Draws the entries of a menu, moved as far as needed to fit into the window.
+fn list(
+    canvas: &mut Canvas,
+    pen: &mut Pen,
+    hits: &mut Hits,
+    open: Open,
+    (x, y): (f32, f32),
+    width: f32,
+    checked: &[Command],
+) {
+    let entries = open.entries();
+    let (theme, s) = (pen.theme, pen.scale);
+    let row = (ROW_HEIGHT * s).round();
+    let separator = (9.0 * s).round();
     let height: f32 = entries
         .iter()
         .map(|e| if e.is_some() { row } else { separator })
         .sum::<f32>()
         + 8.0 * s;
+    let x = x.min(canvas.width as f32 - width).max(0.0).floor();
+    let y = y.min(canvas.height as f32 - height).max(0.0).floor();
     let area = Rect {
         x,
         y,

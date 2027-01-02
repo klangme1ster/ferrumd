@@ -58,9 +58,12 @@ pub struct Dialog {
 }
 
 /// The path without the prefix Windows puts before canonical paths.
-fn readable(path: &Path) -> String {
+pub(super) fn readable(path: &Path) -> String {
     let text = path.to_string_lossy();
-    text.strip_prefix(r"\\?\").unwrap_or(&text).to_owned()
+    match text.strip_prefix(r"\\?\UNC\") {
+        Some(share) => format!(r"\\{share}"),
+        None => text.strip_prefix(r"\\?\").unwrap_or(&text).to_owned(),
+    }
 }
 
 /// A folder as text that a name can be typed behind.

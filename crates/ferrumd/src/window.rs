@@ -7,6 +7,7 @@
 //! The submodules extend `App` by one topic each: menus, dialogs, finding, and keeping up with
 //! the disk.
 
+mod context;
 mod dialog;
 mod finding;
 mod menu;
@@ -53,10 +54,11 @@ use crate::tab::{Kind, Mode, Tab, identity};
 use crate::theme::{DARK, LIGHT, Theme};
 use crate::{Args, DEFAULT_SIZE, load};
 
+use self::context::Tip;
 use self::dialog::{Dialog, Purpose};
 use self::finding::FindBar;
 pub use self::finding::Toggle;
-use self::menu::MENUS;
+use self::menu::{MENUS, OnTarget};
 
 /// Longest time between the two clicks of a double click.
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
@@ -152,6 +154,8 @@ pub enum Command {
     /// Asks for the font of source and code.
     CodeFont,
     Help,
+    /// An entry of a context menu.
+    Target(OnTarget),
     /// Opens a text with measurements, for users who help to improve the program.
     Report,
 }
@@ -206,6 +210,10 @@ pub struct App {
     focus: Pane,
     sidebar: Sidebar,
     menu: Option<menu::Open>,
+    /// What the last context menu was opened for.
+    target: Option<menu::Target>,
+    /// The path that appears when the pointer rests on a name.
+    tip: Option<Tip>,
     dialog: Option<Dialog>,
     finder: FindBar,
     /// Set when the program should end.
@@ -391,6 +399,8 @@ impl App {
             focus: Pane::Source,
             sidebar,
             menu: None,
+            target: None,
+            tip: None,
             dialog: None,
             finder: FindBar::default(),
             exit: false,
@@ -942,6 +952,7 @@ impl App {
             }
         }
         let (preview, current) = (self.view_has_focus(), self.current_match());
+        let tip = self.tip_text();
         let mode = self.mode();
         let checked = self.checked();
         self.hits.clear();
@@ -1028,6 +1039,9 @@ impl App {
         if let Some(open) = self.menu {
             let at = (0.0, layout.bar.height);
             menu::draw(canvas, &mut pen, &mut self.hits, open, at, &checked);
+        }
+        if let Some(text) = tip {
+            context::draw_tip(canvas, &mut pen, self.pointer, &text);
         }
         if let Some(dialog) = &mut self.dialog {
             let whole = Rect {
@@ -1808,16 +1822,10 @@ impl App {
         match action {
             Action::Nothing => {}
             Action::Hamburger => {
-                self.menu = self.menu.is_none().then_some(menu::Open {
-                    menu: 0,
-                    selected: None,
-                });
+                self.menu = self.menu.is_none().then_some(menu::Open::new(0));
             }
             Action::Menu(menu) => {
-                self.menu = Some(menu::Open {
-                    menu,
-                    selected: None,
-                });
+                self.menu = Some(menu::Open::new(menu));
             }
             Action::Entry(command, _) => {
                 self.menu = None;
@@ -1988,6 +1996,7 @@ impl App {
 
     /// The left button was pressed.
     fn press(&mut self) {
+        self.hide_tip();
         let (x, y) = self.pointer;
         if let Some(edge) = self.edge_at(x as f32, y as f32) {
             self.drag = edge;
@@ -2141,6 +2150,7 @@ impl App {
             Drag::Selecting(pane) => pane,
             Drag::None => {
                 self.hover_menu();
+                self.hover_name();
                 return self.update_cursor();
             }
         };
@@ -2326,6 +2336,7 @@ impl App {
             Command::ZoomOut => self.zoom_by(self.focused_pane(), -1.0),
             Command::ZoomReset => self.set_zoom(self.focused_pane(), 1.0),
             Command::CodeFont => self.open_dialog(Purpose::CodeFont),
+            Command::Target(what) => self.on_target(what, previous),
             Command::Help => self.show_help(),
             Command::Report => self.show_report(),
         }
@@ -2507,8 +2518,8 @@ impl App {
         }
         if self.dialog.is_none() && *key == Key::Named(NamedKey::F10) {
             self.menu = Some(menu::Open {
-                menu: 0,
                 selected: Some(0),
+                ..menu::Open::new(0)
             });
             return;
         }
@@ -2552,7 +2563,7 @@ impl App {
         match key {
             Key::Named(NamedKey::ArrowDown) => open.step(true),
             Key::Named(NamedKey::ArrowUp) => open.step(false),
-            Key::Named(NamedKey::ArrowRight | NamedKey::ArrowLeft) => {
+            Key::Named(NamedKey::ArrowRight | NamedKey::ArrowLeft) if open.context.is_none() => {
                 let right = *key == Key::Named(NamedKey::ArrowRight);
                 open.menu = (open.menu + if right { 1 } else { menus - 1 }) % menus;
                 open.selected = Some(0);
@@ -2905,7 +2916,8 @@ impl ApplicationHandler for App {
             self.redraw_later();
         }
         let preview_due = self.preview_due.filter(|&due| Instant::now() < due);
-        let next = [preview_due, copy_due, watch_due, tree_due]
+        let tip_due = self.tend_tip();
+        let next = [preview_due, copy_due, watch_due, tree_due, tip_due]
             .into_iter()
             .flatten()
             .min();
@@ -2967,6 +2979,7 @@ impl App {
                 {
                     return;
                 }
+                self.hide_tip();
                 self.key(&event.logical_key, event.text.as_deref());
                 self.update_ime();
                 self.redraw_later();
@@ -3005,6 +3018,12 @@ impl App {
                 button: MouseButton::Middle,
                 ..
             } => self.middle_press(),
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Right,
+                ..
+            } => self.right_press(),
+            WindowEvent::CursorLeft { .. } => self.hide_tip(),
             // One event per file.
             WindowEvent::DroppedFile(path) => self.dropped(path),
             _ => {}

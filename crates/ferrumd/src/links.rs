@@ -102,6 +102,34 @@ pub fn open_external(address: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Shows a file or folder in the file manager; `path` without the prefix of canonical paths.
+pub fn show_in_folder(path: &str) -> std::io::Result<()> {
+    #[cfg(windows)]
+    let mut command = {
+        use std::os::windows::process::CommandExt;
+        let mut command = Command::new("explorer");
+        // The Explorer wants the quotes behind the comma; no name contains one.
+        command.raw_arg(format!("/select,\"{path}\""));
+        command
+    };
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = Command::new("open");
+        command.arg("-R").arg(path);
+        command
+    };
+    // There is no common way to select the file as well.
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let mut command = {
+        let mut command = Command::new("xdg-open");
+        command.arg(Path::new(path).parent().unwrap_or(Path::new("/")));
+        command
+    };
+    let mut child = command.spawn()?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -21,10 +21,10 @@ no measurable change of `keystroke`. Nothing new runs at the start or while idle
   others. `.txt` is no longer read as Markdown. `tab.rs`, `window.rs`.
 
 ### B. Tabs and files
-- [ ] **3. Menus from data.** Entries are built when a menu opens (names as `String`), so that context
-  menus, projects and theme files can use the same drawing and keyboard code. `window/menu.rs`.
-- [ ] **4. Context menus and tooltip.** Right click on a tab: Copy Name, Copy Path, Show in Folder,
-  Rename…, Open in New Window, Close, Close Others. On a file of the tree: Open, and the same without
+- [ ] **3. Menus from data.** Names as `String`, built when a menu opens; needed by steps 14 and 15 and
+  done with the first of them. Context menus already share drawing and keys with the main menu.
+- [x] **4. Context menus and tooltip.** (Rename and Open in New Window follow with steps 5 and 8.) Right
+  click on a tab: Copy Name, Copy Path, Show in Folder, Rename…, Open in New Window, Close, Close Others. On a file of the tree: Open, and the same without
   closing. The tooltip shows the full path after 500 ms; its timer only exists while the pointer rests on
   a tab. Show in Folder: `explorer /select,`, `open -R`, `xdg-open` with the folder.
 - [ ] **5. Rename.** A field with the name, the part before the extension selected. Files only. Refuses

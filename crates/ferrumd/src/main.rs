@@ -73,6 +73,7 @@ Editing: Ctrl+Z/Ctrl+Y undo and redo; Ctrl+X/C/V clipboard; Ctrl+Shift+C copy wi
 Ctrl+B bold; Ctrl+I italic; Ctrl+` code; Tab/Shift+Tab indent or next/previous table cell;
 Shift+Enter new line in the paragraph.
 Everywhere: drag selects, double click selects a word; Ctrl+A all; middle click closes a tab;
+right click on a tab or in the file tree offers more;
 files and folders dropped on the window are opened.";
 
 /// The start screen when no file is given.

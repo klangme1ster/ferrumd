@@ -1688,3 +1688,91 @@ fn saving_under_another_name_changes_the_kind() {
     );
     draw(&mut app);
 }
+
+/// The middle of what does `action`.
+fn place_of(app: &App, action: Action) -> (f32, f32) {
+    let found = app.hits.0.iter().find(|(_, a)| *a == action);
+    let (area, _) = found.expect("on screen");
+    (area.x + area.width / 2.0, area.y + area.height / 2.0)
+}
+
+fn right_click(app: &mut App, action: Action) {
+    draw(app);
+    let (x, y) = place_of(app, action);
+    app.pointer = (f64::from(x), f64::from(y));
+    app.right_press();
+    draw(app);
+}
+
+/// Clicks on an entry of the open menu.
+fn choose(app: &mut App, what: OnTarget) {
+    let entry = |a: &Action| matches!(a, Action::Entry(c, _) if *c == Command::Target(what));
+    let action = app.hits.0.iter().map(|(_, a)| *a).find(entry);
+    let (x, y) = place_of(app, action.expect("in the menu"));
+    click(app, x, y);
+}
+
+#[test]
+fn tabs_have_a_context_menu() {
+    let (mut app, path) = app("tabmenu", b"first\n");
+    for name in ["b.md", "c.md", "d.md"] {
+        let file = path.with_file_name(name);
+        fs::write(&file, name).expect("write");
+        assert!(app.open_file(file));
+    }
+    let names = |app: &App| {
+        let names: Vec<String> = app.tabs.iter().map(Tab::name).collect();
+        names.join(" ")
+    };
+    // It is about the tab under the pointer, not the shown one.
+    right_click(&mut app, Action::Tab(1));
+    choose(&mut app, OnTarget::Close);
+    assert_eq!((names(&app).as_str(), app.active), ("a.md c.md d.md", 2));
+    assert!(app.menu.is_none());
+    // Unsaved texts stay, and closing them takes a second request.
+    app.edit(|e| e.type_text("x"));
+    right_click(&mut app, Action::Tab(0));
+    choose(&mut app, OnTarget::CloseOthers);
+    assert_eq!((names(&app).as_str(), app.active), ("a.md d.md", 0));
+    for left in [2, 1] {
+        right_click(&mut app, Action::Tab(1));
+        choose(&mut app, OnTarget::Close);
+        assert_eq!(app.tabs.len(), left);
+    }
+    // The keys work as in the other menus.
+    app.new_tab();
+    right_click(&mut app, Action::Tab(1));
+    named(&mut app, NamedKey::ArrowRight);
+    named(&mut app, NamedKey::ArrowDown);
+    named(&mut app, NamedKey::Enter);
+    assert_eq!(names(&app), "a.md");
+    // A click beside it only closes it.
+    right_click(&mut app, Action::Tab(0));
+    click(&mut app, 900.0, 700.0);
+    assert!(app.menu.is_none() && app.tabs.len() == 1);
+}
+
+#[test]
+fn files_in_the_tree_have_a_context_menu_and_show_their_path() {
+    let (mut app, path) = app("treemenu", b"first\n");
+    let other = path.with_file_name("b.md");
+    fs::write(&other, "second\n").expect("write");
+    app.sidebar.visible = true;
+    app.sidebar.refresh();
+    let row = app.sidebar.entries.iter().position(|e| e.name == "b.md");
+    let row = Action::File(row.expect("listed"));
+    draw(&mut app);
+    let (x, y) = place_of(&app, row);
+    app.pointer = (f64::from(x), f64::from(y));
+    app.moved();
+    assert!(app.tip_text().is_none() && app.tend_tip().is_some());
+    std::thread::sleep(Duration::from_millis(520));
+    assert!(app.tend_tip().is_none());
+    let tip = app.tip_text().expect("shown");
+    assert!(tip.ends_with("b.md") && !tip.starts_with(r"\\?\"), "{tip}");
+    draw(&mut app);
+    right_click(&mut app, row);
+    assert!(app.tip_text().is_none());
+    choose(&mut app, OnTarget::Open);
+    assert_eq!(app.tab().editor.text(), "second\n");
+}
