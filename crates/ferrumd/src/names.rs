@@ -13,7 +13,7 @@ use ferrumd_editor::Editor;
 
 use crate::folder::SKIPPED;
 use crate::images;
-use crate::sidebar::{Entry, is_text};
+use crate::sidebar::{Entry, Listed};
 
 /// Names that are kept.
 const NAME_LIMIT: usize = 50_000;
@@ -70,8 +70,8 @@ impl Drop for Names {
     }
 }
 
-/// Reads the names of all text files below `root`.
-fn read(root: &Path, stop: &AtomicBool) -> Vec<Name> {
+/// Reads the names of all files to show below `root`.
+fn read(root: &Path, listed: Listed, stop: &AtomicBool) -> Vec<Name> {
     let started = Instant::now();
     let mut names = Vec::new();
     let mut folders = vec![root.to_path_buf()];
@@ -96,7 +96,7 @@ fn read(root: &Path, stop: &AtomicBool) -> Vec<Name> {
                 if !SKIPPED.contains(&&*name) {
                     folders.push(path);
                 }
-            } else if is_text(&path) {
+            } else if listed.shows(&path) {
                 let relative = path.strip_prefix(root).unwrap_or(&path);
                 let lower = relative.to_string_lossy().to_lowercase();
                 let at = lower.rfind(is_separator).map_or(0, |at| at + 1);
@@ -119,14 +119,14 @@ impl Names {
     }
 
     /// Reads the names unless they are known.
-    pub fn start(&mut self, root: &Path) {
+    pub fn start(&mut self, root: &Path, listed: Listed) {
         if !self.started {
-            self.reload(root);
+            self.reload(root, listed);
         }
     }
 
     /// Reads the names again; the old ones are used meanwhile.
-    fn reload(&mut self, root: &Path) {
+    fn reload(&mut self, root: &Path, listed: Listed) {
         self.stop.store(true, Ordering::Relaxed);
         self.stop = Arc::default();
         self.started = true;
@@ -134,7 +134,7 @@ impl Names {
         let (root, stop) = (root.to_path_buf(), self.stop.clone());
         let work = move || {
             // Nobody listens any more if the search has ended.
-            let _ = sender.send(read(&root, &stop));
+            let _ = sender.send(read(&root, listed, &stop));
             images::wake();
         };
         self.reading = Some(receiver);
@@ -147,9 +147,9 @@ impl Names {
     }
 
     /// Files came or went.
-    pub fn refresh(&mut self, root: &Path) {
+    pub fn refresh(&mut self, root: &Path, listed: Listed) {
         if self.started {
-            self.reload(root);
+            self.reload(root, listed);
         }
     }
 
@@ -250,7 +250,7 @@ mod tests {
         let mut names = Names::default();
         let mut find = |text: &str| {
             names.input = Editor::new(text.to_owned());
-            names.start(&root);
+            names.start(&root, Listed::All);
             names.search();
             let found: Vec<String> = names.found.iter().map(|e| e.name.clone()).collect();
             found.join(", ")

@@ -75,6 +75,7 @@ pub const MENUS: [(&str, &[Entry]); 6] = [
             Some(("Sidebar", "Ctrl+J", Command::Sidebar)),
             Some(("Files", "", Command::Files)),
             Some(("Outline", "", Command::Outline)),
+            Some(("Only Markdown and Text", "", Command::Documents)),
             None,
             Some(("Zoom In", "Ctrl++", Command::ZoomIn)),
             Some(("Zoom Out", "Ctrl+-", Command::ZoomOut)),

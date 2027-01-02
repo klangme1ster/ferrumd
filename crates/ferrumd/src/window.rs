@@ -48,7 +48,7 @@ use crate::keys::{self, Held};
 use crate::links::{self, Target};
 use crate::recovery::Recovery;
 use crate::report::{self, Log, Work};
-use crate::sidebar::{Panel, Sidebar};
+use crate::sidebar::{Listed, Panel, Sidebar};
 use crate::state::{self, Frame, State};
 use crate::tab::{Kind, Mode, Tab, identity};
 use crate::theme::{DARK, LIGHT, Theme};
@@ -149,6 +149,8 @@ pub enum Command {
     Sidebar,
     Files,
     Outline,
+    /// Leaves code and images out of the file list, or shows them again.
+    Documents,
     /// Switches between the light and the dark theme.
     Theme,
     UseTheme(&'static Theme),
@@ -508,6 +510,10 @@ impl App {
         self.source_zoom = memory.source_zoom.unwrap_or(self.zoom);
         if memory.files == Some(false) {
             self.sidebar.panel = Panel::Outline;
+        }
+        if memory.documents == Some(true) {
+            self.sidebar.shown = Listed::Documents;
+            self.sidebar.refresh();
         }
         self.sidebar.outline = memory.outline.unwrap_or(self.sidebar.outline);
         self.sidebar.share = memory.lists.unwrap_or(self.sidebar.share);
@@ -1091,6 +1097,9 @@ impl App {
             if self.sidebar.shows(Panel::Outline) {
                 checked.push(Command::Outline);
             }
+        }
+        if self.sidebar.shown == Listed::Documents {
+            checked.push(Command::Documents);
         }
         if self.dark {
             checked.push(Command::Theme);
@@ -2358,6 +2367,12 @@ impl App {
             Command::FindPrevious => self.find_step(false),
             Command::FindInFolder => self.open_folder_find(),
             Command::FindFile => self.find_file(),
+            Command::Documents => {
+                let all = self.sidebar.shown == Listed::All;
+                self.sidebar.shown = if all { Listed::Documents } else { Listed::All };
+                self.memory.documents = Some(all);
+                self.sidebar.refresh();
+            }
             Command::Preview => self.set_mode(Mode::View),
             Command::Split => self.set_mode(Mode::Split),
             Command::Source => self.set_mode(Mode::Source),

@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use ferrumd_editor::Search;
 
-use crate::sidebar::is_text;
+use crate::sidebar::Listed;
 
 /// The search runs while the window waits, so it gives up in time.
 const TIME_LIMIT: Duration = Duration::from_secs(2);
@@ -99,6 +99,7 @@ impl Results {
 pub fn search<'a>(
     root: &Path,
     search: &Search,
+    listed: Listed,
     open: impl Fn(&Path) -> Option<&'a str>,
 ) -> Results {
     let started = Instant::now();
@@ -132,7 +133,7 @@ pub fn search<'a>(
                 }
                 continue;
             }
-            if !is_text(&path) {
+            if !listed.searches(&path) {
                 continue;
             }
             seen += 1;
@@ -169,7 +170,7 @@ mod tests {
             fs::write(root.join(skipped), "find").expect("write");
         }
         let pattern = Search::new("find", false, false, false).expect("pattern");
-        let results = search(&root, &pattern, |_| None);
+        let results = search(&root, &pattern, Listed::All, |_| None);
         assert_eq!(
             (results.hits, results.files, results.incomplete),
             (2, 2, false)
@@ -194,7 +195,7 @@ mod tests {
         assert!(preview.ends_with("find") && preview.chars().count() <= 30);
 
         // The text of an open file replaces what is on disk.
-        let edited = search(&root, &pattern, |p| {
+        let edited = search(&root, &pattern, Listed::All, |p| {
             p.ends_with("a.md").then_some("nothing")
         });
         assert_eq!(edited.hits, 1);

@@ -177,7 +177,8 @@ program runs through XWayland and keeps the place too, but may look less sharp o
 Files dropped on the window open in tabs, a folder in the sidebar.
 
 The file tree shows folders, Markdown files (`.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn`, `.mdwn`,
-`.mdx`, `.qmd`, `.rmd`) and `.txt`. Only Markdown has a preview; any other text file is shown and
+`.mdx`, `.qmd`, `.rmd`), `.txt`, and code, data and configuration files of common languages. *View >
+Only Markdown and Text* leaves the others out, in the searches too. Only Markdown has a preview; any other text file is shown and
 edited as it is written, with all its line breaks.
 New files appear after a few seconds.
 

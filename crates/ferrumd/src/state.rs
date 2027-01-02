@@ -69,6 +69,8 @@ pub struct State {
     /// Which lists the sidebar shows, and the share of the upper one.
     pub files: Option<bool>,
     pub outline: Option<bool>,
+    /// Whether the file list leaves out everything but Markdown and plain text.
+    pub documents: Option<bool>,
     pub lists: Option<f32>,
     /// Share of the source pane in split mode.
     pub split: Option<f32>,
@@ -122,6 +124,7 @@ impl State {
                 "sidebar" => state.sidebar = value.parse().ok(),
                 "sidebar_width" => state.sidebar_width = number(value, 140.0, 600.0),
                 "files" => state.files = value.parse().ok(),
+                "documents" => state.documents = value.parse().ok(),
                 "outline" => state.outline = value.parse().ok(),
                 "lists" => state.lists = number(value, 0.15, 0.85),
                 "code_font" => state.code_font = Some(value.to_owned()),
@@ -169,6 +172,7 @@ impl State {
             ("sidebar", self.sidebar),
             ("files", self.files),
             ("outline", self.outline),
+            ("documents", self.documents),
         ] {
             if let Some(value) = value {
                 line(key, value.to_string());
@@ -231,6 +235,7 @@ mod tests {
             dark_theme: Theme::find("Ayu Mirage"),
             split: Some(0.3),
             outline: Some(false),
+            documents: Some(true),
             open: vec!["/c.md".into(), "/a b.md".into()],
             shown: Some("/a b.md".into()),
             folder: Some("/some folder".into()),

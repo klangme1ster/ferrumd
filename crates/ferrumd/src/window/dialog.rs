@@ -10,7 +10,7 @@ use super::{App, Input};
 use crate::canvas::{Canvas, Rect};
 use crate::chrome::{Action, Hits, Pen, ROW_HEIGHT};
 use crate::file::{self, SaveError};
-use crate::sidebar::{self, Entry};
+use crate::sidebar::{self, Entry, Listed};
 use crate::tab::{Mode, identity};
 
 /// The entry that gives the choice of the font back to the system.
@@ -199,7 +199,7 @@ impl Dialog {
             .as_ref()
             .is_some_and(|(f, h, _)| *f == folder && *h == hidden);
         if !current {
-            let mut entries = sidebar::list(&folder, 0, hidden);
+            let mut entries = sidebar::list(&folder, 0, hidden, Listed::All);
             if self.purpose == Purpose::OpenFolder {
                 entries.retain(|e| e.folder);
             }

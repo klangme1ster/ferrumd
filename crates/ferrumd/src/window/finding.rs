@@ -347,7 +347,8 @@ impl App {
                     .filter(|t| !t.waiting)
                     .filter_map(|t| Some((t.place.as_ref()?, t.editor.text())))
                     .collect();
-                let results = folder::search(self.sidebar.root(), &search, |path| {
+                let (root, listed) = (self.sidebar.root(), self.sidebar.shown);
+                let results = folder::search(root, &search, listed, |path| {
                     let wanted = identity(path);
                     let found = open.iter().find(|(place, _)| **place == wanted);
                     found.map(|&(_, text)| text)
@@ -365,7 +366,7 @@ impl App {
         (self.sidebar.visible, self.sidebar.panel) = (true, Panel::Files);
         self.finder.focus = Some(Input::Names);
         let root = self.sidebar.root().to_path_buf();
-        self.sidebar.names.start(&root);
+        self.sidebar.names.start(&root, self.sidebar.shown);
     }
 
     /// Shows the tree again.

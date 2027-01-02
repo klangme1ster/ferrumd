@@ -52,6 +52,8 @@ pub struct Sidebar {
     listed: HashMap<PathBuf, Option<SystemTime>>,
     /// The visible part of the tree from top to bottom; folders are read when opened.
     pub entries: Vec<Entry>,
+    /// Call `refresh` after a change.
+    pub shown: Listed,
     /// The search for files by their name.
     pub names: Names,
     /// Scroll position in pixels, for each list.
@@ -60,6 +62,122 @@ pub struct Sidebar {
     pub headings: Vec<(u8, String, usize)>,
     /// Tab and text revision the headings were taken from.
     pub headings_of: Option<(u64, u64)>,
+}
+
+/// Code and other texts that are worth a quick look.
+const CODE: [&str; 81] = [
+    "ahk",
+    "asm",
+    "awk",
+    "bas",
+    "bat",
+    "bib",
+    "c",
+    "cc",
+    "cfg",
+    "cmake",
+    "cmd",
+    "conf",
+    "cpp",
+    "cs",
+    "css",
+    "csv",
+    "cxx",
+    "dart",
+    "diff",
+    "env",
+    "fs",
+    "go",
+    "gradle",
+    "h",
+    "hpp",
+    "hs",
+    "htm",
+    "html",
+    "ini",
+    "ino",
+    "java",
+    "jl",
+    "js",
+    "json",
+    "json5",
+    "jsonc",
+    "jsonl",
+    "jsx",
+    "kt",
+    "kts",
+    "less",
+    "log",
+    "lua",
+    "m",
+    "mjs",
+    "nix",
+    "patch",
+    "php",
+    "pl",
+    "properties",
+    "ps1",
+    "psd1",
+    "psm1",
+    "py",
+    "pyi",
+    "r",
+    "rb",
+    "reg",
+    "rs",
+    "rst",
+    "sass",
+    "scala",
+    "scss",
+    "service",
+    "sh",
+    "sql",
+    "srt",
+    "swift",
+    "tcl",
+    "tex",
+    "toml",
+    "ts",
+    "tsv",
+    "tsx",
+    "vb",
+    "vbs",
+    "vue",
+    "xml",
+    "yaml",
+    "yml",
+    "zig",
+];
+/// Names of such files without an extension.
+const NAMES: [&str; 6] = [
+    "makefile",
+    "dockerfile",
+    "license",
+    "readme",
+    "changelog",
+    "authors",
+];
+
+/// Which files the tree and the searches show besides folders.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum Listed {
+    /// Everything that can be shown.
+    #[default]
+    All,
+    /// Markdown and plain text.
+    Documents,
+}
+
+impl Listed {
+    /// Whether a file is shown.
+    pub fn shows(self, path: &Path) -> bool {
+        is_text(path) || (self == Listed::All && is_code(path))
+    }
+
+    /// Whether the text in a file is searched.
+    pub fn searches(self, path: &Path) -> bool {
+        self.shows(path)
+    }
 }
 
 /// Whether the extension of the name is one of these.
@@ -74,13 +192,19 @@ pub fn is_markdown(path: &Path) -> bool {
     has_extension(path, &MARKDOWN)
 }
 
-/// Whether the name is one of a text document. These are listed, searched and opened by links.
+/// Whether the name is one of code or another text that is no document.
+fn is_code(path: &Path) -> bool {
+    let plain = |name: &str| NAMES.iter().any(|known| name.eq_ignore_ascii_case(known));
+    has_extension(path, &CODE) || path.file_name().and_then(|n| n.to_str()).is_some_and(plain)
+}
+
+/// Whether the name is one of a text document. Only these are opened by links.
 pub fn is_text(path: &Path) -> bool {
     is_markdown(path) || has_extension(path, &["txt"])
 }
 
-/// Folders first, then text files, both by name. Hidden entries only if `hidden`.
-pub fn list(folder: &Path, depth: usize, hidden: bool) -> Vec<Entry> {
+/// Folders first, then files, both by name. Hidden entries only if `hidden`.
+pub fn list(folder: &Path, depth: usize, hidden: bool, listed: Listed) -> Vec<Entry> {
     let Ok(found) = fs::read_dir(folder) else {
         return Vec::new();
     };
@@ -91,7 +215,7 @@ pub fn list(folder: &Path, depth: usize, hidden: bool) -> Vec<Entry> {
             let path = item.path();
             // Follows symbolic links; loops are harmless as folders are only read on demand.
             let folder = path.is_dir();
-            let wanted = (hidden || !name.starts_with('.')) && (folder || is_text(&path));
+            let wanted = (hidden || !name.starts_with('.')) && (folder || listed.shows(&path));
             wanted.then_some(Entry {
                 path,
                 name,
@@ -122,6 +246,7 @@ impl Default for Sidebar {
             root: PathBuf::new(),
             listed: HashMap::new(),
             entries: Vec::new(),
+            shown: Listed::All,
             names: Names::default(),
             scroll: [0.0; 3],
             headings: Vec::new(),
@@ -170,7 +295,7 @@ impl Sidebar {
     fn read(&mut self, folder: &Path, depth: usize) -> Vec<Entry> {
         // Looked at first, so that a change during the listing is noticed later.
         self.listed.insert(folder.to_path_buf(), changed_at(folder));
-        list(folder, depth, false)
+        list(folder, depth, false, self.shown)
     }
 
     /// Whether entries came or went in a folder that is shown open. Costs one look per
@@ -238,7 +363,7 @@ impl Sidebar {
             .collect();
         self.listed.clear();
         let root = self.root.clone();
-        self.names.refresh(&root);
+        self.names.refresh(&root, self.shown);
         self.entries = self.read(&root, 0);
         let mut index = 0;
         while index < self.entries.len() {

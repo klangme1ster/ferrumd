@@ -44,7 +44,7 @@ no measurable change of `keystroke`. Nothing new runs at the start or while idle
 - [x] **9. Find files by name.** A field above the tree. Its first use reads the names below the folder in
   another thread (limits and skipped folders as in `folder.rs`, but 50000 files); typing filters in
   memory. Enter opens the selected one, Esc returns to the tree and frees the list.
-- [ ] **10. More files in the tree.** Code files with a known language, common text formats (log, csv, json,
+- [x] **10. More files in the tree.** Code files with a known language, common text formats (log, csv, json,
   …) and images (PNG, JPEG, SVG). Switch "Only Markdown and Text" in the View menu, off at first. The search
   through files follows it. What links in documents may open stays as it is (`links.rs`).
 - [ ] **11. Images in tabs.** Shown at their size or as wide as the window, with the existing decoders and

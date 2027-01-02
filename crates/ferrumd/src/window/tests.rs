@@ -1998,3 +1998,30 @@ fn a_file_is_found_by_its_name_and_opened() {
     typed(&mut app, "y");
     assert!(app.tab().editor.text().contains('y') && !app.sidebar.names.active());
 }
+
+#[test]
+fn the_tree_shows_code_unless_only_documents_are_wanted() {
+    let (mut app, path) = app("codetree", b"first\n");
+    for name in ["main.rs", "Makefile", "photo.raw", "notes.txt"] {
+        fs::write(path.with_file_name(name), "find me\n").expect("write");
+    }
+    app.sidebar.refresh();
+    let names = |app: &App| {
+        let names: Vec<&str> = app.sidebar.rows().iter().map(|e| e.name.as_str()).collect();
+        names.join(" ")
+    };
+    assert_eq!(names(&app), "a.md main.rs Makefile notes.txt");
+    app.command(Command::Documents, None);
+    assert_eq!(names(&app), "a.md notes.txt");
+    assert!(app.checked().contains(&Command::Documents));
+    let store = path.with_file_name("state");
+    app.memory_path = Some(store.clone());
+    app.store_memory();
+    app.command(Command::Documents, None);
+    app.restore_memory(store);
+    assert_eq!(names(&app), "a.md notes.txt");
+    // Code opens as text, without a preview.
+    app.command(Command::Documents, None);
+    assert!(app.open_file(path.with_file_name("main.rs")));
+    assert_eq!((app.mode(), app.tab().kind), (Mode::Source, Kind::Text));
+}
